@@ -147,6 +147,16 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- corpo ----------
 
+    def _descartar_corpo(self):
+        """Consome o corpo sem interpretar: necessário antes de responder cedo
+        (keep-alive), senão o próximo pedido na mesma conexão lê lixo."""
+        try:
+            tamanho = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return
+        if 0 < tamanho <= LIMITE_CORPO:
+            self.rfile.read(tamanho)
+
     def _corpo_json(self):
         try:
             tamanho = int(self.headers.get("Content-Length") or 0)
@@ -211,6 +221,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"erro": "reiniciar so faz sentido dentro do APK "
                                         "(aqui: feche e abra o app)"}, extras)
                 return
+            self._descartar_corpo()
             # responde antes de recriar a atividade, senão a conexão morre
             self._json(200, {"ok": True, "acao": "recreate"}, extras)
             try:
