@@ -44,7 +44,7 @@ def responder_stream(handler, corpo):
     try:
         enviar({"tipo": "sessao", "id": ident})
         agente.responder(pasta, ident, corpo.get("mensagem"), enviar,
-                         corpo.get("provedor") or "")
+                         corpo.get("agente") or "")
     except Exception as erro:
         try:
             enviar({"tipo": "erro", "mensagem": str(erro)})

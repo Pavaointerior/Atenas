@@ -10,7 +10,7 @@ import json
 import urllib.error
 import urllib.request
 
-from atenaspy.nucleo import config
+from atenaspy.nucleo import tls
 
 PRAZO = 180
 
@@ -28,34 +28,47 @@ def _erro_http(erro):
     return "HTTP %d: %s" % (erro.code, detalhe)
 
 
-def conversar(pasta_dados, ident, mensagens, ferramentas=None, prazo=PRAZO):
-    """Gerador de eventos de uma conversa com o provedor."""
-    provedor = config.achar(pasta_dados, ident)
-    if provedor is None:
-        raise ValueError("provedor nao encontrado: " + str(ident))
-    chave = config.chave(pasta_dados, ident)
-    if not chave:
-        raise ValueError("provedor sem chave cadastrada")
-    modelo = provedor.get("modelo") or ""
-    if not modelo:
-        raise ValueError("provedor sem modelo definido")
-
-    corpo = {"model": modelo, "messages": mensagens, "stream": True}
+def _corpo(alvo, mensagens, ferramentas):
+    """Corpo da requisição, com os campos do cartão do provedor."""
+    provedor = alvo["provedor"]
+    corpo = {
+        "model": alvo["modelo"],
+        "messages": mensagens,
+        "stream": True if provedor.get("stream") is not False else False,
+        "max_tokens": provedor.get("max_tokens") or 8192,
+    }
+    if not corpo["stream"]:
+        corpo.pop("stream")
+    temperatura = provedor.get("temperatura")
+    if temperatura is not None:
+        corpo["temperature"] = temperatura
+    if provedor.get("pensamento") and provedor.get("formato_pensamento") == "deepseek":
+        corpo["thinking"] = {"type": "enabled"}
+    if provedor.get("pensamento") and provedor.get("formato_pensamento") == "openrouter":
+        corpo["reasoning"] = {"enabled": True}
     if ferramentas:
         corpo["tools"] = ferramentas
         corpo["tool_choice"] = "auto"
+    return corpo
 
+
+def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO):
+    """Gerador de eventos. `alvo` vem de config.resolver_modelo()."""
+    provedor = alvo["provedor"]
+    if provedor.get("tipo") == "anthropic":
+        raise ValueError("conversa com a Anthropic ainda nao implementada neste app")
+    corpo = _corpo(alvo, mensagens, ferramentas)
     pedido = urllib.request.Request(
-        provedor["base_url"].rstrip("/") + "/chat/completions",
+        provedor["url"].rstrip("/") + "/chat/completions",
         data=json.dumps(corpo).encode("utf-8"),
         headers={
-            "Authorization": "Bearer " + chave,
+            "Authorization": "Bearer " + alvo["chave"],
             "Content-Type": "application/json",
             "Accept": "text/event-stream",
         },
     )
     try:
-        resposta = urllib.request.urlopen(pedido, timeout=prazo)
+        resposta = urllib.request.urlopen(pedido, timeout=prazo, context=tls.contexto())
     except urllib.error.HTTPError as erro:
         raise ValueError(_erro_http(erro))
     except urllib.error.URLError as erro:
@@ -65,42 +78,55 @@ def conversar(pasta_dados, ident, mensagens, ferramentas=None, prazo=PRAZO):
     uso = {}
     chamadas = {}
     motivo = ""
+    sem_stream = not corpo.get("stream")
     with resposta:
-        for cru in resposta:
-            linha = cru.decode("utf-8", "replace").strip()
-            if not linha.startswith("data:"):
-                continue
-            carga = linha[5:].strip()
-            if carga == "[DONE]":
-                break
-            try:
-                evento = json.loads(carga)
-            except ValueError:
-                continue
-            if evento.get("usage"):
-                uso = evento["usage"]
-            escolhas = evento.get("choices") or []
-            if not escolhas:
-                continue
-            escolha = escolhas[0] or {}
-            delta = escolha.get("delta") or {}
-            motivo = escolha.get("finish_reason") or motivo
-            pedaco = delta.get("content") or ""
-            if pedaco:
-                conteudo += pedaco
-                yield {"tipo": "delta", "texto": pedaco}
-            for chamada in delta.get("tool_calls") or []:
-                indice = int(chamada.get("index") or 0)
-                alvo = chamadas.setdefault(
-                    indice, {"id": "", "type": "function",
-                             "function": {"name": "", "arguments": ""}})
-                if chamada.get("id"):
-                    alvo["id"] = chamada["id"]
-                funcao = chamada.get("function") or {}
-                if funcao.get("name"):
-                    alvo["function"]["name"] += funcao["name"]
-                if funcao.get("arguments"):
-                    alvo["function"]["arguments"] += funcao["arguments"]
+        if sem_stream:
+            bruto = json.loads(resposta.read().decode("utf-8", "replace") or "{}")
+            escolha = (bruto.get("choices") or [{}])[0] or {}
+            mensagem = escolha.get("message") or {}
+            conteudo = mensagem.get("content") or ""
+            if conteudo:
+                yield {"tipo": "delta", "texto": conteudo}
+            if mensagem.get("tool_calls"):
+                chamadas = {i: c for i, c in enumerate(mensagem["tool_calls"])}
+            motivo = escolha.get("finish_reason") or ""
+            uso = bruto.get("usage") or {}
+        else:
+            for cru in resposta:
+                linha = cru.decode("utf-8", "replace").strip()
+                if not linha.startswith("data:"):
+                    continue
+                carga = linha[5:].strip()
+                if carga == "[DONE]":
+                    break
+                try:
+                    evento = json.loads(carga)
+                except ValueError:
+                    continue
+                if evento.get("usage"):
+                    uso = evento["usage"]
+                escolhas = evento.get("choices") or []
+                if not escolhas:
+                    continue
+                escolha = escolhas[0] or {}
+                delta = escolha.get("delta") or {}
+                motivo = escolha.get("finish_reason") or motivo
+                pedaco = delta.get("content") or ""
+                if pedaco:
+                    conteudo += pedaco
+                    yield {"tipo": "delta", "texto": pedaco}
+                for chamada in delta.get("tool_calls") or []:
+                    indice = int(chamada.get("index") or 0)
+                    alvo_chamada = chamadas.setdefault(
+                        indice, {"id": "", "type": "function",
+                                 "function": {"name": "", "arguments": ""}})
+                    if chamada.get("id"):
+                        alvo_chamada["id"] = chamada["id"]
+                    funcao = chamada.get("function") or {}
+                    if funcao.get("name"):
+                        alvo_chamada["function"]["name"] += funcao["name"]
+                    if funcao.get("arguments"):
+                        alvo_chamada["function"]["arguments"] += funcao["arguments"]
 
     mensagem = {"role": "assistant", "content": conteudo}
     if chamadas:

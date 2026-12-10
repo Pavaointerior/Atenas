@@ -1,6 +1,7 @@
 "use strict";
 
 const elSessoes = document.getElementById("sessoes");
+const elAgentes = document.getElementById("agentes");
 const elConversa = document.getElementById("conversa");
 const elMensagem = document.getElementById("mensagem");
 const elEnviar = document.getElementById("enviar");
@@ -112,7 +113,8 @@ async function enviar() {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensagem: texto, sessao: sessaoAtual }),
+      body: JSON.stringify({ mensagem: texto, sessao: sessaoAtual,
+                             agente: elAgentes.value || "" }),
     });
     if (!pedido.ok) { throw new Error("HTTP " + pedido.status); }
     const leitor = pedido.body.getReader();
@@ -167,4 +169,22 @@ elMensagem.addEventListener("keydown", (evento) => {
   if (evento.key === "Enter" && !evento.shiftKey) { evento.preventDefault(); enviar(); }
 });
 
-carregarSessoes().catch((erro) => Atenas.status(elStatus, erro.message, "erro"));
+async function carregarAgentesLista() {
+  try {
+    const dados = await Atenas.pedir("/api/agentes");
+    elAgentes.textContent = "";
+    const semAgente = document.createElement("option");
+    semAgente.value = "";
+    semAgente.textContent = "sem agente";
+    elAgentes.appendChild(semAgente);
+    for (const agente of dados.agentes || []) {
+      const opcao = document.createElement("option");
+      opcao.value = agente.id;
+      opcao.textContent = agente.nome;
+      elAgentes.appendChild(opcao);
+    }
+  } catch (erro) { Atenas.status(elStatus, erro.message, "erro"); }
+}
+
+carregarAgentesLista().then(carregarSessoes)
+  .catch((erro) => Atenas.status(elStatus, erro.message, "erro"));

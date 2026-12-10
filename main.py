@@ -18,6 +18,13 @@ import time
 
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
 
+def configurar_tls():
+    """Aponta as variáveis de CA antes de qualquer chamada HTTPS."""
+    from atenaspy.nucleo import tls
+
+    return tls.configurar_ambiente()
+
+
 def configurar_log():
     """Log em dados/atenas.log: é a única janela do que acontece no APK."""
     from atenaspy.nucleo import caminhos
@@ -58,6 +65,7 @@ def main(argv=None):
     ap.add_argument("--host", default=HOST)
     args = ap.parse_args(argv)
     configurar_log()
+    configurar_tls()
 
     try:
         servidor, url = subir(args.porta, args.host)

@@ -1,10 +1,11 @@
-"""Configuração e provedores de API.
+"""Configuração do Atenas: provedores, modelos e o modelo em uso.
 
-`dados/config.json`   → provedores (id, nome, base_url, modelo) e o ativo
-`dados/segredos.json` → chave de cada provedor, arquivo 600, nunca devolvido
+Mesmo esquema do UruChat. `dados/config.json` guarda os cartões de provedor
+(sem chave); `dados/segredos.json` (600) guarda a chave de cada um.
 
-Mesmo princípio do UruChat: cada provedor traz o próprio endereço, modelo e
-chave. Nada de modelo fixo no código — cadastrar é decisão da interface.
+Um provedor tem: id, nome, tipo (openai|anthropic), url, modelos, max_tokens,
+contexto, pensamento, formato_pensamento, temperatura e stream. O `stream`
+é tri-estado: None herda, True e False forçam.
 """
 
 import copy
@@ -12,9 +13,18 @@ import json
 import os
 import re
 
-CFG_PADRAO = {"ativo": "", "provedores": [], "agente": {}}
-AGENTE_PADRAO = {"instrucoes": "", "max_rodadas": 6}
+CFG_PADRAO = {"modelo": "", "provedores": []}
 
+PROVEDOR_PADRAO = {
+    "id": "", "nome": "", "tipo": "openai", "url": "", "modelos": [],
+    "max_tokens": 8192, "contexto": 128000, "pensamento": True,
+    "formato_pensamento": "nenhum", "temperatura": None, "stream": None,
+}
+TIPOS = ("openai", "anthropic")
+FORMATOS_PENSAMENTO = ("nenhum", "deepseek", "openrouter")
+
+
+# ---------- arquivos ----------
 
 def _ler_json(caminho, padrao):
     try:
@@ -35,15 +45,79 @@ def _gravar_json(caminho, dados):
     os.replace(temporario, caminho)
 
 
+# ---------- normalização ----------
+
 def id_de(nome):
-    """Id de provedor a partir do nome, como no UruChat."""
     return re.sub(r"[^a-z0-9]+", "-", str(nome or "").lower()).strip("-")[:30] or "provedor"
 
+
+def formato_pensamento(valor):
+    texto = str(valor or "").strip().lower()
+    return texto if texto in FORMATOS_PENSAMENTO else "nenhum"
+
+
+def temperatura_valida(valor):
+    """None = padrão da API; senão 0..2 com duas casas."""
+    if valor is None or str(valor).strip() == "":
+        return None
+    try:
+        numero = float(str(valor).replace(",", "."))
+    except ValueError:
+        return None
+    return min(2.0, max(0.0, round(numero, 2)))
+
+
+def tri_estado(valor):
+    """None herda; True liga; False desliga."""
+    if valor is None or valor == "" or valor == "herdar":
+        return None
+    if isinstance(valor, bool):
+        return valor
+    texto = str(valor).strip().lower()
+    if texto in ("1", "true", "ligado", "sim"):
+        return True
+    if texto in ("0", "false", "desligado", "nao", "não"):
+        return False
+    return None
+
+
+def _modelos(valor):
+    brutos = valor or []
+    if isinstance(brutos, str):
+        brutos = re.split(r"[,\n]+", brutos)
+    lista = []
+    for modelo in brutos:
+        modelo = str(modelo).strip()
+        if modelo and modelo not in lista:
+            lista.append(modelo)
+    return lista
+
+
+def _migrar(provedor):
+    """Aceita o formato antigo (base_url/modelo) e completa os padrões."""
+    dados = copy.deepcopy(PROVEDOR_PADRAO)
+    dados.update({k: v for k, v in provedor.items() if k in PROVEDOR_PADRAO or k == "base_url"})
+    if not dados.get("url") and provedor.get("base_url"):
+        dados["url"] = str(provedor["base_url"])
+    if not dados.get("modelos") and provedor.get("modelo"):
+        dados["modelos"] = [str(provedor["modelo"])]
+    dados["modelos"] = _modelos(dados.get("modelos"))
+    dados["tipo"] = dados.get("tipo") if dados.get("tipo") in TIPOS else "openai"
+    dados["id"] = str(dados.get("id") or id_de(dados.get("nome")))
+    dados["temperatura"] = temperatura_valida(dados.get("temperatura"))
+    dados["stream"] = tri_estado(dados.get("stream"))
+    dados["formato_pensamento"] = formato_pensamento(dados.get("formato_pensamento"))
+    dados["pensamento"] = bool(dados.get("pensamento", True))
+    return dados
+
+
+# ---------- leitura e gravação ----------
 
 def ler(pasta_dados):
     cfg = _ler_json(os.path.join(pasta_dados, "config.json"), CFG_PADRAO)
     cfg.setdefault("provedores", [])
-    cfg.setdefault("ativo", "")
+    cfg.setdefault("modelo", "")
+    cfg["provedores"] = [_migrar(p) for p in cfg["provedores"] if isinstance(p, dict)]
     return cfg
 
 
@@ -59,8 +133,9 @@ def gravar_segredos(pasta_dados, segredos):
     _gravar_json(os.path.join(pasta_dados, "segredos.json"), segredos)
 
 
+# ---------- chaves ----------
+
 def mascarar(chave):
-    """Mostra o suficiente para reconhecer a chave, nunca ela inteira."""
     texto = str(chave or "")
     if not texto:
         return ""
@@ -69,104 +144,167 @@ def mascarar(chave):
     return "%s%s%s" % (texto[:3], "•" * (len(texto) - 7), texto[-4:])
 
 
-def publico(pasta_dados, cfg=None, segredos=None):
-    cfg = cfg or ler(pasta_dados)
-    segredos = segredos if segredos is not None else ler_segredos(pasta_dados)
-    itens = []
-    for provedor in cfg.get("provedores", []):
-        chave = segredos.get(provedor.get("id"), "")
-        itens.append({
-            "id": provedor.get("id"),
-            "nome": provedor.get("nome", ""),
-            "base_url": provedor.get("base_url", ""),
-            "modelo": provedor.get("modelo", ""),
-            "tem_chave": bool(chave),
-            "chave": mascarar(chave),
-        })
-    agente = dict(AGENTE_PADRAO)
-    agente.update(cfg.get("agente") or {})
-    return {"ativo": cfg.get("ativo", ""), "provedores": itens, "agente": agente}
-
-
-def achar(pasta_dados, ident):
-    for provedor in ler(pasta_dados).get("provedores", []):
-        if provedor.get("id") == ident:
-            return provedor
-    return None
-
-
-def salvar_provedor(pasta_dados, corpo):
-    """Cria ou atualiza um provedor. Devolve o id."""
-    nome = str(corpo.get("nome") or "").strip()
-    base_url = str(corpo.get("base_url") or "").strip().rstrip("/")
-    modelo = str(corpo.get("modelo") or "").strip()
-    if not nome:
-        raise ValueError("de um nome ao provedor")
-    if not base_url.startswith(("http://", "https://")):
-        raise ValueError("base_url deve comecar com http:// ou https://")
-
-    cfg = ler(pasta_dados)
-    segredos = ler_segredos(pasta_dados)
-    ident = str(corpo.get("id") or "").strip() or id_de(nome)
-    lista = cfg["provedores"]
-    existente = next((p for p in lista if p.get("id") == ident), None)
-    registro = {"id": ident, "nome": nome, "base_url": base_url, "modelo": modelo}
-    if existente is None:
-        lista.append(registro)
-    else:
-        existente.update(registro)
-
-    chave = corpo.get("chave")
-    if isinstance(chave, str) and chave.strip():
-        segredos[ident] = chave.strip()
-        gravar_segredos(pasta_dados, segredos)
-    if not cfg.get("ativo"):
-        cfg["ativo"] = ident
-    gravar(pasta_dados, cfg)
-    return ident
-
-
-def remover_provedor(pasta_dados, ident):
-    cfg = ler(pasta_dados)
-    antes = len(cfg["provedores"])
-    cfg["provedores"] = [p for p in cfg["provedores"] if p.get("id") != ident]
-    if len(cfg["provedores"]) == antes:
-        raise FileNotFoundError("provedor nao encontrado: " + str(ident))
-    if cfg.get("ativo") == ident:
-        cfg["ativo"] = cfg["provedores"][0]["id"] if cfg["provedores"] else ""
-    gravar(pasta_dados, cfg)
-    segredos = ler_segredos(pasta_dados)
-    if ident in segredos:
-        segredos.pop(ident)
-        gravar_segredos(pasta_dados, segredos)
-    return cfg.get("ativo", "")
-
-
-def definir_ativo(pasta_dados, ident):
-    if achar(pasta_dados, ident) is None:
-        raise FileNotFoundError("provedor nao encontrado: " + str(ident))
-    cfg = ler(pasta_dados)
-    cfg["ativo"] = ident
-    gravar(pasta_dados, cfg)
-    return ident
-
-
 def chave(pasta_dados, ident):
     return ler_segredos(pasta_dados).get(ident, "")
 
 
-def salvar_agente(pasta_dados, corpo):
-    """Instruções extras e limite de rodadas do agente."""
+def achar(pasta_dados, ident):
+    for provedor in ler(pasta_dados)["provedores"]:
+        if provedor["id"] == ident:
+            return provedor
+    return None
+
+
+# ---------- visão pública ----------
+
+def publico(pasta_dados, cfg=None, segredos=None):
+    cfg = cfg or ler(pasta_dados)
+    segredos = segredos if segredos is not None else ler_segredos(pasta_dados)
+    itens = []
+    for provedor in cfg["provedores"]:
+        item = {k: v for k, v in provedor.items()}
+        segredo = segredos.get(provedor["id"], "")
+        item["tem_chave"] = bool(segredo)
+        item["chave"] = mascarar(segredo)
+        itens.append(item)
+    return {"modelo": cfg.get("modelo", ""), "provedores": itens}
+
+
+def modelos_disponiveis(pasta_dados):
+    """Pares (valor 'pid/modelo', rótulo 'Nome · modelo') para o select."""
+    itens = []
+    for provedor in ler(pasta_dados)["provedores"]:
+        for modelo in provedor["modelos"]:
+            itens.append({
+                "valor": provedor["id"] + "/" + modelo,
+                "rotulo": provedor["nome"] + " · " + modelo,
+            })
+    return itens
+
+
+def resolver_modelo(pasta_dados, alvo=None):
+    """Devolve {provedor, modelo, chave} para 'pid/modelo' (ou o padrão)."""
+    canonico = str(alvo or ler(pasta_dados).get("modelo") or "").strip()
+    if not canonico:
+        raise ValueError("nenhum modelo em uso: salve um provedor com modelos")
+    ident, _, modelo = canonico.partition("/")
+    provedor = achar(pasta_dados, ident.strip())
+    if provedor is None:
+        raise ValueError("provedor do modelo nao existe: " + canonico)
+    nome_modelo = modelo.strip() or (provedor["modelos"][0] if provedor["modelos"] else "")
+    if not nome_modelo:
+        raise ValueError("provedor sem modelos: " + ident)
+    if provedor["modelos"] and nome_modelo not in provedor["modelos"]:
+        raise ValueError("modelo nao cadastrado no provedor: " + canonico)
+    segredo = chave(pasta_dados, ident.strip())
+    if not segredo:
+        raise ValueError("provedor sem chave cadastrada: " + ident)
+    return {"provedor": provedor, "modelo": nome_modelo, "chave": segredo,
+            "canonico": ident.strip() + "/" + nome_modelo}
+
+
+# ---------- salvar / remover provedor ----------
+
+def _id_livre(lista, base, ignorar=None):
+    usados = {p["id"] for p in lista if p is not ignorar}
+    ident, n = base, 2
+    while ident in usados:
+        ident, n = "%s-%d" % (base, n), n + 1
+    return ident
+
+
+def _mover_modelo(modelo, de, para):
+    prefixo = de + "/"
+    return para + "/" + modelo[len(prefixo):] if str(modelo).startswith(prefixo) else modelo
+
+
+def salvar_provedor(pasta_dados, corpo):
+    """Cria, atualiza ou remove (acao='remover'). Levanta ValueError com o motivo."""
     cfg = ler(pasta_dados)
-    atual = dict(AGENTE_PADRAO)
-    atual.update(cfg.get("agente") or {})
-    if "instrucoes" in corpo:
-        atual["instrucoes"] = str(corpo.get("instrucoes") or "")[:4000]
-    if "max_rodadas" in corpo:
-        try:
-            atual["max_rodadas"] = max(1, min(12, int(corpo.get("max_rodadas"))))
-        except (TypeError, ValueError):
-            raise ValueError("max_rodadas deve ser um numero de 1 a 12")
-    cfg["agente"] = atual
+    segredos = ler_segredos(pasta_dados)
+    lista = cfg["provedores"]
+    ident = str(corpo.get("id") or "").strip().lower()
+
+    if str(corpo.get("acao") or "salvar") == "remover":
+        if not any(p["id"] == ident for p in lista):
+            raise FileNotFoundError("provedor nao encontrado: " + ident)
+        cfg["provedores"] = [p for p in lista if p["id"] != ident]
+        if cfg.get("modelo", "").startswith(ident + "/"):
+            cfg["modelo"] = ""
+        gravar(pasta_dados, cfg)
+        if ident in segredos:
+            segredos.pop(ident)
+            gravar_segredos(pasta_dados, segredos)
+        return {"ok": True, "provedores": publico(pasta_dados)["provedores"]}
+
+    nome = str(corpo.get("nome") or "").strip()
+    tipo = "anthropic" if corpo.get("tipo") == "anthropic" else "openai"
+    url = str(corpo.get("url") or corpo.get("base_url") or "").strip().rstrip("/")
+    modelos = _modelos(corpo.get("modelos"))
+    if corpo.get("modelo") and not modelos:
+        modelos = _modelos(corpo.get("modelo"))
+    if not nome:
+        raise ValueError("de um nome ao provedor")
+    if tipo == "openai" and not url:
+        raise ValueError("informe o endereco (URL) da API")
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("a URL deve comecar com http:// ou https://")
+    if not modelos:
+        raise ValueError("informe ao menos um modelo")
+    try:
+        max_tokens = max(0, int(corpo.get("max_tokens") or 8192))
+        contexto = max(1000, int(corpo.get("contexto") or 128000))
+    except (TypeError, ValueError):
+        raise ValueError("maximo de tokens e contexto precisam ser numeros")
+
+    atual = next((p for p in lista if p["id"] == ident), None) if ident else None
+    id_velho = ""
+    if atual is None:
+        novo_id = _id_livre(lista, id_de(nome))
+        atual = {"id": novo_id}
+        lista.append(atual)
+    else:
+        novo_id = _id_livre(lista, id_de(nome), ignorar=atual)
+        if novo_id != atual["id"]:
+            id_velho = atual["id"]
+            atual["id"] = novo_id
+
+    atual.update({
+        "nome": nome, "tipo": tipo, "url": url, "modelos": modelos,
+        "max_tokens": max_tokens, "contexto": contexto,
+        "pensamento": bool(corpo.get("pensamento", True)),
+        "formato_pensamento": formato_pensamento(corpo.get("formato_pensamento")),
+        "temperatura": temperatura_valida(corpo.get("temperatura")),
+        "stream": tri_estado(corpo.get("stream")),
+    })
+
+    nova_chave = str(corpo.get("chave") or "").strip()
+    if nova_chave:
+        segredos[atual["id"]] = nova_chave
+        gravar_segredos(pasta_dados, segredos)
+    if id_velho and nova_chave == "" and id_velho in segredos:
+        segredos[atual["id"]] = segredos.pop(id_velho)
+        gravar_segredos(pasta_dados, segredos)
+
+    if id_velho and cfg.get("modelo", "").startswith(id_velho + "/"):
+        cfg["modelo"] = _mover_modelo(cfg["modelo"], id_velho, atual["id"])
+    if not cfg.get("modelo") and modelos:
+        cfg["modelo"] = atual["id"] + "/" + modelos[0]
     gravar(pasta_dados, cfg)
-    return atual
+    return {"ok": True, "provedores": publico(pasta_dados)["provedores"]}
+
+
+def remover_provedor(pasta_dados, ident):
+    return salvar_provedor(pasta_dados, {"acao": "remover", "id": ident})
+
+
+def definir_modelo(pasta_dados, canonico):
+    """Troca o modelo em uso, validando que ele existe."""
+    alvo = str(canonico or "").strip()
+    if not alvo:
+        raise ValueError("informe o modelo")
+    resolver_modelo(pasta_dados, alvo)
+    cfg = ler(pasta_dados)
+    cfg["modelo"] = alvo
+    gravar(pasta_dados, cfg)
+    return alvo

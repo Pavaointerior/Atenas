@@ -4,25 +4,38 @@ Harness de bolso que roda **dentro do próprio APK**: Python embutido servindo
 `127.0.0.1:5002` e uma WebView apontando para lá. Sem Termux, sem servidor
 externo, sem conta de ninguém.
 
-Estado: **F3** — terminal, arquivos, sessões, provedor e agente com ferramentas.
+Estado: **F3** + tela de configuração completa (Provedores e Agentes).
 
 ## Abrir
 
-- **APK**: instalar e abrir. A WebView recebe `/?t=...` e o cookie `HttpOnly`;
-  nenhuma rota fica aberta. Rotação livre (retrato e paisagem).
+- **APK**: instalar e abrir. A WebView recebe `/?t=...` e o cookie `HttpOnly`.
+  Rotação livre (retrato e paisagem).
 - **Termux**: `python main.py` — a URL impressa leva o token.
 
 ## Telas (um toque no launcher)
 
-| Tela | O que faz |
+Terminal · Navegador · Workspace · Backend (log, limpar `.pyc`, reiniciar) ·
+Frontend · Chat (agente com streaming) · **Configurações**.
+
+## Configurações (igual ao UruChat, sem a aba Vozes)
+
+**Provedores** — nome, tipo (OpenAI/Anthropic), endereço, chave, modelos
+(um por linha ou vírgula), máximo de tokens, janela de contexto, raciocínio,
+formato do raciocínio (nenhum/DeepSeek/OpenRouter), temperatura (vazio = padrão
+da API) e stream (padrão/ligado/desligado). Ações: Salvar, Descobrir modelos,
+Remover. A chave nunca volta para a tela (fica em `dados/segredos.json`, 600).
+
+**Agentes** — nome (único), identidade (com contador), modelo (só modelos
+cadastrados), modo e projetos vinculados. O modo decide as ferramentas:
+
+| Modo | Ferramentas |
 |---|---|
-| Terminal | comandos shell (`/api/exec`) |
-| Navegador | caminhos internos; URL externa pela WebView |
-| Workspace | navega/edita/cria/renomeia/apaga/baixa/envia em toda a raiz |
-| Backend | `atenaspy/`, log do servidor (atualiza sozinho), limpar `.pyc`, reiniciar |
-| Frontend | só `www/`, com Abrir e Recarregar |
-| Chat | agente com streaming, sessões persistidas e chamadas de ferramenta |
-| API | provedores (lista + formulário, descobrir modelos) e ajustes do agente |
+| mínimo | nenhuma (só conversa) |
+| médio | listar, ler |
+| total | listar, ler, gravar, executar |
+
+Com projetos vinculados, as ferramentas de arquivo só enxergam
+`workspace/<projeto>/...`.
 
 ## Rotas
 
@@ -31,58 +44,63 @@ Todas exigem token (query `?t=`, header `X-Atenas-Token` ou cookie).
 ```
 GET  /api/ping · /api/sistema · /api/log
 GET  /api/arquivos?dir= · /api/arquivo?caminho= · /api/backups?caminho=
-GET  /api/baixar?caminho= · /api/config · /api/config/modelos
-GET  /api/sessoes · /api/sessao?id=
+GET  /api/baixar?caminho= · /api/sessoes · /api/sessao?id=
+GET  /api/provedores · /api/agentes · /api/ws/projetos
 POST /api/arquivo · /api/pasta · /api/renomear · /api/apagar · /api/enviar
 POST /api/restaurar · /api/exec · /api/python
 POST /api/reiniciar · /api/limpar-pyc · /api/navegar
-POST /api/config · /api/config/ativo · /api/config/remover · /api/config/testar
-POST /api/config/agente · /api/sessoes · /api/sessao · /api/sessao/apagar
+POST /api/provedores · /api/provedores/descobrir · /api/provedores/usar
+POST /api/agentes/salvar · /api/agentes/apagar
+POST /api/sessoes · /api/sessao · /api/sessao/apagar
 POST /api/chat            → text/event-stream (sessao, delta, chamada, resultado, fim)
 ```
 
 ## Estrutura
 
 ```
-main.py               entrada única (Termux | APK) + WebView com token
+main.py               entrada única (Termux | APK), WebView com token, TLS e log
 atenaspy/
-  ferramentas.py      fachada: arquivos, execução e provedores
+  ferramentas.py      fachada: arquivos, execução, provedores, agentes, projetos
   nucleo/
     caminhos.py       raiz/www/dados/workspace/backups + resolução segura
     seguranca.py      token (comparação em tempo constante)
     runtime.py        shell (subprocesso) e Python (fork + SIGKILL)
     backup.py         20 cópias por arquivo antes de gravar
-    config.py         provedores, chave mascarada e ajustes do agente
-    provedor.py       /models do provedor OpenAI-compatível
+    tls.py            CA do certifi ou /system/etc/security/cacerts (Android)
+    config.py         provedores completos, validação, migração e modelo em uso
+    provedor.py       GET /models do provedor
     stream.py         SSE do /chat/completions (delta + tool_calls remontadas)
-    agente.py         laço curto de ferramentas: listar, ler, gravar, executar
+    agente.py         laço de ferramentas respeitando modo e projetos
+    agentes.py        CRUD de agentes (nome único, modelo válido, lixeira)
+    projetos.py       projetos = subpastas de workspace/
     sessoes.py        dados/sessoes/<id>/{meta.json,mensagens.jsonl}
-  rotas/              estatico · arquivos · terminal · sistema · config · chat
-www/                  launcher + 7 telas (sem CDN, sem build), CSS com paisagem
-buildozer.spec        p4a webview, p4a.port = 5002, orientation = sensor
-tests/                unittest: 57 testes (rodam no Termux, sem APK)
+  rotas/              estatico · arquivos · terminal · sistema · provedores · agentes · chat
+www/                  launcher + 8 telas (sem CDN, sem build), CSS com paisagem
+buildozer.spec        p4a webview, p4a.port = 5002, orientation = all
+tests/                unittest: 83 testes (rodam no Termux, sem APK)
 ```
 
 ## Segurança
 
-- Token obrigatório em toda rota; `127.0.0.1` é alcançável por outros apps.
+- Token em toda rota; `127.0.0.1` é alcançável por outros apps.
 - Caminhos presos à raiz (`realpath` + prefixo); `dados/token` e `.git` recusados.
-- Chave nunca volta inteira (mascarada) e fica em `dados/segredos.json` (600).
-- Id de sessão validado por regex antes de virar caminho.
-- Sem `prompt()`/`confirm()`: a WebView do p4a não implementa `onJsPrompt`.
+- Chave mascarada na interface; `dados/segredos.json` com permissão 600.
+- Ids de sessão e de agente validados por regex antes de virar caminho.
+- Agente restrito por modo e por projetos.
 
 ## Limites conhecidos
 
 1. `fork()` em processo multithread pode travar o filho num lock herdado; o pai
-   mata por prazo, mas o risco existe (preço do timeout duro).
-2. Editar `.py` não muda o que está rodando: **Limpar .pyc** + **Reiniciar app**.
+   mata por prazo.
+2. Editar `.py` exige **Limpar .pyc** + **Reiniciar app** (Backend).
 3. `www/` editado no APK sobrevive entre aberturas, mas é substituído ao
    atualizar o APK.
 4. Sem root: `sh` limitado ao UID do app (toybox).
-5. `<input type=file>` pode não abrir no WebView; use o campo base64 no
-   Workspace ou `/api/enviar`.
-6. Sites com `X-Frame-Options` não abrem no quadro do Navegador.
+5. `<input type=file>` pode não abrir no WebView; use base64 no Workspace.
+6. Conversa com provedor **Anthropic** ainda não implementada: o cartão é
+   aceito e validado, mas o chat só fala o protocolo OpenAI.
+7. Sites com `X-Frame-Options` não abrem no quadro do Navegador.
 
 ## Próximos passos
 
-- **F4**: keystore para a chave, release assinado, sessões com busca.
+- **F4**: keystore para a chave, release assinado, busca em sessões.

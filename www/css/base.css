@@ -131,3 +131,14 @@ pre {
 .cfg-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .cfg-acoes button.perigo { color: var(--erro); border-color: #4a2b2e; }
 #resultado, #resultadoAgente { min-height: 18px; }
+
+/* aba Agentes */
+.cfg-ag-lista {
+  flex: 0 0 220px; max-width: 100%; border-right: 1px solid var(--borda);
+  padding: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.cfg-ag-projs { display: flex; flex-direction: column; gap: 6px; }
+.cfg-ag-projs label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto); }
+.cfg-ag-projs input { width: auto; min-height: 0; accent-color: var(--acento); }
+.cfg-lin { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--fraco); }
+.cfg-lin input, .cfg-lin select, .cfg-lin textarea { font-size: 14px; color: var(--texto); }

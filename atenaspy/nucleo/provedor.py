@@ -1,14 +1,10 @@
-"""Conversa com o provedor de API cadastrado (OpenAI-compatível).
-
-Só o necessário para a interface: descobrir modelos e testar a chave. A
-chamada de chat fica no F3, em cima destas mesmas funções.
-"""
+"""Descobrir os modelos de um provedor (GET {url}/models, tipo OpenAI)."""
 
 import json
 import urllib.error
 import urllib.request
 
-from atenaspy.nucleo import config
+from atenaspy.nucleo import config, tls
 
 PRAZO = 15
 
@@ -22,21 +18,24 @@ def _requisitar(url, chave, caminho="/models", prazo=PRAZO):
             "Accept": "application/json",
         },
     )
-    with urllib.request.urlopen(pedido, timeout=prazo) as resposta:
+    with urllib.request.urlopen(pedido, timeout=prazo, context=tls.contexto()) as resposta:
         bruto = resposta.read()
         return json.loads(bruto.decode("utf-8", "replace") or "{}")
 
 
 def modelos(pasta_dados, ident):
-    """GET {base_url}/models. Devolve (ok, lista_de_ids, mensagem)."""
+    """Devolve (ok, lista_de_ids, mensagem). Não altera o cartão."""
     provedor = config.achar(pasta_dados, ident)
     if provedor is None:
         return False, [], "provedor nao encontrado: " + str(ident)
+    if provedor.get("tipo") == "anthropic":
+        return False, [], ("a API da Anthropic nao lista modelos: "
+                           "cadastre os modelos no cartao")
     chave = config.chave(pasta_dados, ident)
     if not chave:
         return False, [], "provedor sem chave cadastrada"
     try:
-        dados = _requisitar(provedor["base_url"], chave)
+        dados = _requisitar(provedor["url"], chave)
     except urllib.error.HTTPError as erro:
         detalhe = erro.read().decode("utf-8", "replace")[:300]
         if erro.code in (401, 403):

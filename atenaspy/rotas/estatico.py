@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from atenaspy import __version__
 from atenaspy.nucleo import caminhos
 from atenaspy.nucleo.seguranca import token_confere
-from atenaspy.rotas import arquivos, chat, config, sistema, terminal
+from atenaspy.rotas import agentes, arquivos, chat, provedores, sistema, terminal
 
 NOME_COOKIE = "atenas_token"
 LIMITE_CORPO = 2 * 1024 * 1024
@@ -48,8 +48,9 @@ class Handler(BaseHTTPRequestHandler):
         "/api/baixar": arquivos.baixar,
         "/api/sistema": sistema.sistema,
         "/api/log": sistema.log,
-        "/api/config": config.listar,
-        "/api/config/modelos": config.modelos,
+        "/api/provedores": provedores.listar,
+        "/api/agentes": agentes.listar,
+        "/api/ws/projetos": agentes.listar_projetos,
         "/api/sessoes": chat.listar_sessoes,
         "/api/sessao": chat.abrir_sessao,
     }
@@ -65,11 +66,11 @@ class Handler(BaseHTTPRequestHandler):
         "/api/reiniciar": sistema.reiniciar,
         "/api/limpar-pyc": sistema.limpar_pyc,
         "/api/navegar": sistema.navegar,
-        "/api/config": config.salvar,
-        "/api/config/remover": config.remover,
-        "/api/config/ativo": config.ativo,
-        "/api/config/testar": config.testar,
-        "/api/config/agente": config.salvar_agente,
+        "/api/provedores": provedores.salvar,
+        "/api/provedores/descobrir": provedores.descobrir,
+        "/api/provedores/usar": provedores.usar,
+        "/api/agentes/salvar": agentes.salvar,
+        "/api/agentes/apagar": agentes.apagar,
         "/api/sessoes": chat.criar_sessao,
         "/api/sessao": chat.editar_sessao,
         "/api/sessao/apagar": chat.apagar_sessao,

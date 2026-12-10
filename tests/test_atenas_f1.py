@@ -123,32 +123,62 @@ class TestArquivosCompletos(BaseComRaiz):
 class TestProvedores(BaseComRaiz):
     def test_cadastro_mascara_chave(self):
         pasta = caminhos.dados()
-        ident = config.salvar_provedor(pasta, {
-            "nome": "Minha API", "base_url": "https://api.exemplo.com/v1",
-            "modelo": "m", "chave": "sk-abcdefghijkl",
+        dados = config.salvar_provedor(pasta, {
+            "nome": "Minha API", "tipo": "openai", "url": "https://api.exemplo.com/v1",
+            "modelos": "m1, m2", "chave": "sk-abcdefghijkl",
         })
-        dados = config.publico(pasta)
-        self.assertEqual(dados["ativo"], ident)
         provedor = dados["provedores"][0]
+        self.assertEqual(provedor["id"], "minha-api")
         self.assertTrue(provedor["tem_chave"])
         self.assertNotIn("abcdefghij", provedor["chave"])
         self.assertIn("sk-", provedor["chave"])
+        self.assertEqual(provedor["modelos"], ["m1", "m2"])
+        self.assertEqual(config.ler(pasta)["modelo"], "minha-api/m1")
 
-    def test_base_url_invalida(self):
+    def test_nome_duplicado_ganha_sufixo(self):
+        pasta = caminhos.dados()
+        config.salvar_provedor(pasta, {"nome": "A", "url": "https://a/v1", "modelos": "m"})
+        segundo = config.salvar_provedor(pasta, {"nome": "A", "url": "https://b/v1", "modelos": "m"})
+        self.assertEqual(segundo["provedores"][1]["id"], "a-2")
+
+    def test_renomear_move_o_modelo_em_uso(self):
+        pasta = caminhos.dados()
+        dados = config.salvar_provedor(pasta, {"nome": "Antigo", "url": "https://a/v1", "modelos": "m"})
+        ident = dados["provedores"][0]["id"]
+        config.salvar_provedor(pasta, {"id": ident, "nome": "Novo", "url": "https://a/v1", "modelos": "m"})
+        self.assertEqual(config.ler(pasta)["modelo"], "novo/m")
+
+    def test_url_invalida(self):
         with self.assertRaises(ValueError):
-            config.salvar_provedor(caminhos.dados(), {"nome": "x", "base_url": "ftp://x"})
+            config.salvar_provedor(caminhos.dados(), {"nome": "x", "url": "ftp://x", "modelos": "m"})
 
     def test_sem_nome(self):
         with self.assertRaises(ValueError):
-            config.salvar_provedor(caminhos.dados(), {"base_url": "https://x/v1"})
+            config.salvar_provedor(caminhos.dados(), {"url": "https://x/v1", "modelos": "m"})
+
+    def test_sem_modelos(self):
+        with self.assertRaises(ValueError):
+            config.salvar_provedor(caminhos.dados(), {"nome": "x", "url": "https://x/v1"})
+
+    def test_temperatura_e_stream(self):
+        dados = config.salvar_provedor(caminhos.dados(), {
+            "nome": "x", "url": "https://x/v1", "modelos": "m",
+            "temperatura": "1,25", "stream": "0", "formato_pensamento": "openrouter",
+        })
+        provedor = dados["provedores"][0]
+        self.assertEqual(provedor["temperatura"], 1.25)
+        self.assertIs(provedor["stream"], False)
+        self.assertEqual(provedor["formato_pensamento"], "openrouter")
 
     def test_remover_limpa_segredo(self):
         pasta = caminhos.dados()
-        ident = config.salvar_provedor(pasta, {
-            "nome": "A", "base_url": "https://a/v1", "chave": "sk-1234567890",
+        dados = config.salvar_provedor(pasta, {
+            "nome": "A", "url": "https://a/v1", "modelos": "m", "chave": "sk-1234567890",
         })
+        ident = dados["provedores"][0]["id"]
         config.remover_provedor(pasta, ident)
         self.assertEqual(config.chave(pasta, ident), "")
+        self.assertEqual(config.publico(pasta)["provedores"], [])
 
 
 class TestServidorF1(BaseComRaiz):
@@ -200,15 +230,18 @@ class TestServidorF1(BaseComRaiz):
         self.assertEqual(dados["token"], "oculto")
         self.assertNotIn(TOKEN, bruto.decode())
 
-    def test_config_roundtrip(self):
-        codigo, bruto = self.pedir("POST", "/api/config", {
-            "nome": "API", "base_url": "https://api.exemplo.com/v1",
-            "modelo": "m", "chave": "sk-abcdefghij",
+    def test_provedor_roundtrip(self):
+        codigo, bruto = self.pedir("POST", "/api/provedores", {
+            "nome": "API", "tipo": "openai", "url": "https://api.exemplo.com/v1",
+            "modelos": "m1,m2", "chave": "sk-abcdefghij",
         })
         self.assertEqual(codigo, 200)
-        self.assertIn("api", json.loads(bruto)["ativo"])
-        codigo, bruto = self.pedir("GET", "/api/config")
-        self.assertEqual(json.loads(bruto)["provedores"][0]["tem_chave"], True)
+        self.assertEqual(json.loads(bruto)["provedores"][0]["id"], "api")
+        codigo, bruto = self.pedir("GET", "/api/provedores")
+        dados = json.loads(bruto)
+        self.assertEqual(dados["modelo"], "api/m1")
+        self.assertEqual(dados["provedores"][0]["tem_chave"], True)
+        self.assertEqual(dados["provedores"][0]["modelos"], ["m1", "m2"])
 
     def test_baixar_bytes(self):
         codigo, bruto = self.pedir("GET", "/api/baixar?caminho=www/index.html")

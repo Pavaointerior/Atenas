@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>API · Atenas</title>
+  <title>Configurações · Atenas</title>
   <link rel="stylesheet" href="/css/base.css">
 </head>
 <body>
@@ -15,55 +15,113 @@
   <main class="coluna">
     <div class="cfg-abas">
       <button class="cfg-aba ativo" data-aba="provedores">Provedores</button>
-      <button class="cfg-aba" data-aba="agente">Agente</button>
+      <button class="cfg-aba" data-aba="agentes">Agentes</button>
     </div>
 
+    <!-- ---------- PROVEDORES ---------- -->
     <section id="painel-provedores" class="cfg-corpo">
       <div class="cfg-lista">
-        <div class="cfg-lista-cab"><span>Cadastrados</span>
-          <button id="novo" title="Adicionar provedor">+</button>
+        <div class="cfg-lista-cab"><span>Provedores</span>
+          <button id="provNovo" title="Adicionar provedor">+</button>
         </div>
-        <div id="itens" class="cfg-itens"></div>
+        <div id="provItens" class="cfg-itens"></div>
       </div>
 
       <div class="cfg-form">
-        <form id="form" autocomplete="off" onsubmit="return false">
-          <div class="cfg-campos">
-            <label>Nome<input id="nome" placeholder="OpenAI"></label>
-            <label>Base URL<input id="base_url" placeholder="https://api.openai.com/v1"></label>
-            <label>Chave<input id="chave" type="password" placeholder="deixe vazio para manter"></label>
-            <label>Modelo<input id="modelo" placeholder="gpt-4o-mini" list="modelos">
-              <datalist id="modelos"></datalist>
+        <div id="provVazio" class="cfg-vazio">Escolha um provedor ou toque em + para adicionar.</div>
+        <div id="provCampos" class="cfg-campos" hidden>
+          <label class="cfg-lin">Nome<input id="pNome" autocomplete="off"></label>
+          <label class="cfg-lin">Tipo de API
+            <select id="pTipo">
+              <option value="openai">Compatível com OpenAI</option>
+              <option value="anthropic">Anthropic (Claude)</option>
+            </select>
+          </label>
+          <label class="cfg-lin">Endereço da API<input id="pUrl" autocomplete="off"></label>
+          <label class="cfg-lin">Chave da API
+            <input id="pChave" type="password" autocomplete="new-password">
+            <span class="cfg-dica">A chave nunca volta para a tela. Deixe vazio para manter a guardada.</span>
+          </label>
+          <label class="cfg-lin">Modelos
+            <textarea id="pModelos" rows="4" spellcheck="false"></textarea>
+            <span class="cfg-dica">Um por linha, ou separados por vírgula.</span>
+          </label>
+          <div class="cfg-grade">
+            <label class="cfg-lin">Máximo de tokens por resposta
+              <input id="pMaxTokens" type="number" min="0">
             </label>
-            <p class="cfg-dica">A chave fica em <code>dados/segredos.json</code> (600) e nunca volta inteira.</p>
+            <label class="cfg-lin">Janela de contexto (só para o medidor)
+              <input id="pContexto" type="number" min="1000">
+            </label>
+            <label class="cfg-lin" id="linPensamento">Raciocínio
+              <select id="pPensamento"><option value="1">Ligado</option><option value="0">Desligado</option></select>
+            </label>
+            <label class="cfg-lin" id="linFormato" hidden>Formato do raciocínio
+              <select id="pFormato">
+                <option value="nenhum">Não enviar (padrão)</option>
+                <option value="deepseek">DeepSeek (thinking)</option>
+                <option value="openrouter">OpenRouter (reasoning)</option>
+              </select>
+            </label>
+            <label class="cfg-lin" id="linTemperatura" hidden>Temperatura
+              <input id="pTemperatura" type="number" min="0" max="2" step="0.1" placeholder="Padrão da API">
+              <span class="cfg-dica">Vazio usa o padrão. A DeepSeek ignora com o raciocínio ligado.</span>
+            </label>
+            <label class="cfg-lin">Resposta em fluxo (stream)
+              <select id="pStream">
+                <option value="">Padrão do sistema</option>
+                <option value="1">Ligado</option>
+                <option value="0">Desligado</option>
+              </select>
+            </label>
           </div>
           <div class="cfg-acoes">
-            <button id="salvar" class="primario" type="button">Salvar</button>
-            <button id="descobrir" type="button">Descobrir modelos</button>
-            <button id="testar" type="button">Testar</button>
-            <button id="ativar" type="button">Ativar</button>
-            <button id="remover" type="button" class="perigo">Remover</button>
+            <button id="pSalvar" class="primario">Salvar</button>
+            <button id="pDescobrir">Descobrir modelos</button>
+            <button id="pRemover" class="perigo" hidden>Remover</button>
+            <span id="pStatus" class="status"></span>
           </div>
-          <p id="resultado" class="cfg-dica"></p>
-        </form>
+        </div>
       </div>
     </section>
 
-    <section id="painel-agente" class="cfg-corpo" hidden>
-      <div class="cfg-form" style="flex:1 1 100%">
-        <div class="cfg-campos">
-          <label>Instruções extras do agente
-            <textarea id="instrucoes" rows="6" placeholder="ex.: prefira respostas curtas; antes de gravar, leia o arquivo."></textarea>
-          </label>
-          <label>Máximo de rodadas de ferramenta (1 a 12)
-            <input id="max_rodadas" type="number" min="1" max="12" value="6">
-          </label>
-          <p class="cfg-dica">O agente usa as mesmas ferramentas da interface: listar, ler, gravar e executar.</p>
+    <!-- ---------- AGENTES ---------- -->
+    <section id="painel-agentes" class="cfg-corpo" hidden>
+      <div class="cfg-ag-lista">
+        <div class="cfg-lista-cab"><span>Seus agentes</span>
+          <button id="agNovo" title="Novo agente">+</button>
         </div>
-        <div class="cfg-acoes">
-          <button id="salvarAgente" class="primario" type="button">Salvar</button>
+        <div id="agItens" class="cfg-itens"></div>
+      </div>
+
+      <div class="cfg-form">
+        <div id="agVazio" class="cfg-vazio">Escolha um agente ou toque em + para criar.</div>
+        <div id="agCampos" class="cfg-campos" hidden>
+          <label class="cfg-lin">Nome<input id="aNome" autocomplete="off"></label>
+          <label class="cfg-lin">Identidade (jeito de trabalhar)
+            <textarea id="aIdentidade" rows="8" spellcheck="false"></textarea>
+            <span class="cfg-dica">Texto curto: ele entra em toda mensagem e gasta token. <b id="aContagem"></b></span>
+          </label>
+          <div class="cfg-grade">
+            <label class="cfg-lin">Modelo<select id="aModelo"></select></label>
+            <label class="cfg-lin">Modo
+              <select id="aModo">
+                <option value="minimo">Mínimo</option>
+                <option value="medio">Médio (só navegar e responder)</option>
+                <option value="total">Total (executa tudo)</option>
+              </select>
+            </label>
+          </div>
+          <div class="cfg-lin">Projetos vinculados
+            <div id="aProjetos" class="cfg-ag-projs"></div>
+            <span class="cfg-dica">O agente só enxerga os projetos marcados (subpastas de workspace/).</span>
+          </div>
+          <div class="cfg-acoes">
+            <button id="aSalvar" class="primario">Salvar</button>
+            <button id="aRemover" class="perigo" hidden>Remover</button>
+            <span id="aStatus" class="status"></span>
+          </div>
         </div>
-        <p id="resultadoAgente" class="cfg-dica"></p>
       </div>
     </section>
   </main>

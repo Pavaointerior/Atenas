@@ -1,165 +1,359 @@
 "use strict";
 
-const elStatus = document.getElementById("status");
-const elItens = document.getElementById("itens");
-const elResultado = document.getElementById("resultado");
-const campos = {
-  nome: document.getElementById("nome"),
-  base_url: document.getElementById("base_url"),
-  chave: document.getElementById("chave"),
-  modelo: document.getElementById("modelo"),
-};
-let selecionado = "";
+// Tela de Configurações com as duas abas do UruChat (sem Vozes).
+// Toda validação de verdade fica no backend; aqui só se mostra o erro dele.
 
-function info(texto, erro) {
-  elResultado.textContent = texto || "";
-  elResultado.className = "cfg-dica" + (erro ? " erro" : "");
-  elResultado.style.color = erro ? "var(--erro)" : "";
+const q = (id) => document.getElementById(id);
+let provedores = [];
+let editandoProv = "";
+let listaAgentes = [];
+let editandoAg = "";
+let listaProjetos = [];
+
+function aviso(elemento, texto, erro) {
+  elemento.textContent = texto || "";
+  elemento.className = "status";
+  elemento.style.color = erro ? "var(--erro)" : "var(--ok)";
 }
 
-function preencher(provedor) {
-  selecionado = provedor ? provedor.id : "";
-  campos.nome.value = provedor ? provedor.nome : "";
-  campos.base_url.value = provedor ? provedor.base_url : "";
-  campos.modelo.value = provedor ? provedor.modelo || "" : "";
-  campos.chave.value = "";
-  campos.chave.placeholder = provedor && provedor.tem_chave
-    ? "mantida: " + provedor.chave
-    : "sk-...";
-  document.getElementById("ativar").disabled = !provedor;
-  document.getElementById("remover").disabled = !provedor;
-  document.getElementById("testar").disabled = !provedor;
-  document.getElementById("descobrir").disabled = !provedor;
-  for (const botao of elItens.querySelectorAll(".cfg-prov")) {
-    botao.classList.toggle("ativo", botao.dataset.id === selecionado);
-  }
-  info("");
-}
-
-function montarLista(cfg) {
-  elItens.textContent = "";
-  if (!cfg.provedores.length) {
-    const vazio = document.createElement("div");
-    vazio.className = "cfg-vazio";
-    vazio.textContent = "nenhum provedor. Use + para cadastrar.";
-    elItens.appendChild(vazio);
-    preencher(null);
-    return;
-  }
-  for (const provedor of cfg.provedores) {
-    const botao = document.createElement("button");
-    botao.type = "button";
-    botao.className = "cfg-prov";
-    botao.dataset.id = provedor.id;
-    const nome = document.createElement("span");
-    nome.className = "cfg-prov-nome";
-    nome.textContent = provedor.nome + (provedor.id === cfg.ativo ? "  ★" : "");
-    const detalhe = document.createElement("span");
-    detalhe.className = "cfg-prov-info";
-    detalhe.textContent = (provedor.modelo || "sem modelo") + " · " +
-      (provedor.tem_chave ? provedor.chave : "sem chave");
-    botao.append(nome, detalhe);
-    botao.addEventListener("click", () => preencher(provedor));
-    elItens.appendChild(botao);
-  }
-  const ativo = cfg.provedores.find((p) => p.id === cfg.ativo) || cfg.provedores[0];
-  preencher(ativo);
-}
-
-async function carregar() {
-  try {
-    const cfg = await Atenas.pedir("/api/config");
-    montarLista(cfg);
-    document.getElementById("instrucoes").value = (cfg.agente && cfg.agente.instrucoes) || "";
-    document.getElementById("max_rodadas").value = (cfg.agente && cfg.agente.max_rodadas) || 6;
-  } catch (erro) {
-    Atenas.status(elStatus, erro.message, "erro");
-  }
-}
-
-async function salvar() {
-  const corpo = {
-    id: selecionado,
-    nome: campos.nome.value.trim(),
-    base_url: campos.base_url.value.trim(),
-    modelo: campos.modelo.value.trim(),
-    chave: campos.chave.value,
-  };
-  if (!corpo.nome || !corpo.base_url) { info("nome e base_url são obrigatórios", true); return; }
-  try {
-    const dados = await Atenas.enviar("/api/config", corpo);
-    Atenas.status(elStatus, "salvo", "ok");
-    info("salvo. Provedor ativo: " + (dados.ativo || "nenhum"));
-    await carregar();
-  } catch (erro) { info(erro.message, true); }
-}
-
-async function testar(rotulo) {
-  if (!selecionado) { return; }
-  info("consultando o provedor...");
-  try {
-    const dados = await Atenas.enviar("/api/config/testar", { id: selecionado });
-    const lista = document.getElementById("modelos");
-    lista.textContent = "";
-    for (const modelo of dados.modelos) {
-      const opcao = document.createElement("option");
-      opcao.value = modelo;
-      lista.appendChild(opcao);
-    }
-    if (dados.ok) {
-      info(rotulo + ": ok, " + dados.modelos.length + " modelos. " +
-        "Clique no campo Modelo para escolher um.");
-    } else {
-      info(rotulo + ": " + dados.mensagem, true);
-    }
-  } catch (erro) { info(erro.message, true); }
-}
+/* ---------------- abas ---------------- */
 
 document.querySelectorAll(".cfg-aba").forEach((botao) => {
   botao.addEventListener("click", () => {
-    for (const outro of document.querySelectorAll(".cfg-aba")) {
+    document.querySelectorAll(".cfg-aba").forEach((outro) => {
       outro.classList.toggle("ativo", outro === botao);
-    }
+    });
     const alvo = botao.dataset.aba;
-    document.getElementById("painel-provedores").hidden = alvo !== "provedores";
-    document.getElementById("painel-agente").hidden = alvo !== "agente";
+    q("painel-provedores").hidden = alvo !== "provedores";
+    q("painel-agentes").hidden = alvo !== "agentes";
+    if (alvo === "agentes") { carregarAgentes(); }
   });
 });
 
-document.getElementById("novo").addEventListener("click", () => {
-  preencher(null);
-  campos.nome.focus();
-});
-document.getElementById("salvar").addEventListener("click", salvar);
-document.getElementById("descobrir").addEventListener("click", () => testar("descoberta"));
-document.getElementById("testar").addEventListener("click", () => testar("teste"));
-document.getElementById("ativar").addEventListener("click", async () => {
-  if (!selecionado) { return; }
-  try { await Atenas.enviar("/api/config/ativo", { id: selecionado }); await carregar(); Atenas.status(elStatus, "ativado", "ok"); }
-  catch (erro) { info(erro.message, true); }
-});
-document.getElementById("remover").addEventListener("click", async () => {
-  if (!selecionado) { return; }
-  try {
-    await Atenas.enviar("/api/config/remover", { id: selecionado });
-    selecionado = "";
-    await carregar();
-    Atenas.status(elStatus, "removido", "ok");
-  } catch (erro) { info(erro.message, true); }
-});
-document.getElementById("salvarAgente").addEventListener("click", async () => {
-  const alvo = document.getElementById("resultadoAgente");
-  try {
-    await Atenas.enviar("/api/config/agente", {
-      instrucoes: document.getElementById("instrucoes").value,
-      max_rodadas: Number(document.getElementById("max_rodadas").value),
-    });
-    alvo.textContent = "salvo";
-    alvo.style.color = "var(--ok)";
-  } catch (erro) {
-    alvo.textContent = erro.message;
-    alvo.style.color = "var(--erro)";
-  }
-});
+/* ---------------- provedores ---------------- */
 
-carregar();
+function modeloDe(provedor) {
+  return provedor.modelos || [];
+}
+
+function renderProvedores() {
+  const caixa = q("provItens");
+  caixa.textContent = "";
+  if (!provedores.length) {
+    const vazio = document.createElement("div");
+    vazio.className = "cfg-vazio";
+    vazio.textContent = "Nenhum provedor ainda.";
+    caixa.appendChild(vazio);
+    return;
+  }
+  for (const provedor of provedores) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "cfg-prov" + (provedor.id === editandoProv ? " ativo" : "");
+    const nome = document.createElement("span");
+    nome.className = "cfg-prov-nome";
+    nome.textContent = provedor.nome;
+    const info = document.createElement("span");
+    info.className = "cfg-prov-info";
+    const quantidade = modeloDe(provedor).length;
+    info.textContent = (provedor.tipo === "anthropic" ? "Anthropic" : "Compatível com OpenAI")
+      + " · " + quantidade + (quantidade === 1 ? " modelo" : " modelos")
+      + (provedor.tem_chave ? "" : " · sem chave");
+    botao.append(nome, info);
+    botao.addEventListener("click", () => editarProvedor(provedor.id));
+    caixa.appendChild(botao);
+  }
+}
+
+function ajustarTipo() {
+  const anthropic = q("pTipo").value === "anthropic";
+  q("linPensamento").querySelector("label") || null;
+  q("linPensamento").firstChild.textContent = anthropic ? "Mostrar raciocínio (Claude)" : "Raciocínio";
+  q("pPensamento").options[0].text = anthropic ? "Mostrar" : "Ligado";
+  q("pPensamento").options[1].text = anthropic ? "Esconder" : "Desligado";
+  q("linFormato").hidden = anthropic;
+  q("linTemperatura").hidden = anthropic;
+  q("pUrl").placeholder = anthropic
+    ? "Vazio usa o padrão da Anthropic"
+    : "Endereço base da API";
+}
+
+function editarProvedor(ident) {
+  editandoProv = ident;
+  const provedor = provedores.find((p) => p.id === ident) || null;
+  q("pNome").value = provedor ? provedor.nome : "";
+  q("pTipo").value = provedor ? provedor.tipo : "openai";
+  q("pUrl").value = provedor ? provedor.url || "" : "";
+  q("pChave").value = "";
+  q("pChave").placeholder = provedor && provedor.tem_chave ? "Chave guardada" : "Cole a chave da API";
+  q("pModelos").value = provedor ? modeloDe(provedor).join("\n") : "";
+  q("pMaxTokens").value = provedor ? provedor.max_tokens : 8192;
+  q("pContexto").value = provedor ? provedor.contexto : 128000;
+  q("pPensamento").value = provedor && provedor.pensamento === false ? "0" : "1";
+  q("pFormato").value = provedor && provedor.formato_pensamento ? provedor.formato_pensamento : "nenhum";
+  q("pTemperatura").value =
+    provedor && provedor.temperatura !== null && provedor.temperatura !== undefined
+      ? provedor.temperatura : "";
+  q("pStream").value = provedor && provedor.stream === true ? "1"
+    : (provedor && provedor.stream === false ? "0" : "");
+  q("pRemover").hidden = !provedor;
+  q("provCampos").hidden = false;
+  q("provVazio").hidden = true;
+  ajustarTipo();
+  aviso(q("pStatus"), "");
+  renderProvedores();
+}
+
+async function carregarProvedores() {
+  try {
+    const dados = await Atenas.pedir("/api/provedores");
+    provedores = dados.provedores || [];
+    if (editandoProv && !provedores.some((p) => p.id === editandoProv)) { editandoProv = ""; }
+    renderProvedores();
+    if (editandoProv) { editarProvedor(editandoProv); }
+    else if (provedores.length) { editarProvedor(provedores[0].id); }
+    return dados;
+  } catch (erro) {
+    aviso(q("pStatus"), erro.message, true);
+    return { provedores: [] };
+  }
+}
+
+async function salvarProvedor() {
+  const corpo = {
+    acao: "salvar",
+    id: editandoProv || "",
+    nome: q("pNome").value,
+    tipo: q("pTipo").value,
+    url: q("pUrl").value,
+    modelos: q("pModelos").value,
+    max_tokens: q("pMaxTokens").value,
+    contexto: q("pContexto").value,
+    pensamento: q("pPensamento").value === "1",
+    formato_pensamento: q("pFormato").value,
+    temperatura: q("pTemperatura").value,
+    stream: q("pStream").value === "" ? null : q("pStream").value === "1",
+  };
+  const chave = q("pChave").value.trim();
+  if (chave) { corpo.chave = chave; }
+  aviso(q("pStatus"), "salvando…");
+  try {
+    const dados = await Atenas.enviar("/api/provedores", corpo);
+    provedores = dados.provedores || [];
+    if (!editandoProv) {
+      const achado = provedores.filter((p) => p.nome === corpo.nome.trim());
+      editandoProv = achado.length ? achado[achado.length - 1].id : "";
+    }
+    if (editandoProv) { editarProvedor(editandoProv); }
+    aviso(q("pStatus"), "salvo");
+    renderProvedores();
+  } catch (erro) {
+    aviso(q("pStatus"), erro.message, true);
+  }
+}
+
+async function removerProvedor() {
+  const provedor = provedores.find((p) => p.id === editandoProv);
+  if (!provedor) { return; }
+  try {
+    const dados = await Atenas.enviar("/api/provedores", { acao: "remover", id: provedor.id });
+    provedores = dados.provedores || [];
+    editandoProv = "";
+    q("provCampos").hidden = true;
+    q("provVazio").hidden = false;
+    renderProvedores();
+    aviso(q("pStatus"), "");
+  } catch (erro) {
+    aviso(q("pStatus"), erro.message, true);
+  }
+}
+
+async function descobrirModelos() {
+  if (!editandoProv) {
+    aviso(q("pStatus"), "salve o provedor antes de descobrir modelos", true);
+    return;
+  }
+  aviso(q("pStatus"), "consultando o provedor…");
+  try {
+    const dados = await Atenas.enviar("/api/provedores/descobrir", { id: editandoProv });
+    if (!dados.ok) { aviso(q("pStatus"), dados.mensagem, true); return; }
+    q("pModelos").value = dados.modelos.join("\n");
+    aviso(q("pStatus"), dados.modelos.length + " modelos — clique em Salvar");
+  } catch (erro) {
+    aviso(q("pStatus"), erro.message, true);
+  }
+}
+
+q("pTipo").addEventListener("change", ajustarTipo);
+q("provNovo").addEventListener("click", () => { editarProvedor(""); q("pNome").focus(); });
+q("pSalvar").addEventListener("click", salvarProvedor);
+q("pRemover").addEventListener("click", removerProvedor);
+q("pDescobrir").addEventListener("click", descobrirModelos);
+
+/* ---------------- agentes ---------------- */
+
+function renderModelos() {
+  const select = q("aModelo");
+  select.textContent = "";
+  const itens = [];
+  for (const provedor of provedores) {
+    for (const modelo of modeloDe(provedor)) {
+      itens.push({ valor: provedor.id + "/" + modelo, rotulo: provedor.nome + " · " + modelo });
+    }
+  }
+  if (!itens.length) {
+    const vazia = document.createElement("option");
+    vazia.value = "";
+    vazia.textContent = "Nenhum modelo cadastrado em Provedores";
+    select.appendChild(vazia);
+    return;
+  }
+  for (const item of itens) {
+    const opcao = document.createElement("option");
+    opcao.value = item.valor;
+    opcao.textContent = item.rotulo;
+    select.appendChild(opcao);
+  }
+}
+
+function renderProjetos(marcados) {
+  const caixa = q("aProjetos");
+  caixa.textContent = "";
+  if (!listaProjetos.length) {
+    const dica = document.createElement("span");
+    dica.className = "cfg-dica";
+    dica.textContent = "Nenhum projeto no Workspace (crie uma pasta em workspace/).";
+    caixa.appendChild(dica);
+    return;
+  }
+  for (const nome of listaProjetos) {
+    const rotulo = document.createElement("label");
+    const caixa_ = document.createElement("input");
+    caixa_.type = "checkbox";
+    caixa_.value = nome;
+    caixa_.checked = marcados.indexOf(nome) >= 0;
+    const texto = document.createElement("span");
+    texto.textContent = nome;
+    rotulo.append(caixa_, texto);
+    caixa.appendChild(rotulo);
+  }
+}
+
+function renderAgentes() {
+  const caixa = q("agItens");
+  caixa.textContent = "";
+  if (!listaAgentes.length) {
+    const vazio = document.createElement("div");
+    vazio.className = "cfg-vazio";
+    vazio.textContent = "Nenhum agente ainda.";
+    caixa.appendChild(vazio);
+    return;
+  }
+  for (const agente of listaAgentes) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "cfg-prov" + (agente.id === editandoAg ? " ativo" : "");
+    const nome = document.createElement("span");
+    nome.className = "cfg-prov-nome";
+    nome.textContent = agente.nome;
+    const info = document.createElement("span");
+    info.className = "cfg-prov-info";
+    const quantidade = (agente.projetos || []).length;
+    info.textContent = "Modo " + agente.modo + " · " + quantidade +
+      (quantidade === 1 ? " projeto" : " projetos");
+    botao.append(nome, info);
+    botao.addEventListener("click", () => editarAgente(agente.id));
+    caixa.appendChild(botao);
+  }
+}
+
+function contarIdentidade() {
+  q("aContagem").textContent = q("aIdentidade").value.length + " caracteres";
+}
+
+function editarAgente(ident) {
+  editandoAg = ident;
+  const agente = listaAgentes.find((a) => a.id === ident) || null;
+  renderModelos();
+  q("aNome").value = agente ? agente.nome : "";
+  q("aIdentidade").value = agente ? agente.identidade || "" : "";
+  if (agente && agente.modelo) { q("aModelo").value = agente.modelo; }
+  q("aModo").value = agente ? agente.modo : "minimo";
+  renderProjetos(agente ? agente.projetos || [] : []);
+  q("aRemover").hidden = !agente;
+  q("agCampos").hidden = false;
+  q("agVazio").hidden = true;
+  contarIdentidade();
+  aviso(q("aStatus"), "");
+  renderAgentes();
+}
+
+async function carregarAgentes() {
+  try {
+    const [dados, projetos] = await Promise.all([
+      Atenas.pedir("/api/agentes"),
+      Atenas.pedir("/api/ws/projetos"),
+    ]);
+    listaAgentes = dados.agentes || [];
+    listaProjetos = projetos.projetos || [];
+    if (editandoAg && !listaAgentes.some((a) => a.id === editandoAg)) { editandoAg = ""; }
+    renderAgentes();
+    if (editandoAg) { editarAgente(editandoAg); }
+    else if (listaAgentes.length) { editarAgente(listaAgentes[0].id); }
+    else { q("agVazio").hidden = false; q("agCampos").hidden = true; }
+  } catch (erro) {
+    aviso(q("aStatus"), erro.message, true);
+  }
+}
+
+async function salvarAgente() {
+  const marcados = [];
+  q("aProjetos").querySelectorAll("input").forEach((caixa) => {
+    if (caixa.checked) { marcados.push(caixa.value); }
+  });
+  const corpo = {
+    id: editandoAg || "",
+    nome: q("aNome").value,
+    identidade: q("aIdentidade").value,
+    modelo: q("aModelo").value,
+    modo: q("aModo").value,
+    projetos: marcados,
+  };
+  aviso(q("aStatus"), "salvando…");
+  try {
+    const dados = await Atenas.enviar("/api/agentes/salvar", corpo);
+    editandoAg = dados.agente.id;
+    await carregarAgentes();
+    editarAgente(editandoAg);
+    aviso(q("aStatus"), "salvo");
+  } catch (erro) {
+    aviso(q("aStatus"), erro.message, true);
+  }
+}
+
+async function removerAgente() {
+  const agente = listaAgentes.find((a) => a.id === editandoAg);
+  if (!agente) { return; }
+  try {
+    await Atenas.enviar("/api/agentes/apagar", { id: agente.id });
+    editandoAg = "";
+    q("agCampos").hidden = true;
+    q("agVazio").hidden = false;
+    await carregarAgentes();
+    aviso(q("aStatus"), "");
+  } catch (erro) {
+    aviso(q("aStatus"), erro.message, true);
+  }
+}
+
+q("agNovo").addEventListener("click", () => { editarAgente(""); q("aNome").focus(); });
+q("aSalvar").addEventListener("click", salvarAgente);
+q("aRemover").addEventListener("click", removerAgente);
+q("aIdentidade").addEventListener("input", contarIdentidade);
+
+/* ---------------- início ---------------- */
+
+(async () => {
+  await carregarProvedores();
+  await carregarAgentes();
+})();
