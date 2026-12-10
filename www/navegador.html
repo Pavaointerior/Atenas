@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navegador · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Navegador</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+  <main class="coluna">
+    <div class="campo">
+      <input id="interno" placeholder="/index.html" autocomplete="off" spellcheck="false">
+      <button id="abrirInterno">Abrir</button>
+    </div>
+    <div class="campo">
+      <input id="externo" placeholder="https://exemplo.com" autocomplete="off" spellcheck="false">
+      <button id="abrirExterno">Abrir no app</button>
+    </div>
+    <iframe id="quadro" src="/" title="Navegador" style="flex:1;width:100%;border:0;background:#fff"></iframe>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/navegador.js"></script>
+</body>
+</html>

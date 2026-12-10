@@ -11,11 +11,25 @@ APK:             sobe o servidor em thread e aponta a WebView do
 """
 
 import argparse
+import logging
 import os
 import threading
 import time
 
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
+
+def configurar_log():
+    """Log em dados/atenas.log: é a única janela do que acontece no APK."""
+    from atenaspy.nucleo import caminhos
+
+    pasta = caminhos.dados()
+    os.makedirs(pasta, exist_ok=True)
+    logging.basicConfig(
+        filename=os.path.join(pasta, "atenas.log"),
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
+
 
 def no_android():
     """Verdadeiro quando roda dentro do APK gerado pelo python-for-android."""
@@ -43,6 +57,7 @@ def main(argv=None):
     ap.add_argument("--porta", type=int, default=PORTA_PADRAO)
     ap.add_argument("--host", default=HOST)
     args = ap.parse_args(argv)
+    configurar_log()
 
     try:
         servidor, url = subir(args.porta, args.host)
@@ -52,6 +67,7 @@ def main(argv=None):
 
     porta = servidor.server_address[1]
     print("Atenas vivo em %s:%d" % (args.host, porta), flush=True)
+    logging.info("Atenas vivo em %s:%d", args.host, porta)
     try:
         if no_android():
             threading.Thread(target=servidor.serve_forever, daemon=True).start()

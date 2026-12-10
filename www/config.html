@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>API</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+  <main class="coluna" style="overflow:auto">
+    <section class="painel" style="margin-top:14px">
+      <h2>Provedor OpenAI-compatível</h2>
+      <div class="dados">
+        <div>Nome<input id="nome" placeholder="OpenAI"></div>
+        <div>Base URL<input id="base_url" placeholder="https://api.openai.com/v1" autocapitalize="off" spellcheck="false"></div>
+        <div>Modelo<input id="modelo" placeholder="gpt-4o-mini" autocapitalize="off" spellcheck="false"></div>
+        <div>Chave<input id="chave" type="password" placeholder="deixe vazio para manter" autocomplete="off"></div>
+      </div>
+      <div class="barra" style="border:0;padding:10px 0 0">
+        <button id="salvarProvedor" class="primario">Salvar</button>
+        <span id="dica" class="status">a chave fica em dados/segredos.json (600) e nunca volta inteira</span>
+      </div>
+    </section>
+
+    <section class="painel">
+      <h2>Cadastrados</h2>
+      <div id="listaProvedores" class="aviso">(carregando)</div>
+    </section>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/config.js"></script>
+</body>
+</html>

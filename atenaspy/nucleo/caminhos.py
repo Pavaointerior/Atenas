@@ -38,9 +38,14 @@ def workspace():
     return sub("workspace")
 
 
+def backups():
+    return sub("dados/backups")
+
+
 def garantir():
     """Cria www/, dados/ e workspace/ e devolve o mapa de caminhos."""
-    mapa = {"raiz": RAIZ, "www": www(), "dados": dados(), "workspace": workspace()}
+    mapa = {"raiz": RAIZ, "www": www(), "dados": dados(),
+            "workspace": workspace(), "backups": backups()}
     for caminho in mapa.values():
         os.makedirs(caminho, exist_ok=True)
     return mapa

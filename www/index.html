@@ -4,28 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Atenas</title>
-  <link rel="stylesheet" href="/estilo.css">
+  <link rel="stylesheet" href="/css/base.css">
 </head>
 <body>
   <header>
-    <strong>Atenas</strong>
-    <span id="dir" class="dir">/</span>
-    <button id="subir" title="Pasta acima">↑</button>
-    <span id="status" class="status"></span>
+    <h1>Atenas</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
   </header>
 
-  <main>
-    <nav id="lista" aria-label="Arquivos"></nav>
-    <section class="editor">
-      <div class="barra">
-        <span id="arquivo" class="arquivo">nenhum arquivo aberto</span>
-        <button id="salvar" disabled>Salvar</button>
-        <button id="recarregar">Recarregar</button>
-      </div>
-      <textarea id="conteudo" spellcheck="false" placeholder="Escolha um arquivo à esquerda."></textarea>
+  <main class="coluna" style="overflow:auto">
+    <nav class="grade" aria-label="O que abrir">
+      <a class="cartao" href="/terminal.html"><img src="/icones/terminal.svg" alt=""><span>Terminal</span></a>
+      <a class="cartao" href="/navegador.html"><img src="/icones/navegador.svg" alt=""><span>Navegador</span></a>
+      <a class="cartao" href="/workspace.html"><img src="/icones/workspace.svg" alt=""><span>Workspace</span></a>
+      <a class="cartao" href="/backend.html"><img src="/icones/backend.svg" alt=""><span>Backend</span></a>
+      <a class="cartao" href="/frontend.html"><img src="/icones/frontend.svg" alt=""><span>Frontend</span></a>
+      <a class="cartao" href="/chat.html"><img src="/icones/chat.svg" alt=""><span>Chat</span></a>
+      <a class="cartao" href="/config.html"><img src="/icones/config.svg" alt=""><span>API</span></a>
+    </nav>
+
+    <section class="painel">
+      <h2>Sistema</h2>
+      <div id="dados" class="dados"></div>
     </section>
   </main>
 
-  <script src="/app.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/inicio.js"></script>
 </body>
 </html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terminal · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Terminal</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+  <main class="coluna">
+    <div class="campo">
+      <input id="cmd" placeholder="ls -la · pwd · cat main.py" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="executar" class="primario">Executar</button>
+      <button id="limpar">Limpar</button>
+    </div>
+    <pre id="saida">digite um comando. ↑/↓ repetem o histórico.</pre>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/terminal.js"></script>
+</body>
+</html>

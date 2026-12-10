@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backend · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Backend</h1>
+    <span id="dir" class="status"></span>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+  <main>
+    <nav id="lista" class="lista"></nav>
+    <section class="coluna">
+      <div class="barra">
+        <span id="nome" class="nome">nenhum arquivo</span>
+        <button id="salvar" disabled>Salvar</button>
+      </div>
+      <textarea id="texto" spellcheck="false" placeholder="Escolha um arquivo à esquerda." disabled></textarea>
+    </section>
+  </main>
+    <section class="coluna" style="border-top:1px solid var(--borda)">
+      <div class="barra">
+        <span class="nome">log do servidor (dados/atenas.log)</span>
+        <button id="atualizarLog">Atualizar</button>
+        <button id="limparPyc">Limpar .pyc</button>
+        <button id="reiniciar" class="primario">Reiniciar app</button>
+      </div>
+      <pre id="log" style="max-height:32vh">(carregando)</pre>
+    </section>
+  <script src="/js/api.js"></script>
+  <script src="/js/arquivos.js"></script>
+  <script src="/js/backend.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Chat</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+  <main class="coluna">
+    <div class="aviso">
+      <p><b>Área do agente (F3).</b> Ainda não há conversa: o F1 entrega as
+      ferramentas que o agente vai usar — terminal, arquivos, provedor de API.</p>
+      <p>Provedor ativo: <code id="provedor">(nenhum)</code></p>
+      <p>Cadastre a chave em <a href="/config.html" style="color:var(--acento)">API</a>.
+      Quando o F3 chegar, esta tela usa exatamente as mesmas rotas que você já
+      usa no Terminal e no Workspace.</p>
+    </div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/chat.js"></script>
+</body>
+</html>

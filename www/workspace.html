@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workspace · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Workspace</h1>
+    <span id="dir" class="status"></span>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+  <main>
+    <nav id="lista" class="lista"></nav>
+    <section class="coluna">
+      <div class="barra">
+        <span id="nome" class="nome">nenhum arquivo</span>
+        <button id="salvar" disabled>Salvar</button>
+      </div>
+      <div class="barra">
+        <input id="novoNome" placeholder="nome do arquivo ou pasta" style="max-width:240px">
+        <button id="criarArquivo">Novo</button>
+        <button id="criarPasta">Nova pasta</button>
+        <button id="renomear">Renomear</button>
+        <button id="apagar">Apagar</button>
+        <button id="baixar">Baixar</button>
+        <label class="botao" style="margin:0">Enviar<input id="arquivo" type="file" hidden></label>
+      </div>
+      <textarea id="texto" spellcheck="false" placeholder="Escolha um arquivo à esquerda." disabled></textarea>
+    </section>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/arquivos.js"></script>
+  <script src="/js/workspace.js"></script>
+</body>
+</html>

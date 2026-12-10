@@ -1,19 +1,18 @@
 """Servidor do Atenas: `www/` estático, `/api/*` e token em toda rota.
 
 O token pode chegar por três vias:
-  - query `?t=...` (é o que a WebView recebe ao abrir), que também deixa um
-    cookie HttpOnly para as requisições seguintes;
+  - query `?t=...` (a WebView recebe isso ao abrir) → também deixa um cookie
+    HttpOnly para as requisições seguintes;
   - cabeçalho `X-Atenas-Token` (scripts e curl);
   - cookie `atenas_token` (o caso normal depois do primeiro acesso).
 
-Rotas de API (todas exigem token):
-  GET  /api/ping      processo vivo
-  GET  /api/arquivos  lista uma pasta
-  GET  /api/arquivo   lê um arquivo texto
-  POST /api/arquivo   grava um arquivo texto
+Rotas: ver ROTAS_GET/ROTAS_POST abaixo. Uma rota devolve dicionário (vira
+JSON) ou a tupla (codigo, bytes, tipo) quando o corpo não é JSON — é o caso
+de /api/baixar.
 """
 
 import json
+import logging
 import mimetypes
 import os
 import urllib.parse
@@ -22,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from atenaspy import __version__
 from atenaspy.nucleo import caminhos
 from atenaspy.nucleo.seguranca import token_confere
-from atenaspy.rotas import arquivos
+from atenaspy.rotas import arquivos, config, sistema, terminal
 
 NOME_COOKIE = "atenas_token"
 LIMITE_CORPO = 2 * 1024 * 1024
@@ -45,13 +44,33 @@ class Handler(BaseHTTPRequestHandler):
     ROTAS_GET = {
         "/api/arquivos": arquivos.listar,
         "/api/arquivo": arquivos.ler,
+        "/api/backups": arquivos.backups,
+        "/api/baixar": arquivos.baixar,
+        "/api/sistema": sistema.sistema,
+        "/api/log": sistema.log,
+        "/api/config": config.listar,
+        "/api/config/modelos": config.modelos,
     }
     ROTAS_POST = {
         "/api/arquivo": arquivos.gravar,
+        "/api/apagar": arquivos.apagar,
+        "/api/renomear": arquivos.renomear,
+        "/api/pasta": arquivos.criar_pasta,
+        "/api/enviar": arquivos.enviar,
+        "/api/restaurar": arquivos.restaurar,
+        "/api/exec": terminal.executar_shell_http,
+        "/api/python": terminal.executar_python_http,
+        "/api/reiniciar": sistema.reiniciar,
+        "/api/limpar-pyc": sistema.limpar_pyc,
+        "/api/navegar": sistema.navegar,
+        "/api/config": config.salvar,
+        "/api/config/remover": config.remover,
+        "/api/config/ativo": config.ativo,
+        "/api/config/testar": config.testar,
     }
 
     def log_message(self, formato, *args):
-        print("[atenas] " + (formato % args))
+        logging.info(formato, *args)
 
     # ---------- token ----------
 
@@ -91,6 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(corpo)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", "no-store")
         for chave, valor in extras:
             self.send_header(chave, valor)
         self.end_headers()
@@ -105,18 +125,25 @@ class Handler(BaseHTTPRequestHandler):
         self._responder(codigo, corpo, "application/json; charset=utf-8", extras)
 
     def _api(self, acao, extras=()):
-        """Executa uma rota de API convertendo exceção em resposta JSON."""
+        """Executa uma rota convertendo exceção em resposta (JSON ou bytes)."""
         try:
-            codigo, corpo = 200, acao()
+            resultado = acao()
+            codigo = 200
         except caminhos.CaminhoInvalido as erro:
-            codigo, corpo = 400, {"erro": str(erro)}
+            codigo, resultado = 400, {"erro": str(erro)}
         except FileNotFoundError as erro:
-            codigo, corpo = 404, {"erro": str(erro)}
+            codigo, resultado = 404, {"erro": str(erro)}
+        except PermissionError as erro:
+            codigo, resultado = 403, {"erro": str(erro)}
         except (IsADirectoryError, NotADirectoryError, ValueError) as erro:
-            codigo, corpo = 400, {"erro": str(erro)}
+            codigo, resultado = 400, {"erro": str(erro)}
         except OSError as erro:
-            codigo, corpo = 500, {"erro": str(erro)}
-        self._json(codigo, corpo, extras)
+            codigo, resultado = 500, {"erro": str(erro)}
+
+        if isinstance(resultado, tuple) and len(resultado) == 3:
+            self._responder(codigo, resultado[1], resultado[2], extras)
+        else:
+            self._json(codigo, resultado, extras)
 
     # ---------- corpo ----------
 
@@ -178,6 +205,18 @@ class Handler(BaseHTTPRequestHandler):
 
         if rota not in self.ROTAS_POST:
             self._texto(405, "405 metodo nao permitido")
+            return
+        if rota == "/api/reiniciar":
+            if not sistema.pode_reiniciar():
+                self._json(400, {"erro": "reiniciar so faz sentido dentro do APK "
+                                        "(aqui: feche e abra o app)"}, extras)
+                return
+            # responde antes de recriar a atividade, senão a conexão morre
+            self._json(200, {"ok": True, "acao": "recreate"}, extras)
+            try:
+                self.ROTAS_POST[rota](consulta, {})
+            except Exception as erro:
+                self.log_message("reiniciar falhou: %s", erro)
             return
         try:
             dados = self._corpo_json()
