@@ -13,38 +13,29 @@ APK:             sobe o servidor em thread e aponta a WebView do
 import argparse
 import os
 import threading
+import time
 
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
-
-# Mantém o Runnable vivo até a thread de UI executá-lo.
-_runnable = None
-
 
 def no_android():
     """Verdadeiro quando roda dentro do APK gerado pelo python-for-android."""
     return bool(os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"))
 
 
-def abrir_webview(url):
-    """Aponta a WebView do bootstrap `webview` para a URL (só no APK)."""
-    global _runnable
-    from jnius import PythonJavaClass, autoclass, java_method
+def abrir_webview(url, tentativas=5, intervalo=1.0):
+    """Pede ao Java que carregue a URL com token na WebView do p4a.
 
-    class AbrirNaUi(PythonJavaClass):
-        __javainterfaces__ = ["java/lang/Runnable"]
-        __javacontext__ = "app"
+    `PythonActivity.loadUrl` é `static` e já agenda a troca na thread de UI —
+    não é preciso Runnable nem runOnUiThread. Repetimos algumas vezes porque o
+    `WebViewLoader` do bootstrap carrega `http://127.0.0.1:<porta>/` sem token
+    em paralelo e pode sobrescrever a nossa URL.
+    """
+    from jnius import autoclass
 
-        def __init__(self, atividade, endereco):
-            self.atividade = atividade
-            self.endereco = endereco
-
-        @java_method("()V")
-        def run(self):
-            self.atividade.loadUrl(self.endereco)
-
-    atividade = autoclass("org.kivy.android.PythonActivity").mActivity
-    _runnable = AbrirNaUi(atividade, url)
-    atividade.runOnUiThread(_runnable)
+    atividade = autoclass("org.kivy.android.PythonActivity")
+    for _ in range(tentativas):
+        atividade.loadUrl(url)
+        time.sleep(intervalo)
 
 
 def main(argv=None):
