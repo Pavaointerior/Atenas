@@ -16,6 +16,10 @@ android.numeric_version = 1
 requirements = python3
 p4a.bootstrap = webview
 p4a.branch = develop
+# Porta que o bootstrap `webview` do p4a usa e que o servidor precisa
+# escutar. O default do p4a é 5000: sem esta linha a WebView nunca acha
+# o servidor do Atenas (que sobe em 5002).
+p4a.port = 5002
 
 orientation = portrait
 fullscreen = 0

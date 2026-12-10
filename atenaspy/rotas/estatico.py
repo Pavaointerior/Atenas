@@ -1,10 +1,16 @@
-"""Rotas do F0: serve www/ e /api/ping, sempre atrás do token.
+"""Servidor do Atenas: `www/` estático, `/api/*` e token em toda rota.
 
 O token pode chegar por três vias:
   - query `?t=...` (é o que a WebView recebe ao abrir), que também deixa um
     cookie HttpOnly para as requisições seguintes;
   - cabeçalho `X-Atenas-Token` (scripts e curl);
   - cookie `atenas_token` (o caso normal depois do primeiro acesso).
+
+Rotas de API (todas exigem token):
+  GET  /api/ping      processo vivo
+  GET  /api/arquivos  lista uma pasta
+  GET  /api/arquivo   lê um arquivo texto
+  POST /api/arquivo   grava um arquivo texto
 """
 
 import json
@@ -14,9 +20,12 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from atenaspy import __version__
+from atenaspy.nucleo import caminhos
 from atenaspy.nucleo.seguranca import token_confere
+from atenaspy.rotas import arquivos
 
 NOME_COOKIE = "atenas_token"
+LIMITE_CORPO = 2 * 1024 * 1024
 TIPOS = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -33,8 +42,18 @@ class Handler(BaseHTTPRequestHandler):
     token = ""
     server_version = "Atenas/" + __version__
 
+    ROTAS_GET = {
+        "/api/arquivos": arquivos.listar,
+        "/api/arquivo": arquivos.ler,
+    }
+    ROTAS_POST = {
+        "/api/arquivo": arquivos.gravar,
+    }
+
     def log_message(self, formato, *args):
         print("[atenas] " + (formato % args))
+
+    # ---------- token ----------
 
     def _token_recebido(self, consulta):
         """Devolve (token, veio_por_query)."""
@@ -49,6 +68,23 @@ class Handler(BaseHTTPRequestHandler):
                 return valor, False
         return "", False
 
+    def _autoriza(self, consulta):
+        recebido, por_query = self._token_recebido(consulta)
+        if not token_confere(recebido, self.token):
+            self._texto(403, "403 token invalido")
+            return None
+        return por_query
+
+    def _extras(self, por_query):
+        if not por_query:
+            return ()
+        return ((
+            "Set-Cookie",
+            "%s=%s; HttpOnly; SameSite=Lax; Path=/" % (NOME_COOKIE, self.token),
+        ),)
+
+    # ---------- respostas ----------
+
     def _responder(self, codigo, corpo, tipo, extras=()):
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
@@ -61,50 +97,111 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(corpo)
 
+    def _texto(self, codigo, texto):
+        self._responder(codigo, texto.encode("utf-8"), "text/plain; charset=utf-8")
+
+    def _json(self, codigo, dados, extras=()):
+        corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
+        self._responder(codigo, corpo, "application/json; charset=utf-8", extras)
+
+    def _api(self, acao, extras=()):
+        """Executa uma rota de API convertendo exceção em resposta JSON."""
+        try:
+            codigo, corpo = 200, acao()
+        except caminhos.CaminhoInvalido as erro:
+            codigo, corpo = 400, {"erro": str(erro)}
+        except FileNotFoundError as erro:
+            codigo, corpo = 404, {"erro": str(erro)}
+        except (IsADirectoryError, NotADirectoryError, ValueError) as erro:
+            codigo, corpo = 400, {"erro": str(erro)}
+        except OSError as erro:
+            codigo, corpo = 500, {"erro": str(erro)}
+        self._json(codigo, corpo, extras)
+
+    # ---------- corpo ----------
+
+    def _corpo_json(self):
+        try:
+            tamanho = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise ValueError("Content-Length invalido")
+        if tamanho <= 0:
+            raise ValueError("corpo vazio")
+        if tamanho > LIMITE_CORPO:
+            raise ValueError("corpo grande demais")
+        bruto = self.rfile.read(tamanho)
+        try:
+            dados = json.loads(bruto.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as erro:
+            raise ValueError("JSON invalido: %s" % erro)
+        if not isinstance(dados, dict):
+            raise ValueError("JSON deve ser um objeto")
+        return dados
+
+    # ---------- métodos ----------
+
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
         partes = urllib.parse.urlsplit(self.path)
         consulta = urllib.parse.parse_qs(partes.query)
-        recebido, por_query = self._token_recebido(consulta)
-        if not token_confere(recebido, self.token):
-            self._responder(403, b"403 token invalido", "text/plain; charset=utf-8")
+        por_query = self._autoriza(consulta)
+        if por_query is None:
             return
-        extras = []
-        if por_query:
-            extras.append((
-                "Set-Cookie",
-                "%s=%s; HttpOnly; SameSite=Lax; Path=/" % (NOME_COOKIE, self.token),
-            ))
-
+        extras = self._extras(por_query)
         rota = partes.path
+
         if rota == "/api/ping":
-            corpo = json.dumps({
+            self._json(200, {
                 "ok": True,
                 "app": "atenas",
                 "versao": __version__,
                 "porta": self.server.server_address[1],
-            }).encode("utf-8")
-            self._responder(200, corpo, "application/json; charset=utf-8", extras)
+            }, extras)
             return
 
+        if rota in self.ROTAS_GET:
+            self._api(lambda: self.ROTAS_GET[rota](consulta), extras)
+            return
+
+        self._estatico(rota, extras)
+
+    def do_POST(self):
+        partes = urllib.parse.urlsplit(self.path)
+        consulta = urllib.parse.parse_qs(partes.query)
+        por_query = self._autoriza(consulta)
+        if por_query is None:
+            return
+        extras = self._extras(por_query)
+        rota = partes.path
+
+        if rota not in self.ROTAS_POST:
+            self._texto(405, "405 metodo nao permitido")
+            return
+        try:
+            dados = self._corpo_json()
+        except ValueError as erro:
+            self._json(400, {"erro": str(erro)}, extras)
+            return
+        self._api(lambda: self.ROTAS_POST[rota](consulta, dados), extras)
+
+    def _estatico(self, rota, extras):
         if rota in ("", "/"):
             rota = "/index.html"
         raiz = os.path.realpath(self.raiz_www)
         pedido = urllib.parse.unquote(rota).lstrip("/")
         alvo = os.path.realpath(os.path.join(raiz, pedido))
         if alvo != raiz and not alvo.startswith(raiz + os.sep):
-            self._responder(404, b"404", "text/plain; charset=utf-8")
+            self._texto(404, "404")
             return
         if not os.path.isfile(alvo):
-            self._responder(404, b"404", "text/plain; charset=utf-8")
+            self._texto(404, "404")
             return
-
-        ext = os.path.splitext(alvo)[1].lower()
-        tipo = TIPOS.get(ext) or mimetypes.guess_type(alvo)[0] or "application/octet-stream"
-        with open(alvo, "rb") as f:
-            corpo = f.read()
+        extensao = os.path.splitext(alvo)[1].lower()
+        tipo = TIPOS.get(extensao) or mimetypes.guess_type(alvo)[0] or "application/octet-stream"
+        with open(alvo, "rb") as arquivo:
+            corpo = arquivo.read()
         self._responder(200, corpo, tipo, extras)
 
 
