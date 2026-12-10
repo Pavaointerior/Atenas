@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-br">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>Atenas</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; display: grid; place-items: center;
+    background: #0b0e14; color: #e6e9ef;
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  main { width: 100%; max-width: 34rem; padding: 24px; }
+  h1 { font-size: 1.7rem; margin: 0; letter-spacing: .01em; }
+  .sub { color: #8b95a6; margin: .3rem 0 0; font-size: .95rem; }
+  .estado { display: flex; align-items: center; gap: .6rem; margin: 1.6rem 0 1rem; font-weight: 600; }
+  .ponto { width: .7rem; height: .7rem; border-radius: 50%; background: #37d67a; box-shadow: 0 0 0 4px #37d67a22; transition: background .2s, box-shadow .2s; }
+  .ponto.ruim { background: #f2555a; box-shadow: 0 0 0 4px #f2555a22; }
+  pre {
+    margin: 0; padding: 14px; border-radius: 14px; overflow: auto;
+    background: #121722; border: 1px solid #1e2634; color: #b9c4d4;
+    font: .82rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  footer { margin-top: 1.6rem; font-size: .78rem; color: #5f6b7c; }
+</style>
+<main>
+  <h1>Atenas</h1>
+  <p class="sub">F0 — o app nasceu. Servidor local na porta 5002.</p>
+
+  <div class="estado">
+    <span class="ponto" id="ponto"></span>
+    <span id="texto">verificando…</span>
+  </div>
+
+  <pre id="saida">—</pre>
+
+  <footer>Sem agente, sem chave, sem UruChat: só a porta aberta e este HTML servido de dentro do app.</footer>
+</main>
+<script>
+  const ponto = document.getElementById('ponto');
+  const texto = document.getElementById('texto');
+  const saida = document.getElementById('saida');
+
+  async function ping() {
+    try {
+      const r = await fetch('/api/ping', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const dados = await r.json();
+      ponto.classList.remove('ruim');
+      texto.textContent = 'vivo';
+      saida.textContent = JSON.stringify(dados, null, 2);
+    } catch (e) {
+      ponto.classList.add('ruim');
+      texto.textContent = 'sem resposta';
+      saida.textContent = String(e);
+    }
+  }
+
+  ping();
+  setInterval(ping, 5000);
+</script>
+</html>

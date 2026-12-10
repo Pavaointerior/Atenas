@@ -1,0 +1,15 @@
+# Estado local: contém o token do servidor.
+dados/
+
+# Build
+.buildozer/
+bin/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Python
+__pycache__/
+*.pyc
+.venv/
