@@ -94,3 +94,21 @@ document.getElementById("renomear").addEventListener("click", renomear);
 document.getElementById("apagar").addEventListener("click", apagar);
 document.getElementById("baixar").addEventListener("click", baixar);
 document.getElementById("arquivo").addEventListener("change", (evento) => enviarArquivo(evento.target.files[0]));
+
+
+// F2: envio por base64 — independe do seletor de arquivos da WebView,
+// que o bootstrap `webview` do p4a pode não implementar.
+async function enviarBase64() {
+  const nome = (document.getElementById("novoNome").value || "").trim();
+  const dados = (document.getElementById("base64").value || "").trim();
+  if (!nome || !dados) { Atenas.status(status, "informe nome e base64", "erro"); return; }
+  const caminho = (painel.estado.dir ? painel.estado.dir + "/" : "") + nome;
+  try {
+    const resposta = await Atenas.enviar("/api/enviar", { caminho, conteudo_base64: dados });
+    document.getElementById("base64").value = "";
+    Atenas.status(status, "enviado: " + resposta.caminho + " (" + Atenas.bytes(resposta.tamanho) + ")", "ok");
+    painel.carregarPasta(painel.estado.dir);
+  } catch (erro) { Atenas.status(status, "erro: " + erro.message, "erro"); }
+}
+
+document.getElementById("enviarBase64").addEventListener("click", enviarBase64);

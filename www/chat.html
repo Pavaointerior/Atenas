@@ -9,18 +9,25 @@
 <body>
   <header>
     <a class="voltar" href="/">← Início</a><h1>Chat</h1>
-    <div class="direita"><span id="status" class="status"></span></div>
+    <select id="sessoes" title="Sessões" style="max-width:210px"></select>
+    <div class="direita">
+      <button id="nova" title="Nova conversa">Nova</button>
+      <button id="limpar" title="Limpar mensagens">Limpar</button>
+      <button id="apagar" title="Apagar sessão">Apagar</button>
+      <span id="status" class="status"></span>
+    </div>
   </header>
+
   <main class="coluna">
-    <div class="aviso">
-      <p><b>Área do agente (F3).</b> Ainda não há conversa: o F1 entrega as
-      ferramentas que o agente vai usar — terminal, arquivos, provedor de API.</p>
-      <p>Provedor ativo: <code id="provedor">(nenhum)</code></p>
-      <p>Cadastre a chave em <a href="/config.html" style="color:var(--acento)">API</a>.
-      Quando o F3 chegar, esta tela usa exatamente as mesmas rotas que você já
-      usa no Terminal e no Workspace.</p>
+    <div id="conversa" class="conversa">
+      <p class="aviso" id="vazio">Cadastre um provedor em <a href="/config.html">API</a> e escreva a primeira mensagem.</p>
+    </div>
+    <div class="campo">
+      <textarea id="mensagem" rows="2" placeholder="peça algo ao agente... (Enter envia, Shift+Enter quebra linha)"></textarea>
+      <button id="enviar" class="primario">Enviar</button>
     </div>
   </main>
+
   <script src="/js/api.js"></script>
   <script src="/js/chat.js"></script>
 </body>

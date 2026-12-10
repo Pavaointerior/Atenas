@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from atenaspy import __version__
 from atenaspy.nucleo import caminhos
 from atenaspy.nucleo.seguranca import token_confere
-from atenaspy.rotas import arquivos, config, sistema, terminal
+from atenaspy.rotas import arquivos, chat, config, sistema, terminal
 
 NOME_COOKIE = "atenas_token"
 LIMITE_CORPO = 2 * 1024 * 1024
@@ -50,6 +50,8 @@ class Handler(BaseHTTPRequestHandler):
         "/api/log": sistema.log,
         "/api/config": config.listar,
         "/api/config/modelos": config.modelos,
+        "/api/sessoes": chat.listar_sessoes,
+        "/api/sessao": chat.abrir_sessao,
     }
     ROTAS_POST = {
         "/api/arquivo": arquivos.gravar,
@@ -67,6 +69,11 @@ class Handler(BaseHTTPRequestHandler):
         "/api/config/remover": config.remover,
         "/api/config/ativo": config.ativo,
         "/api/config/testar": config.testar,
+        "/api/config/agente": config.salvar_agente,
+        "/api/sessoes": chat.criar_sessao,
+        "/api/sessao": chat.editar_sessao,
+        "/api/sessao/apagar": chat.apagar_sessao,
+        "/api/chat": chat.responder_stream,
     }
 
     def log_message(self, formato, *args):
@@ -233,6 +240,9 @@ class Handler(BaseHTTPRequestHandler):
             dados = self._corpo_json()
         except ValueError as erro:
             self._json(400, {"erro": str(erro)}, extras)
+            return
+        if rota == "/api/chat":
+            chat.responder_stream(self, dados)
             return
         self._api(lambda: self.ROTAS_POST[rota](consulta, dados), extras)
 

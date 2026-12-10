@@ -8,29 +8,66 @@
 </head>
 <body>
   <header>
-    <a class="voltar" href="/">← Início</a><h1>API</h1>
+    <a class="voltar" href="/">← Início</a><h1>Configurações</h1>
     <div class="direita"><span id="status" class="status"></span></div>
   </header>
-  <main class="coluna" style="overflow:auto">
-    <section class="painel" style="margin-top:14px">
-      <h2>Provedor OpenAI-compatível</h2>
-      <div class="dados">
-        <div>Nome<input id="nome" placeholder="OpenAI"></div>
-        <div>Base URL<input id="base_url" placeholder="https://api.openai.com/v1" autocapitalize="off" spellcheck="false"></div>
-        <div>Modelo<input id="modelo" placeholder="gpt-4o-mini" autocapitalize="off" spellcheck="false"></div>
-        <div>Chave<input id="chave" type="password" placeholder="deixe vazio para manter" autocomplete="off"></div>
+
+  <main class="coluna">
+    <div class="cfg-abas">
+      <button class="cfg-aba ativo" data-aba="provedores">Provedores</button>
+      <button class="cfg-aba" data-aba="agente">Agente</button>
+    </div>
+
+    <section id="painel-provedores" class="cfg-corpo">
+      <div class="cfg-lista">
+        <div class="cfg-lista-cab"><span>Cadastrados</span>
+          <button id="novo" title="Adicionar provedor">+</button>
+        </div>
+        <div id="itens" class="cfg-itens"></div>
       </div>
-      <div class="barra" style="border:0;padding:10px 0 0">
-        <button id="salvarProvedor" class="primario">Salvar</button>
-        <span id="dica" class="status">a chave fica em dados/segredos.json (600) e nunca volta inteira</span>
+
+      <div class="cfg-form">
+        <form id="form" autocomplete="off" onsubmit="return false">
+          <div class="cfg-campos">
+            <label>Nome<input id="nome" placeholder="OpenAI"></label>
+            <label>Base URL<input id="base_url" placeholder="https://api.openai.com/v1"></label>
+            <label>Chave<input id="chave" type="password" placeholder="deixe vazio para manter"></label>
+            <label>Modelo<input id="modelo" placeholder="gpt-4o-mini" list="modelos">
+              <datalist id="modelos"></datalist>
+            </label>
+            <p class="cfg-dica">A chave fica em <code>dados/segredos.json</code> (600) e nunca volta inteira.</p>
+          </div>
+          <div class="cfg-acoes">
+            <button id="salvar" class="primario" type="button">Salvar</button>
+            <button id="descobrir" type="button">Descobrir modelos</button>
+            <button id="testar" type="button">Testar</button>
+            <button id="ativar" type="button">Ativar</button>
+            <button id="remover" type="button" class="perigo">Remover</button>
+          </div>
+          <p id="resultado" class="cfg-dica"></p>
+        </form>
       </div>
     </section>
 
-    <section class="painel">
-      <h2>Cadastrados</h2>
-      <div id="listaProvedores" class="aviso">(carregando)</div>
+    <section id="painel-agente" class="cfg-corpo" hidden>
+      <div class="cfg-form" style="flex:1 1 100%">
+        <div class="cfg-campos">
+          <label>Instruções extras do agente
+            <textarea id="instrucoes" rows="6" placeholder="ex.: prefira respostas curtas; antes de gravar, leia o arquivo."></textarea>
+          </label>
+          <label>Máximo de rodadas de ferramenta (1 a 12)
+            <input id="max_rodadas" type="number" min="1" max="12" value="6">
+          </label>
+          <p class="cfg-dica">O agente usa as mesmas ferramentas da interface: listar, ler, gravar e executar.</p>
+        </div>
+        <div class="cfg-acoes">
+          <button id="salvarAgente" class="primario" type="button">Salvar</button>
+        </div>
+        <p id="resultadoAgente" class="cfg-dica"></p>
+      </div>
     </section>
   </main>
+
   <script src="/js/api.js"></script>
   <script src="/js/config.js"></script>
 </body>

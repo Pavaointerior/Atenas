@@ -21,7 +21,9 @@ p4a.branch = develop
 # o servidor do Atenas (que sobe em 5002).
 p4a.port = 5002
 
-orientation = portrait
+# Rotação livre. O p4a só aceita portrait/landscape/*-reverse; o buildozer
+# expande "all" nas quatro e o manifest fica "unspecified", então o app gira.
+orientation = all
 fullscreen = 0
 
 # arm64-v8a cobre praticamente qualquer tablet/celular atual; armv7 entra

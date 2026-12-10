@@ -29,3 +29,5 @@ document.getElementById("limparPyc").addEventListener("click", limparPyc);
 document.getElementById("reiniciar").addEventListener("click", reiniciar);
 document.getElementById("atualizarLog").addEventListener("click", carregarLog);
 carregarLog();
+// F2: o log se atualiza sozinho; o botão continua para forçar.
+setInterval(() => { if (!document.hidden) { carregarLog(); } }, 5000);

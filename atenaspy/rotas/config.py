@@ -49,3 +49,9 @@ def modelos(consulta):
     if not ok:
         raise ValueError(mensagem)
     return {"id": ident, "modelos": modelos[:200]}
+
+
+def salvar_agente(consulta, corpo):
+    from atenaspy.nucleo import config as nucleo
+    dados = nucleo.salvar_agente(caminhos.dados(), corpo)
+    return {"ok": True, "agente": dados}

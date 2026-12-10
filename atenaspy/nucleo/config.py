@@ -12,7 +12,8 @@ import json
 import os
 import re
 
-CFG_PADRAO = {"ativo": "", "provedores": []}
+CFG_PADRAO = {"ativo": "", "provedores": [], "agente": {}}
+AGENTE_PADRAO = {"instrucoes": "", "max_rodadas": 6}
 
 
 def _ler_json(caminho, padrao):
@@ -82,7 +83,9 @@ def publico(pasta_dados, cfg=None, segredos=None):
             "tem_chave": bool(chave),
             "chave": mascarar(chave),
         })
-    return {"ativo": cfg.get("ativo", ""), "provedores": itens}
+    agente = dict(AGENTE_PADRAO)
+    agente.update(cfg.get("agente") or {})
+    return {"ativo": cfg.get("ativo", ""), "provedores": itens, "agente": agente}
 
 
 def achar(pasta_dados, ident):
@@ -150,3 +153,20 @@ def definir_ativo(pasta_dados, ident):
 
 def chave(pasta_dados, ident):
     return ler_segredos(pasta_dados).get(ident, "")
+
+
+def salvar_agente(pasta_dados, corpo):
+    """Instruções extras e limite de rodadas do agente."""
+    cfg = ler(pasta_dados)
+    atual = dict(AGENTE_PADRAO)
+    atual.update(cfg.get("agente") or {})
+    if "instrucoes" in corpo:
+        atual["instrucoes"] = str(corpo.get("instrucoes") or "")[:4000]
+    if "max_rodadas" in corpo:
+        try:
+            atual["max_rodadas"] = max(1, min(12, int(corpo.get("max_rodadas"))))
+        except (TypeError, ValueError):
+            raise ValueError("max_rodadas deve ser um numero de 1 a 12")
+    cfg["agente"] = atual
+    gravar(pasta_dados, cfg)
+    return atual
