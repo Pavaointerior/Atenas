@@ -28,6 +28,11 @@ jobs:
           python -m pip install --upgrade pip wheel setuptools
           python -m pip install "cython<3" buildozer
 
+      # Sem isto o buildozer 1.6.0 pede "build-tools;38.0.0rc1" (nome que o
+      # sdkmanager não reconhece) e o job morre em "Aidl not found".
+      - name: Corrige bug do buildozer (build-tools rc)
+        run: python tools/corrige_buildozer.py
+
       - name: Cache do buildozer
         uses: actions/cache@v4
         with:

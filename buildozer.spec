@@ -28,10 +28,9 @@ android.minapi = 24
 android.ndk_api = 24
 android.accept_sdk_license = True
 
-# Sem esta linha o buildozer pede build-tools "38.0.0rc1" (preview que o
-# sdkmanager não lista) e o job morre em "Aidl not found" / exit 1.
-# 34.0.0 é a última estável que o sdkmanager antigo do buildozer enxerga.
-android.build_tools_version = 34.0.0
+# NÃO existe chave para fixar build-tools no buildozer 1.6.0: ele sempre pega
+# a "última" da lista e, com a 38.0.0-rc1, monta um nome inválido. Quem trata
+# isso é tools/corrige_buildozer.py, rodado antes do build no CI.
 
 # O servidor é local: só a INTERNET (para as APIs dos provedores, no F2).
 android.permissions = INTERNET
