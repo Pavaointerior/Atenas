@@ -262,3 +262,26 @@ class TestValidacaoPy(BaseCfg):
         from atenaspy.rotas import arquivos
         dados = arquivos.gravar({}, {"caminho": "www/a.txt", "conteudo": "def f(:\n"})
         self.assertEqual(dados["caminho"], "www/a.txt")
+
+
+class TestComandosDoTerminal(BaseCfg):
+    def test_reiniciar_fora_do_apk_explica(self):
+        from atenaspy.rotas import terminal
+        resposta = terminal.executar_shell_http({}, {"cmd": "reiniciar"})
+        self.assertEqual(resposta["codigo"], 1)
+        self.assertIn("APK", resposta["saida"])
+
+    def test_limpar_pyc_pelo_terminal(self):
+        from atenaspy.rotas import terminal
+        resposta = terminal.executar_shell_http({}, {"cmd": "limpar-pyc"})
+        self.assertEqual(resposta["codigo"], 0)
+        self.assertIn(".pyc", resposta["saida"])
+
+    def test_nome_antigo_nao_vai_para_o_shell(self):
+        from atenaspy.rotas import terminal
+        resposta = terminal.executar_shell_http({}, {"cmd": "reiniciar_servidor"})
+        self.assertEqual(resposta["codigo"], 1)
+        self.assertIn("comando removido", resposta["saida"])
+        self.assertIn("reiniciar", resposta["saida"])
+        self.assertNotIn("not found", resposta["saida"])
+        self.assertNotIn("inaccessible", resposta["saida"])

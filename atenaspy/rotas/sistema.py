@@ -95,14 +95,15 @@ def reiniciar(consulta, corpo):
     if not _android():
         raise ValueError("reiniciar so faz sentido dentro do APK (aqui: feche e abra o app)")
     modo = str((corpo or {}).get("modo") or "processo")
+    limpeza = limpar_pyc(consulta, {})
     if modo == "recreate":
         atividade = _atividade()
         if atividade is None:
             raise ValueError("atividade Android indisponivel")
         atividade.recreate()
-        return {"ok": True, "acao": "recreate"}
-    _sair_do_processo()
-    return {"ok": True, "acao": "processo"}
+        return {"ok": True, "acao": "recreate", "removidos": limpeza["removidos"]}
+    _sair_do_processo(atraso=1.0)
+    return {"ok": True, "acao": "processo", "removidos": limpeza["removidos"]}
 
 
 def navegar(consulta, corpo):

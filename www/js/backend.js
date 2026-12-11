@@ -20,8 +20,8 @@ async function limparPyc() {
 
 async function reiniciar() {
   try {
-    await Atenas.enviar("/api/reiniciar", { modo: "recreate" });
-    Atenas.status(status, "recriando a tela...", "ok");
+    const dados = await Atenas.enviar("/api/reiniciar", { modo: "recreate" });
+    Atenas.status(status, "recriando a tela (removidos " + (dados.removidos || 0) + " .pyc)...", "ok");
   } catch (erro) { Atenas.status(status, "erro: " + erro.message, "erro"); }
 }
 
@@ -29,8 +29,8 @@ async function reiniciar() {
 // novo. O recreate acima é rápido, mas pode manter o interpretador antigo.
 async function reiniciarProcesso() {
   try {
-    await Atenas.enviar("/api/reiniciar", { modo: "processo" });
-    Atenas.status(status, "o app vai fechar — abra de novo", "ok");
+    const dados = await Atenas.enviar("/api/reiniciar", { modo: "processo" });
+    Atenas.status(status, "removidos " + (dados.removidos || 0) + " .pyc — o app vai fechar, abra de novo", "ok");
   } catch (erro) { Atenas.status(status, "erro: " + erro.message, "erro"); }
 }
 
