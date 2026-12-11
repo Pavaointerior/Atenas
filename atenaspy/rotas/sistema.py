@@ -11,7 +11,7 @@ import sys
 import time
 
 from atenaspy import __version__
-from atenaspy.nucleo import caminhos, tls
+from atenaspy.nucleo import caminhos
 
 INICIO = time.time()
 NOME_LOG = "atenas.log"
@@ -42,13 +42,9 @@ def sistema(consulta):
         "python": platform.python_version(),
         "plataforma": sys.platform,
         "arch": platform.machine(),
-        "raiz": raiz,
         "livre_mb": round(uso.free / (1024 * 1024), 1),
         "total_mb": round(uso.total / (1024 * 1024), 1),
         "uptime_s": round(time.time() - INICIO),
-        "pid": os.getpid(),
-        "token": "oculto",
-        "tls": tls.diagnostico(),
     }
 
 

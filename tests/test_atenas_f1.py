@@ -223,12 +223,14 @@ class TestServidorF1(BaseComRaiz):
         self.assertNotEqual(dados["codigo"], 0)
         self.assertIn("ZeroDivisionError", dados["saida"])
 
-    def test_sistema_nao_vaza_token(self):
+    def test_sistema_nao_expoe_internos(self):
         codigo, bruto = self.pedir("GET", "/api/sistema")
         self.assertEqual(codigo, 200)
         dados = json.loads(bruto)
-        self.assertEqual(dados["token"], "oculto")
+        for proibido in ("token", "raiz", "pid", "tls"):
+            self.assertNotIn(proibido, dados)
         self.assertNotIn(TOKEN, bruto.decode())
+        self.assertNotIn(self.tmp, bruto.decode())
 
     def test_provedor_roundtrip(self):
         codigo, bruto = self.pedir("POST", "/api/provedores", {
