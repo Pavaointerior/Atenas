@@ -235,3 +235,30 @@ class TestAtalhosDoApp(BaseCfg):
         from atenaspy.nucleo import projetos
         projetos.preparar_atalhos()
         self.assertEqual(projetos.preparar_atalhos(), [])
+
+
+class TestValidacaoPy(BaseCfg):
+    def test_recusa_py_com_erro_de_sintaxe(self):
+        from atenaspy.rotas import arquivos
+        arquivos.gravar({}, {"caminho": "atenaspy/x.py", "conteudo": "valor = 1\n"})
+        with self.assertRaises(ValueError):
+            arquivos.gravar({}, {"caminho": "atenaspy/x.py", "conteudo": "def f(:\n"})
+        self.assertEqual(arquivos.ler({"caminho": ["atenaspy/x.py"]})["conteudo"], "valor = 1\n")
+
+    def test_aceita_py_valido(self):
+        from atenaspy.rotas import arquivos
+        dados = arquivos.gravar({}, {"caminho": "atenaspy/ok.py",
+                                     "conteudo": "def f():\n    return 1\n"})
+        self.assertTrue(dados["tamanho"] > 0)
+
+    def test_recusa_py_invalido_no_envio(self):
+        import base64
+        from atenaspy.rotas import arquivos
+        ruim = base64.b64encode(b"def f(:\n").decode()
+        with self.assertRaises(ValueError):
+            arquivos.enviar({}, {"caminho": "atenaspy/y.py", "conteudo_base64": ruim})
+
+    def test_nao_py_nao_e_validado(self):
+        from atenaspy.rotas import arquivos
+        dados = arquivos.gravar({}, {"caminho": "www/a.txt", "conteudo": "def f(:\n"})
+        self.assertEqual(dados["caminho"], "www/a.txt")

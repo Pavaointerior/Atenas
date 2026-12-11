@@ -77,7 +77,7 @@ atenaspy/
   rotas/              estatico · arquivos · terminal · sistema · provedores · agentes · chat
 www/                  launcher + 8 telas (sem CDN, sem build), CSS com paisagem
 buildozer.spec        p4a webview, p4a.port = 5002, orientation = all
-tests/                unittest: 85 testes (rodam no Termux, sem APK)
+tests/                unittest: 91 testes (rodam no Termux, sem APK)
 ```
 
 ## Workspace/Atenas (atalhos para o código)
@@ -100,7 +100,11 @@ agente trabalha no próprio servidor.
 
 1. `fork()` em processo multithread pode travar o filho num lock herdado; o pai
    mata por prazo.
-2. Editar `.py` exige **Limpar .pyc** + **Reiniciar app** (Backend).
+2. Editar `.py` exige **Limpar .pyc** + **Reiniciar (fechar)** (Backend), e
+   abrir o app de novo: `recreate` é rápido mas pode manter o interpretador
+   antigo; encerrar o processo é o caminho garantido.
+   Gravar `.py` com erro de sintaxe é **recusado** (compila antes), então o
+   agente não consegue deixar o app sem abrir por um arquivo inválido.
 3. `www/` editado no APK sobrevive entre aberturas, mas é substituído ao
    atualizar o APK.
 4. Sem root: `sh` limitado ao UID do app (toybox).

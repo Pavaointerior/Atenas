@@ -20,13 +20,23 @@ async function limparPyc() {
 
 async function reiniciar() {
   try {
-    await Atenas.enviar("/api/reiniciar", {});
-    Atenas.status(status, "reiniciando o app...", "ok");
+    await Atenas.enviar("/api/reiniciar", { modo: "recreate" });
+    Atenas.status(status, "recriando a tela...", "ok");
+  } catch (erro) { Atenas.status(status, "erro: " + erro.message, "erro"); }
+}
+
+// Garantido: o processo morre e, ao abrir de novo, o Python carrega o código
+// novo. O recreate acima é rápido, mas pode manter o interpretador antigo.
+async function reiniciarProcesso() {
+  try {
+    await Atenas.enviar("/api/reiniciar", { modo: "processo" });
+    Atenas.status(status, "o app vai fechar — abra de novo", "ok");
   } catch (erro) { Atenas.status(status, "erro: " + erro.message, "erro"); }
 }
 
 document.getElementById("limparPyc").addEventListener("click", limparPyc);
 document.getElementById("reiniciar").addEventListener("click", reiniciar);
+document.getElementById("reiniciarProcesso").addEventListener("click", reiniciarProcesso);
 document.getElementById("atualizarLog").addEventListener("click", carregarLog);
 carregarLog();
 // F2: o log se atualiza sozinho; o botão continua para forçar.

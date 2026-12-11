@@ -81,6 +81,22 @@ def ler(consulta):
     return dados
 
 
+def validar_python(alvo, bruto):
+    """Recusa gravar .py que nao compila: um erro de sintaxe pode brickar o app."""
+    if not str(alvo).lower().endswith(".py"):
+        return
+    try:
+        texto = bruto.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError("arquivo .py precisa ser UTF-8")
+    try:
+        compile(texto, os.path.basename(alvo), "exec")
+    except SyntaxError as erro:
+        raise ValueError(
+            "erro de sintaxe em %s (linha %s): %s"
+            % (os.path.basename(alvo), erro.lineno, erro.msg))
+
+
 def _gravar_bytes(alvo, bruto):
     os.makedirs(os.path.dirname(alvo), exist_ok=True)
     temporario = alvo + ".atenas-tmp"
@@ -101,6 +117,7 @@ def gravar(consulta, corpo):
     alvo = caminhos.resolver(pedido)
     if os.path.isdir(alvo):
         raise IsADirectoryError("e uma pasta: " + pedido)
+    validar_python(alvo, bruto)
     backup.guardar(alvo, caminhos.raiz(), caminhos.backups())
     _gravar_bytes(alvo, bruto)
     return {"caminho": caminhos.relativo(alvo), "tamanho": len(bruto)}
@@ -174,6 +191,7 @@ def enviar(consulta, corpo):
     alvo = caminhos.resolver(pedido)
     if os.path.isdir(alvo):
         raise IsADirectoryError("e uma pasta: " + pedido)
+    validar_python(alvo, bruto)
     backup.guardar(alvo, caminhos.raiz(), caminhos.backups())
     _gravar_bytes(alvo, bruto)
     return {"caminho": caminhos.relativo(alvo), "tamanho": len(bruto)}

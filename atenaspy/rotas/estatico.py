@@ -230,13 +230,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"erro": "reiniciar so faz sentido dentro do APK "
                                         "(aqui: feche e abra o app)"}, extras)
                 return
-            self._descartar_corpo()
-            # responde antes de recriar a atividade, senão a conexão morre
-            self._json(200, {"ok": True, "acao": "recreate"}, extras)
             try:
-                self.ROTAS_POST[rota](consulta, {})
+                dados = self._corpo_json()
+            except ValueError:
+                dados = {}
+            # responde antes de encerrar/recriar, senão a conexão morre
+            self._json(200, {"ok": True, "acao": "reiniciar"}, extras)
+            try:
+                self.ROTAS_POST[rota](consulta, dados)
             except Exception as erro:
-                self.log_message("reiniciar falhou: %s", erro)
+                logging.exception("reiniciar falhou: %s", erro)
             return
         try:
             dados = self._corpo_json()

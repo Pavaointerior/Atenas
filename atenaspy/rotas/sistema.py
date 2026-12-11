@@ -4,10 +4,12 @@
 erro explicando, em vez de fingir que funcionaram.
 """
 
+import logging
 import os
 import platform
 import shutil
 import sys
+import threading
 import time
 
 from atenaspy import __version__
@@ -79,14 +81,28 @@ def limpar_pyc(consulta, corpo):
     return {"removidos": removidos}
 
 
+def _sair_do_processo(atraso=0.5):
+    """Encerra o processo: garantia de que o código novo será carregado."""
+    def sair():
+        logging.info("reiniciar: encerrando o processo")
+        os._exit(0)
+
+    threading.Timer(atraso, sair).start()
+
+
 def reiniciar(consulta, corpo):
+    """modo 'processo' (padrão, garantido) ou 'recreate' (rápido, pode não recarregar)."""
     if not _android():
         raise ValueError("reiniciar so faz sentido dentro do APK (aqui: feche e abra o app)")
-    atividade = _atividade()
-    if atividade is None:
-        raise ValueError("atividade Android indisponivel")
-    atividade.recreate()
-    return {"ok": True, "acao": "recreate"}
+    modo = str((corpo or {}).get("modo") or "processo")
+    if modo == "recreate":
+        atividade = _atividade()
+        if atividade is None:
+            raise ValueError("atividade Android indisponivel")
+        atividade.recreate()
+        return {"ok": True, "acao": "recreate"}
+    _sair_do_processo()
+    return {"ok": True, "acao": "processo"}
 
 
 def navegar(consulta, corpo):
