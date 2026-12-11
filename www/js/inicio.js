@@ -28,6 +28,9 @@ async function carregar() {
       linha("disco livre", sistema.livre_mb + " MB"),
       linha("pid", String(sistema.pid)),
       linha("raiz", sistema.raiz),
+      linha("tls", sistema.tls && sistema.tls.raizes
+        ? sistema.tls.raizes + " certificados"
+        : "sem CA — HTTPS vai falhar"),
     );
     Atenas.status(elStatus, "vivo", "ok");
   } catch (erro) {
