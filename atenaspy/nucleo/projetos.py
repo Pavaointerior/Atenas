@@ -1,54 +1,48 @@
 """Projetos do agente.
 
-Dois tipos:
-
-1. cada subpasta de `workspace/` é um projeto comum;
-2. `workspace/Atenas/` são **atalhos** (symlinks) para o código real do app:
-   `atenaspy/`, `www/`, `tests/`, `main.py`... Editar por ali altera o app de
-   verdade — não é cópia, é o mesmo arquivo. É assim que o agente trabalha
-   no próprio servidor sem duplicar código.
+Não há cópia nem atalho: o projeto `raiz` é o próprio app — o mesmo
+`atenaspy/`, `www/`, `tests/` que o servidor executa. As demais opções são as
+subpastas de `workspace/`, criadas pelo usuário.
 """
 
-import logging
 import os
 
 from atenaspy.nucleo import caminhos
 
 IGNORAR = {"__pycache__", ".git"}
-NOME_APP = "Atenas"
-ALVOS = ("atenaspy", "www", "tests", "tools", "main.py", "buildozer.spec", "LEIA-ME.md")
+NOME_RAIZ = "raiz"
 
 
-def preparar_atalhos():
-    """Cria workspace/Atenas/ com atalhos para o código real (idempotente)."""
-    pasta = os.path.join(caminhos.workspace(), NOME_APP)
-    os.makedirs(pasta, exist_ok=True)
-    criados = []
-    for alvo in ALVOS:
-        origem = os.path.join(caminhos.raiz(), alvo)
-        destino = os.path.join(pasta, alvo)
-        if not os.path.exists(origem) or os.path.lexists(destino):
-            continue
+def limpar_atalhos_antigos():
+    """Remove workspace/Atenas se ele só contiver atalhos (formato abandonado)."""
+    pasta = os.path.join(caminhos.workspace(), "Atenas")
+    if not os.path.isdir(pasta) or os.path.islink(pasta):
+        return False
+    itens = os.listdir(pasta)
+    if itens and not all(os.path.islink(os.path.join(pasta, item)) for item in itens):
+        return False
+    for item in itens:
         try:
-            os.symlink(os.path.relpath(origem, pasta), destino)
-            criados.append(alvo)
-        except OSError as erro:
-            logging.warning("atalho de %s falhou: %s", alvo, erro)
-    if criados:
-        logging.info("workspace/%s: atalhos criados %s", NOME_APP, ", ".join(criados))
-    return criados
+            os.unlink(os.path.join(pasta, item))
+        except OSError:
+            return False
+    try:
+        os.rmdir(pasta)
+    except OSError:
+        return False
+    return True
 
 
 def listar():
-    """Projetos disponíveis: subpastas de workspace/ (atalhos já preparados)."""
-    preparar_atalhos()
-    raiz = caminhos.workspace()
-    if not os.path.isdir(raiz):
-        return []
-    return sorted(
-        nome for nome in os.listdir(raiz)
-        if os.path.isdir(os.path.join(raiz, nome)) and nome not in IGNORAR
-    )
+    """`raiz` (o app inteiro) + subpastas de workspace/."""
+    itens = [NOME_RAIZ]
+    base = caminhos.workspace()
+    if os.path.isdir(base):
+        itens += sorted(
+            nome for nome in os.listdir(base)
+            if os.path.isdir(os.path.join(base, nome)) and nome not in IGNORAR
+        )
+    return itens
 
 
 def existe(nome):

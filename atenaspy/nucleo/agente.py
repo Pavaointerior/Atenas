@@ -54,7 +54,7 @@ FERRAMENTAS = [
 
 
 def _dentro_de_projetos(caminho, projetos):
-    if not projetos:
+    if not projetos or "raiz" in projetos:
         return True
     texto = str(caminho or "").strip().lstrip("/")
     return any(texto == "workspace/" + p or texto.startswith("workspace/" + p + "/")

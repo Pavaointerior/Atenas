@@ -19,10 +19,12 @@ import time
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
 
 def preparar_workspace():
-    """Cria os atalhos do código dentro de workspace/Atenas (idempotente)."""
+    """Remove o formato antigo (workspace/Atenas com atalhos), se existir."""
     from atenaspy.nucleo import projetos
 
-    return projetos.preparar_atalhos()
+    if projetos.limpar_atalhos_antigos():
+        logging.info("workspace/Atenas (atalhos) removido")
+    return projetos.listar()
 
 
 def configurar_tls():

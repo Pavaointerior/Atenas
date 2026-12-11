@@ -233,7 +233,7 @@ function renderProjetos(marcados) {
     caixa_.value = nome;
     caixa_.checked = marcados.indexOf(nome) >= 0;
     const texto = document.createElement("span");
-    texto.textContent = nome;
+    texto.textContent = nome === "raiz" ? "raiz (todo o app)" : nome;
     rotulo.append(caixa_, texto);
     caixa.appendChild(rotulo);
   }

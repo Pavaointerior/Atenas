@@ -204,8 +204,8 @@ class TestRotasCfg(BaseCfg):
         codigo, bruto = self.pedir("GET", "/api/ws/projetos")
         self.assertEqual(codigo, 200)
         projetos_listados = json.loads(bruto)["projetos"]
+        self.assertIn("raiz", projetos_listados)
         self.assertIn("Projeto A", projetos_listados)
-        self.assertIn("Atenas", projetos_listados)
 
     def test_descobrir_sem_id_da_400(self):
         codigo, _ = self.pedir("POST", "/api/provedores/descobrir", {})
@@ -216,25 +216,66 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class TestAtalhosDoApp(BaseCfg):
-    def test_atalhos_apontam_para_o_codigo_real(self):
+class TestRaizDoApp(BaseCfg):
+    def test_raiz_aparece_nos_projetos(self):
         from atenaspy.nucleo import projetos
-        os.makedirs(os.path.join(self.tmp, "atenaspy"), exist_ok=True)
-        open(os.path.join(self.tmp, "atenaspy", "x.py"), "w").write("valor = 1\n")
-        criados = projetos.preparar_atalhos()
-        self.assertIn("atenaspy", criados)
-        self.assertIn("Atenas", projetos.listar())
-        from atenaspy.rotas import arquivos
-        caminho = "workspace/Atenas/atenaspy/x.py"
-        self.assertEqual(arquivos.ler({"caminho": [caminho]})["conteudo"], "valor = 1\n")
-        arquivos.gravar({}, {"caminho": caminho, "conteudo": "valor = 2\n"})
-        with open(os.path.join(self.tmp, "atenaspy", "x.py")) as arquivo:
-            self.assertEqual(arquivo.read(), "valor = 2\n")
+        self.assertIn("raiz", projetos.listar())
 
-    def test_idempotente(self):
+    def test_raiz_da_acesso_integral(self):
+        from atenaspy.nucleo import agente
+        for caminho in ("www/index.html", "atenaspy/rotas/chat.py",
+                        "tests/test_atenas_f1.py", ".github/workflows/apk.yml"):
+            self.assertTrue(agente._dentro_de_projetos(caminho, ["raiz"]), caminho)
+
+    def test_projeto_comum_continua_restrito(self):
+        from atenaspy.nucleo import agente
+        self.assertFalse(agente._dentro_de_projetos("atenaspy/x.py", ["Projeto A"]))
+        self.assertTrue(
+            agente._dentro_de_projetos("workspace/Projeto A/a.txt", ["Projeto A"]))
+
+    def test_limpa_atalhos_antigos_so_com_links(self):
         from atenaspy.nucleo import projetos
-        projetos.preparar_atalhos()
-        self.assertEqual(projetos.preparar_atalhos(), [])
+        pasta = os.path.join(self.tmp, "workspace", "Atenas")
+        os.makedirs(pasta)
+        os.symlink(os.path.join(self.tmp, "www"), os.path.join(pasta, "www"))
+        self.assertTrue(projetos.limpar_atalhos_antigos())
+        self.assertFalse(os.path.exists(pasta))
+
+    def test_nao_apaga_pasta_real_chamada_atena(self):
+        from atenaspy.nucleo import projetos
+        pasta = os.path.join(self.tmp, "workspace", "Atenas")
+        os.makedirs(pasta)
+        open(os.path.join(pasta, "nota.txt"), "w").close()
+        self.assertFalse(projetos.limpar_atalhos_antigos())
+        self.assertTrue(os.path.isdir(pasta))
+
+
+class TestListagemCompleta(BaseCfg):
+    def test_mostra_pastas_que_antes_eram_escondidas(self):
+        from atenaspy.rotas import arquivos
+        os.makedirs(os.path.join(self.tmp, "tools"), exist_ok=True)
+        open(os.path.join(self.tmp, "tools", "x.py"), "w").close()
+        os.makedirs(os.path.join(self.tmp, "tests"), exist_ok=True)
+        open(os.path.join(self.tmp, "tests", "test_x.py"), "w").close()
+        os.makedirs(os.path.join(self.tmp, ".github", "workflows"), exist_ok=True)
+        open(os.path.join(self.tmp, ".github", "workflows", "a.yml"), "w").close()
+        os.makedirs(os.path.join(self.tmp, "__pycache__"), exist_ok=True)
+        nomes = [item["nome"] for item in arquivos.listar({})["itens"]]
+        for esperado in ("tools", ".github", "__pycache__", "www", "tests"):
+            self.assertIn(esperado, nomes)
+
+    def test_mostra_pyc(self):
+        from atenaspy.rotas import arquivos
+        open(os.path.join(self.tmp, "antigo.pyc"), "w").close()
+        nomes = [item["nome"] for item in arquivos.listar({})["itens"]]
+        self.assertIn("antigo.pyc", nomes)
+
+    def test_token_continua_protegido(self):
+        from atenaspy.nucleo import caminhos as c
+        os.makedirs(os.path.join(self.tmp, "dados"), exist_ok=True)
+        open(os.path.join(self.tmp, "dados", "token"), "w").close()
+        with self.assertRaises(c.CaminhoInvalido):
+            c.resolver("dados/token")
 
 
 class TestValidacaoPy(BaseCfg):

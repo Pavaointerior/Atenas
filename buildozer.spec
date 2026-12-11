@@ -7,7 +7,12 @@ package.domain = com.atenas
 
 # Código-fonte: a raiz do repositório.
 source.dir = .
-source.include_exts = py,html,css,js,json,svg,png,webmanifest,md,txt
+# Todo o projeto vai para o APK (a arvore do app e a arvore real).
+source.include_exts = py,html,css,js,json,svg,png,webmanifest,md,txt,spec,yml,yaml,sh,ini,cfg
+# arquivos sem extensao (o filtro acima nao os pega)
+source.include_patterns = .gitignore
+# estado e artefatos de build ficam de fora
+source.exclude_dirs = .git,.buildozer,bin,dados,workspace,__pycache__
 
 version = 0.1.0
 android.numeric_version = 1

@@ -11,7 +11,7 @@ import os
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Nada aqui dentro pode ser lido ou gravado pela interface.
-PROTEGIDOS = ((".git",), ("dados", "token"))
+PROTEGIDOS = (("dados", "token"),)
 
 
 class CaminhoInvalido(Exception):

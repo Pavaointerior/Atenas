@@ -77,16 +77,19 @@ atenaspy/
   rotas/              estatico · arquivos · terminal · sistema · provedores · agentes · chat
 www/                  launcher + 8 telas (sem CDN, sem build), CSS com paisagem
 buildozer.spec        p4a webview, p4a.port = 5002, orientation = all
-tests/                unittest: 91 testes (rodam no Termux, sem APK)
+tests/                unittest: 100 testes (rodam no Termux, sem APK)
 ```
 
-## Workspace/Atenas (atalhos para o código)
+## Acesso aos arquivos (projeto `raiz`)
 
-Ao abrir a aba Agentes (ou no boot), o app cria `workspace/Atenas/` com
-**atalhos** para `atenaspy/`, `www/`, `tests/`, `tools/`, `main.py`,
-`buildozer.spec` e `LEIA-ME.md`. Não é cópia: é o mesmo arquivo. Editar por
-`workspace/Atenas/atenaspy/...` altera o código que roda — é assim que o
-agente trabalha no próprio servidor.
+Nada é copiado e nada é atalho: o projeto **`raiz`** é o próprio app. O agente
+vinculado a ele lê e grava `atenaspy/`, `www/`, `tests/`, `tools/`, `main.py`,
+`buildozer.spec`, `.github/` — os mesmos arquivos que o servidor executa. As
+demais opções de projeto são as subpastas de `workspace/`.
+
+A listagem do Workspace mostra a árvore real, sem esconder `__pycache__`,
+`.github`, `tests` ou `.pyc`. Única exceção: `dados/token` (o segredo que
+autentica a API local) continua recusado.
 
 ## Segurança
 

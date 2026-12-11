@@ -14,7 +14,9 @@ from atenaspy.nucleo import backup, caminhos
 LIMITE_LEITURA = 512 * 1024
 LIMITE_GRAVACAO = 1024 * 1024
 LIMITE_ENVIO = 8 * 1024 * 1024
-IGNORAR = {".git", "__pycache__", ".buildozer", "bin"}
+# Nada é escondido: a árvore do app é a árvore real. Só o temporário de
+# gravação (usado por milissegundos) não aparece.
+OCULTAR = {".atenas-tmp"}
 TIPOS = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -47,7 +49,7 @@ def listar(consulta):
         raise FileNotFoundError("nao e uma pasta: " + pedido)
     itens = []
     for nome in sorted(os.listdir(pasta), key=str.lower):
-        if nome in IGNORAR or nome.endswith(".pyc") or nome.endswith(".atenas-tmp"):
+        if nome in OCULTAR or nome.endswith(".atenas-tmp"):
             continue
         caminho = os.path.join(pasta, nome)
         eh_pasta = os.path.isdir(caminho)
