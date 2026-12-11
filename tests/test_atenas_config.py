@@ -4,6 +4,7 @@ import http.client
 import json
 import os
 import shutil
+import ssl
 import tempfile
 import threading
 import unittest
@@ -127,8 +128,25 @@ class TestTLS(unittest.TestCase):
         contexto = tls.contexto()
         self.assertGreaterEqual(len(contexto.get_ca_certs() or []), 1)
 
-    def test_ambiente_aponta_algum_ca(self):
-        self.assertIn(tls.configurar_ambiente(), ("certifi", tls.CACERTS_ANDROID, "padrao"))
+    def test_ca_android_concatena_pem(self):
+        if not os.path.isdir(tls.CACERTS_ANDROID):
+            self.skipTest("sem /system/etc/security/cacerts")
+        pasta = tempfile.mkdtemp()
+        caminho = tls.ca_android(pasta)
+        self.assertTrue(caminho and os.path.getsize(caminho) > 1000)
+        contexto = ssl.create_default_context(cafile=caminho)
+        self.assertGreater(len(contexto.get_ca_certs() or []), 100)
+
+    def test_capath_android_nao_basta(self):
+        # Documenta o motivo do cafile: capath devolve contexto sem raizes.
+        if not os.path.isdir(tls.CACERTS_ANDROID):
+            self.skipTest("sem cacerts")
+        contexto = ssl.create_default_context(capath=tls.CACERTS_ANDROID)
+        self.assertEqual(tls._raizes(contexto), 0)
+
+    def test_diagnostico_tem_raizes(self):
+        dados = tls.diagnostico()
+        self.assertGreaterEqual(dados.get("raizes", 0), 1)
 
 
 class TestRotasCfg(BaseCfg):
