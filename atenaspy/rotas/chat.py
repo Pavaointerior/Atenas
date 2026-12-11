@@ -10,6 +10,7 @@ A resposta é `text/event-stream`, um JSON por evento:
 """
 
 import json
+import logging
 
 from atenaspy.nucleo import agente, caminhos, sessoes
 
@@ -46,6 +47,7 @@ def responder_stream(handler, corpo):
         agente.responder(pasta, ident, corpo.get("mensagem"), enviar,
                          corpo.get("agente") or "")
     except Exception as erro:
+        logging.exception("chat falhou: %s", erro)
         try:
             enviar({"tipo": "erro", "mensagem": str(erro)})
         except Exception:

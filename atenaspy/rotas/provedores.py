@@ -24,3 +24,11 @@ def descobrir(consulta, corpo):
 def usar(consulta, corpo):
     """Define o modelo em uso ('pid/modelo')."""
     return {"modelo": config.definir_modelo(caminhos.dados(), corpo.get("modelo"))}
+
+
+def testar(consulta, corpo):
+    pasta = caminhos.dados()
+    ident = str(corpo.get("id") or "").strip()
+    if not ident:
+        raise ValueError("salve o provedor antes de testar")
+    return provedor.testar(pasta, ident, corpo.get("modelo") or "")

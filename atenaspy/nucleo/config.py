@@ -108,6 +108,7 @@ def _migrar(provedor):
     dados["stream"] = tri_estado(dados.get("stream"))
     dados["formato_pensamento"] = formato_pensamento(dados.get("formato_pensamento"))
     dados["pensamento"] = bool(dados.get("pensamento", True))
+    dados.pop("base_url", None)
     return dados
 
 
@@ -118,6 +119,11 @@ def ler(pasta_dados):
     cfg.setdefault("provedores", [])
     cfg.setdefault("modelo", "")
     cfg["provedores"] = [_migrar(p) for p in cfg["provedores"] if isinstance(p, dict)]
+    if not cfg.get("modelo"):
+        for provedor in cfg["provedores"]:
+            if provedor["modelos"]:
+                cfg["modelo"] = provedor["id"] + "/" + provedor["modelos"][0]
+                break
     return cfg
 
 
@@ -185,6 +191,11 @@ def modelos_disponiveis(pasta_dados):
 def resolver_modelo(pasta_dados, alvo=None):
     """Devolve {provedor, modelo, chave} para 'pid/modelo' (ou o padrão)."""
     canonico = str(alvo or ler(pasta_dados).get("modelo") or "").strip()
+    if not canonico:
+        for provedor in ler(pasta_dados)["provedores"]:
+            if provedor["modelos"]:
+                canonico = provedor["id"] + "/" + provedor["modelos"][0]
+                break
     if not canonico:
         raise ValueError("nenhum modelo em uso: salve um provedor com modelos")
     ident, _, modelo = canonico.partition("/")

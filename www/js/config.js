@@ -204,7 +204,7 @@ function renderModelos() {
   if (!itens.length) {
     const vazia = document.createElement("option");
     vazia.value = "";
-    vazia.textContent = "Nenhum modelo cadastrado em Provedores";
+    vazia.textContent = "Nenhum modelo — salve um provedor com modelos";
     select.appendChild(vazia);
     return;
   }
@@ -296,6 +296,7 @@ async function carregarAgentes() {
     ]);
     listaAgentes = dados.agentes || [];
     listaProjetos = projetos.projetos || [];
+    renderModelos();
     if (editandoAg && !listaAgentes.some((a) => a.id === editandoAg)) { editandoAg = ""; }
     renderAgentes();
     if (editandoAg) { editarAgente(editandoAg); }
@@ -357,3 +358,43 @@ q("aIdentidade").addEventListener("input", contarIdentidade);
   await carregarProvedores();
   await carregarAgentes();
 })();
+
+
+/* ---------------- teste real do provedor ---------------- */
+
+function mostrarTeste(dados) {
+  const caixa = q("pTeste");
+  caixa.style.display = "block";
+  caixa.textContent = "";
+  const linhas = [];
+  for (const etapa of dados.etapas || []) {
+    linhas.push((etapa.ok ? "✓ " : "✗ ") + etapa.etapa + " — " + etapa.detalhe);
+  }
+  if (dados.sugestao) { linhas.push("\n→ " + dados.sugestao); }
+  caixa.textContent = linhas.join("\n");
+  caixa.style.color = dados.ok ? "var(--ok)" : "var(--erro)";
+}
+
+async function testarProvedor() {
+  if (!editandoProv) {
+    aviso(q("pStatus"), "salve o provedor antes de testar", true);
+    return;
+  }
+  aviso(q("pStatus"), "testando…");
+  q("pTeste").style.display = "none";
+  try {
+    const dados = await Atenas.enviar("/api/provedores/testar", {
+      id: editandoProv, modelo: "",
+    });
+    mostrarTeste(dados);
+    aviso(q("pStatus"), dados.ok ? "teste ok" : "o teste falhou — veja o detalhe", !dados.ok);
+  } catch (erro) {
+    const caixa = q("pTeste");
+    caixa.style.display = "block";
+    caixa.style.color = "var(--erro)";
+    caixa.textContent = "✗ " + erro.message;
+    aviso(q("pStatus"), "erro", true);
+  }
+}
+
+q("pTestar").addEventListener("click", testarProvedor);

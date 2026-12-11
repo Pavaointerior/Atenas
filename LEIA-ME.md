@@ -22,8 +22,8 @@ Frontend · Chat (agente com streaming) · **Configurações**.
 **Provedores** — nome, tipo (OpenAI/Anthropic), endereço, chave, modelos
 (um por linha ou vírgula), máximo de tokens, janela de contexto, raciocínio,
 formato do raciocínio (nenhum/DeepSeek/OpenRouter), temperatura (vazio = padrão
-da API) e stream (padrão/ligado/desligado). Ações: Salvar, Descobrir modelos,
-Remover. A chave nunca volta para a tela (fica em `dados/segredos.json`, 600).
+da API) e stream (padrão/ligado/desligado). Ações: Salvar, Descobrir modelos, **Testar** (mostra etapa por etapa
+onde falhou: 401, 404, modelo inválido, TLS) e Remover. A chave nunca volta para a tela (fica em `dados/segredos.json`, 600).
 
 **Agentes** — nome (único), identidade (com contador), modelo (só modelos
 cadastrados), modo e projetos vinculados. O modo decide as ferramentas:
@@ -77,8 +77,16 @@ atenaspy/
   rotas/              estatico · arquivos · terminal · sistema · provedores · agentes · chat
 www/                  launcher + 8 telas (sem CDN, sem build), CSS com paisagem
 buildozer.spec        p4a webview, p4a.port = 5002, orientation = all
-tests/                unittest: 83 testes (rodam no Termux, sem APK)
+tests/                unittest: 85 testes (rodam no Termux, sem APK)
 ```
+
+## Workspace/Atenas (atalhos para o código)
+
+Ao abrir a aba Agentes (ou no boot), o app cria `workspace/Atenas/` com
+**atalhos** para `atenaspy/`, `www/`, `tests/`, `tools/`, `main.py`,
+`buildozer.spec` e `LEIA-ME.md`. Não é cópia: é o mesmo arquivo. Editar por
+`workspace/Atenas/atenaspy/...` altera o código que roda — é assim que o
+agente trabalha no próprio servidor.
 
 ## Segurança
 

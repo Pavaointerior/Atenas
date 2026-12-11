@@ -18,6 +18,13 @@ import time
 
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
 
+def preparar_workspace():
+    """Cria os atalhos do código dentro de workspace/Atenas (idempotente)."""
+    from atenaspy.nucleo import projetos
+
+    return projetos.preparar_atalhos()
+
+
 def configurar_tls():
     """Aponta as variáveis de CA antes de qualquer chamada HTTPS."""
     from atenaspy.nucleo import tls
@@ -66,6 +73,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     configurar_log()
     configurar_tls()
+    preparar_workspace()
 
     try:
         servidor, url = subir(args.porta, args.host)

@@ -68,6 +68,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/navegar": sistema.navegar,
         "/api/provedores": provedores.salvar,
         "/api/provedores/descobrir": provedores.descobrir,
+        "/api/provedores/testar": provedores.testar,
         "/api/provedores/usar": provedores.usar,
         "/api/agentes/salvar": agentes.salvar,
         "/api/agentes/apagar": agentes.apagar,

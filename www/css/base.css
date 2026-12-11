@@ -142,3 +142,5 @@ pre {
 .cfg-ag-projs input { width: auto; min-height: 0; accent-color: var(--acento); }
 .cfg-lin { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--fraco); }
 .cfg-lin input, .cfg-lin select, .cfg-lin textarea { font-size: 14px; color: var(--texto); }
+
+.msg.erro .texto { border-color: #5a2b2f; background: #2a1a1d; color: #ffb3b3; }

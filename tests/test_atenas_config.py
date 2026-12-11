@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import shutil
 import tempfile
 import threading
 import unittest
@@ -29,12 +30,7 @@ class BaseCfg(unittest.TestCase):
 
     def tearDown(self):
         caminhos.RAIZ = self.antiga
-        for raiz, pastas, nomes in os.walk(self.tmp, topdown=False):
-            for nome in nomes:
-                os.remove(os.path.join(raiz, nome))
-            for nome in pastas:
-                os.rmdir(os.path.join(raiz, nome))
-        os.rmdir(self.tmp)
+        shutil.rmtree(self.tmp, ignore_errors=True)
 
 
 class TestAgentes(BaseCfg):
@@ -189,7 +185,9 @@ class TestRotasCfg(BaseCfg):
     def test_projetos(self):
         codigo, bruto = self.pedir("GET", "/api/ws/projetos")
         self.assertEqual(codigo, 200)
-        self.assertEqual(json.loads(bruto)["projetos"], ["Projeto A"])
+        projetos_listados = json.loads(bruto)["projetos"]
+        self.assertIn("Projeto A", projetos_listados)
+        self.assertIn("Atenas", projetos_listados)
 
     def test_descobrir_sem_id_da_400(self):
         codigo, _ = self.pedir("POST", "/api/provedores/descobrir", {})
@@ -198,3 +196,24 @@ class TestRotasCfg(BaseCfg):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAtalhosDoApp(BaseCfg):
+    def test_atalhos_apontam_para_o_codigo_real(self):
+        from atenaspy.nucleo import projetos
+        os.makedirs(os.path.join(self.tmp, "atenaspy"), exist_ok=True)
+        open(os.path.join(self.tmp, "atenaspy", "x.py"), "w").write("valor = 1\n")
+        criados = projetos.preparar_atalhos()
+        self.assertIn("atenaspy", criados)
+        self.assertIn("Atenas", projetos.listar())
+        from atenaspy.rotas import arquivos
+        caminho = "workspace/Atenas/atenaspy/x.py"
+        self.assertEqual(arquivos.ler({"caminho": [caminho]})["conteudo"], "valor = 1\n")
+        arquivos.gravar({}, {"caminho": caminho, "conteudo": "valor = 2\n"})
+        with open(os.path.join(self.tmp, "atenaspy", "x.py")) as arquivo:
+            self.assertEqual(arquivo.read(), "valor = 2\n")
+
+    def test_idempotente(self):
+        from atenaspy.nucleo import projetos
+        projetos.preparar_atalhos()
+        self.assertEqual(projetos.preparar_atalhos(), [])

@@ -107,6 +107,7 @@ async function enviar() {
   const resposta = bolha("assistant", "");
   const corpo = resposta.querySelector(".texto");
   let acumulado = "";
+  let erroRecebido = "";
 
   try {
     const pedido = await fetch("/api/chat", {
@@ -137,12 +138,19 @@ async function enviar() {
           } else if (evento.tipo === "resultado") {
             nota("resultado de " + evento.nome, evento.resultado);
           } else if (evento.tipo === "erro") {
+            erroRecebido = evento.mensagem;
             Atenas.status(elStatus, evento.mensagem, "erro");
+            nota("erro do provedor", evento.mensagem);
           }
         });
       }
     }
-    if (!acumulado) { corpo.textContent = "(sem resposta)"; }
+    if (erroRecebido) {
+      corpo.textContent = "erro: " + erroRecebido;
+      resposta.className = "msg assistente erro";
+    } else if (!acumulado) {
+      corpo.textContent = "(o provedor respondeu sem texto)";
+    }
     Atenas.status(elStatus, "pronto", "ok");
   } catch (erro) {
     Atenas.status(elStatus, erro.message, "erro");
