@@ -7,11 +7,16 @@ const Atenas = (() => {
     const resposta = await fetch(caminho, Object.assign({ credentials: "same-origin" }, opcoes));
     const tipo = resposta.headers.get("Content-Type") || "";
     if (!resposta.ok) {
-      let detalhe = "HTTP " + resposta.status;
+      const erro = new Error("HTTP " + resposta.status);
+      erro.status = resposta.status;
       if (tipo.includes("json")) {
-        try { const dados = await resposta.json(); detalhe = dados.erro || detalhe; } catch (e) { /* mantém */ }
+        try {
+          const dados = await resposta.json();
+          erro.dados = dados;
+          if (dados.erro) { erro.message = dados.erro; }
+        } catch (e) { /* corpo sem JSON: fica a mensagem do status */ }
       }
-      throw new Error(detalhe);
+      throw erro;
     }
     return tipo.includes("json") ? resposta.json() : resposta;
   }

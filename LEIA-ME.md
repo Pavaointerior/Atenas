@@ -15,7 +15,7 @@ Estado: **F3** + tela de configuração completa (Provedores e Agentes).
 ## Telas (um toque no launcher)
 
 Terminal · Navegador · Workspace · Backend (log, limpar `.pyc`, reiniciar) ·
-Frontend · Chat (agente com streaming) · **Configurações**.
+Frontend · Chat (tarefa acompanhada, markdown, anexos) · **Configurações**.
 
 ## Configurações (igual ao UruChat, sem a aba Vozes)
 
@@ -52,8 +52,22 @@ POST /api/reiniciar · /api/limpar-pyc · /api/navegar
 POST /api/provedores · /api/provedores/descobrir · /api/provedores/usar
 POST /api/agentes/salvar · /api/agentes/apagar
 POST /api/sessoes · /api/sessao · /api/sessao/apagar
-POST /api/chat            → text/event-stream (sessao, delta, chamada, resultado, fim)
+GET  /api/job?id= · /api/jobs/ativos · /api/modelos
+POST /api/chat            → {job, sessao, base}: cria a tarefa e volta na hora
+POST /api/job/parar · /api/job/mensagem
 ```
+
+## Chat
+
+O turno roda como **tarefa** (`dados/jobs/<id>.json`), não preso ao pedido: a
+tela acompanha por `GET /api/job` e por isso recarregar a página não perde a
+resposta. Uma sessão, uma tarefa — o segundo envio recebe 409 com o job vivo,
+e a tela entra nele em vez de abrir outro.
+
+O job guarda a transcrição (`raciocinio`, `passo`, `user`, `assistant`), os
+parciais do streaming, o uso informado pelo provedor (entrada, saída, cache)
+e a janela de contexto. `parar` é cooperativo: o turno para no próximo ponto
+seguro, entre uma leitura do stream e a próxima ferramenta.
 
 ## Estrutura
 
@@ -70,6 +84,7 @@ atenaspy/
     config.py         provedores completos, validação, migração e modelo em uso
     provedor.py       GET /models do provedor
     stream.py         SSE do /chat/completions (delta + tool_calls remontadas)
+    jobs.py           tarefas do chat (thread, fila, parada, uso, disco)
     agente.py         laço de ferramentas respeitando modo e projetos
     agentes.py        CRUD de agentes (nome único, modelo válido, lixeira)
     projetos.py       projetos = subpastas de workspace/

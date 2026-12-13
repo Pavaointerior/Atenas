@@ -5,6 +5,8 @@ erro explicando, em vez de fingir que funcionaram.
 """
 
 import logging
+
+logger = logging.getLogger(__name__)
 import os
 import platform
 import shutil
@@ -50,6 +52,52 @@ def sistema(consulta):
     }
 
 
+
+def _memoria_kb():
+    """(total, disponível) em kB lidos de /proc/meminfo, ou None."""
+    total = disponivel = None
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as arquivo:
+            for linha in arquivo:
+                chave, _, resto = linha.partition(":")
+                if chave == "MemTotal":
+                    total = int(resto.split()[0])
+                elif chave == "MemAvailable":
+                    disponivel = int(resto.split()[0])
+                if total is not None and disponivel is not None:
+                    break
+    except (OSError, ValueError, IndexError):
+        return None
+    return (total, disponivel) if total and disponivel is not None else None
+
+
+def _pct(usado, total):
+    return round(100.0 * usado / total, 1) if total else None
+
+
+def _mb(bytes_):
+    return round(bytes_ / (1024 * 1024), 1)
+
+
+def recursos(consulta):
+    """Uso vivo do aparelho: memória e armazenamento (0–100%).
+
+    A CPU fica de fora enquanto não houver fonte real de uso: o Android nega
+    /proc/stat ao app e frequência de núcleo não é uso.
+    """
+    memoria = _memoria_kb()
+    usada_kb = memoria[0] - memoria[1] if memoria else 0
+    disco = shutil.disk_usage(caminhos.raiz())
+    return {
+        "memoria_pct": _pct(usada_kb, memoria[0]) if memoria else None,
+        "memoria_usada_mb": _mb(usada_kb * 1024) if memoria else None,
+        "memoria_total_mb": _mb(memoria[0] * 1024) if memoria else None,
+        "disco_pct": _pct(disco.used, disco.total),
+        "disco_usado_mb": _mb(disco.used),
+        "disco_total_mb": _mb(disco.total),
+    }
+
+
 def log(consulta):
     caminho = os.path.join(caminhos.dados(), NOME_LOG)
     try:
@@ -84,7 +132,7 @@ def limpar_pyc(consulta, corpo):
 def _sair_do_processo(atraso=0.5):
     """Encerra o processo: garantia de que o código novo será carregado."""
     def sair():
-        logging.info("reiniciar: encerrando o processo")
+        logger.info("reiniciar: encerrando o processo")
         os._exit(0)
 
     threading.Timer(atraso, sair).start()

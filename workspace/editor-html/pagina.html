@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano · painel esquerdo do Atenas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fundo:#f5f6f9; --painel:#ffffff; --codigo:#f4f6f9;
+  --borda:#e6e8ee; --borda-forte:#d5d9e2;
+  --texto:#14161c; --fraco:#666e7d;
+  --acento:#2f5bd0; --acento-suave:#eef2fd;
+  --ok:#1a7f4b; --ok-suave:#e9f6ee;
+  --falta:#8f5b08; --falta-suave:#fdf3e0;
+  --e1:4px; --e2:8px; --e3:12px; --e4:16px; --e5:24px;
+  --r1:8px; --r2:12px; --r3:16px;
+  --fonte:"Inter",system-ui,-apple-system,"Roboto",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --sombra:0 1px 2px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0; background:var(--fundo); color:var(--texto); font:400 16px/1.55 var(--fonte); -webkit-font-smoothing:antialiased}
+
+/* ---------- topo: uma faixa só, fina ---------- */
+.faixa{
+  position:sticky; top:0; z-index:3; display:flex; align-items:center; gap:var(--e3);
+  padding:10px var(--e4); background:rgba(255,255,255,.9); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--borda);
+}
+.faixa h1{margin:0; font-size:15px; font-weight:600; letter-spacing:-.01em; flex:1; min-width:0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.anel{width:30px; height:30px; flex:none; transform:rotate(-90deg)}
+.anel circle{fill:none; stroke-width:3.4; stroke-linecap:round}
+.anel .piso{stroke:var(--acento-suave)}
+.anel .cheio{stroke:var(--acento); transition:stroke-dashoffset .35s ease}
+.numeros{font:600 13px/1 var(--mono); color:var(--fraco); min-width:34px; text-align:right}
+.limpar{flex:none; width:30px; height:30px; display:grid; place-items:center; padding:0; border:1px solid var(--borda-forte);
+  border-radius:var(--r1); background:var(--painel); color:var(--fraco); cursor:pointer}
+.limpar:hover{border-color:var(--acento); color:var(--acento)}
+.limpar svg{width:15px; height:15px}
+:focus-visible{outline:2px solid var(--acento); outline-offset:2px}
+
+/* ---------- corpo ---------- */
+main{padding:var(--e5) var(--e4) 40px}
+.palco{max-width:1000px; margin:0 auto; display:grid; gap:var(--e5); align-items:start}
+@media (min-width:940px){ .palco{grid-template-columns:272px 1fr} }
+
+.apresenta{display:flex; flex-direction:column; gap:var(--e2); margin-bottom:var(--e4)}
+.olho{display:flex; align-items:center; gap:6px; margin:0; color:var(--acento); font:600 11.5px/1 var(--fonte); letter-spacing:.12em; text-transform:uppercase}
+.olho svg{width:14px; height:14px}
+.apresenta p.curto{margin:0; color:var(--fraco); font-size:15px; max-width:62ch}
+.chaves{display:flex; flex-wrap:wrap; gap:var(--e2)}
+.chave{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--fraco)}
+.chave i{width:9px; height:9px; border-radius:3px; display:block}
+.chave.tem i{background:var(--ok)} .chave.falta i{background:var(--falta)} .chave.muda i{background:var(--acento)}
+
+/* ---------- desenho do painel (mira das etapas) ---------- */
+.mock{background:var(--painel); border:1px solid var(--borda); border-radius:var(--r3); box-shadow:var(--sombra); overflow:hidden}
+.mock-topo{display:flex; align-items:center; justify-content:space-between; gap:var(--e2);
+  padding:9px var(--e3); border-bottom:1px solid var(--borda); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--fraco)}
+.mock-corpo{padding:var(--e3); display:flex; flex-direction:column; gap:var(--e3)}
+.fio{display:flex; flex-direction:column; gap:6px; align-items:flex-start; position:relative; padding-left:10px; justify-content:space-between}
+.mock-bloco{border:1px solid var(--borda); border-radius:var(--r2); background:var(--codigo); padding:9px 10px; width:100%;
+  display:flex; align-items:center; gap:10px; font-size:13px; transition:border-color .2s ease, background-color .2s ease}
+.mock-bloco.grande{align-items:flex-start; flex-direction:column; gap:4px}
+.mock-bloco b{font-weight:600; font-size:14px}
+.mock-bloco span{color:var(--fraco); font-size:12px}
+.bolha{width:26px; height:26px; flex:none; border-radius:50%; background:var(--acento-suave); border:1px solid var(--acento);
+  color:var(--acento); display:grid; place-items:center; font:600 12px/1 var(--mono)}
+.ponto{width:7px; height:7px; border-radius:50%; background:var(--ok); flex:none}
+.postos{display:flex; gap:5px; flex:none}
+.posto{width:24px; height:24px; border-radius:50%; border:1px solid var(--borda-forte); background:var(--painel); color:var(--fraco);
+  font:600 11.5px/1 var(--mono); display:grid; place-items:center; cursor:pointer; transition:transform .16s ease, border-color .16s ease, color .16s ease}
+.posto:hover{border-color:var(--acento); color:var(--acento); transform:scale(1.08)}
+.posto:disabled{opacity:.45; cursor:default; transform:none}
+.mock-pe{padding:9px var(--e3); border-top:1px solid var(--borda); color:var(--fraco); font-size:12px; display:flex; justify-content:space-between; gap:var(--e2)}
+
+/* ---------- trilho das etapas ---------- */
+.trilho{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--e4)}
+.etapa{position:relative; display:grid; grid-template-columns:34px 1fr; gap:var(--e3)}
+.etapa::before{content:""; position:absolute; left:16px; top:36px; bottom:calc(-1 * var(--e4)); width:2px; background:var(--borda-forte)}
+.etapa:last-child::before{display:none}
+.etapa.feita::before{background:var(--ok)}
+.no{position:relative; z-index:1; width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
+  background:var(--painel); border:2px solid var(--borda-forte); color:var(--fraco); font:600 13.5px/1 var(--mono);
+  transition:background-color .2s ease, border-color .2s ease, color .2s ease}
+.etapa.feita .no{background:var(--ok); border-color:var(--ok); color:#fff}
+.carta{display:flex; flex-direction:column; gap:var(--e3); width:100%; text-align:left; padding:var(--e4);
+  background:var(--painel); border:1px solid var(--borda); border-radius:var(--r3); box-shadow:var(--sombra);
+  color:inherit; font:inherit; cursor:pointer; transition:border-color .2s ease, box-shadow .2s ease}
+.carta:hover{border-color:var(--acento); box-shadow:0 8px 22px rgba(16,24,40,.08)}
+.etapa.feita .carta{border-color:var(--ok); background:linear-gradient(180deg,var(--ok-suave),var(--painel) 46%)}
+.carta-cab{display:flex; align-items:center; gap:var(--e2)}
+.carta-cab strong{flex:1; min-width:0; font-size:16.5px; font-weight:600; letter-spacing:-.01em}
+.selo{flex:none; display:flex; align-items:center; gap:4px; font:600 11.5px/1 var(--fonte); color:var(--fraco);
+  border:1px solid var(--borda-forte); border-radius:99px; padding:4px 9px}
+.selo svg{width:12px; height:12px}
+.etapa.feita .selo{color:var(--ok); border-color:var(--ok); background:var(--ok-suave)}
+.chips{display:grid; gap:6px}
+.chip{display:grid; grid-template-columns:74px 1fr; gap:var(--e2); align-items:baseline;
+  padding:7px 10px; border-radius:var(--r2); background:var(--codigo); border-left:3px solid var(--borda-forte)}
+.chip.tem{border-left-color:var(--ok)} .chip.falta{border-left-color:var(--falta)} .chip.muda{border-left-color:var(--acento)}
+.chip b{font:600 10.5px/1.4 var(--fonte); letter-spacing:.09em; text-transform:uppercase; color:var(--fraco)}
+.chip.tem b{color:var(--ok)} .chip.falta b{color:var(--falta)} .chip.muda b{color:var(--acento)}
+.chip p{margin:0; font-size:14px; line-height:1.5}
+.chip code{font:12.5px/1.4 var(--mono); background:var(--acento-suave); color:#243a75; border-radius:5px; padding:1px 4px; overflow-wrap:anywhere}
+.etapa.pisco .carta{border-color:var(--acento); box-shadow:0 0 0 4px var(--acento-suave)}
+.rodape{max-width:1000px; margin:var(--e5) auto 0; color:var(--fraco); font-size:13.5px; line-height:1.6}
+.rodape b{color:var(--texto)}
+@media (max-width:520px){
+  main{padding:var(--e4) var(--e3) 32px}
+  .chip{grid-template-columns:1fr; gap:2px}
+  .carta-cab{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<header class="faixa">
+  <h1>Painel esquerdo · plano de obra</h1>
+  <span class="numeros" id="numeros">0/7</span>
+  <svg class="anel" viewBox="0 0 36 36" role="progressbar" aria-label="Etapas concluídas" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="anel">
+    <circle class="piso" cx="18" cy="18" r="15"></circle>
+    <circle class="cheio" cx="18" cy="18" r="15" id="anelCheio" stroke-dasharray="94.2" stroke-dashoffset="94.2"></circle>
+  </svg>
+  <button class="limpar" type="button" id="limpar" title="Limpar marcas" aria-label="Limpar marcas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M19 9A7.5 7.5 0 0 0 6 7"/><path d="M5 15a7.5 7.5 0 0 0 13 2"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="apresenta">
+    <p class="olho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg> Atenas · chat</p>
+    <p class="curto">Sete etapas para o painel esquerdo em cartões do UruChat caber no Atenas. Os números no desenho apontam onde cada etapa toca; toque no cartão para carimbar como feita.</p>
+    <div class="chaves">
+      <span class="chave tem"><i></i>já tem no app</span>
+      <span class="chave falta"><i></i>falta fazer</span>
+      <span class="chave muda"><i></i>o que muda</span>
+    </div>
+  </div>
+
+  <div class="palco">
+    <aside class="mock" aria-label="Desenho do painel esquerdo">
+      <div class="mock-topo"><span>painel esquerdo</span><span class="ponto"></span></div>
+      <div class="mock-corpo">
+        <div class="mock-bloco"><span class="bolha">‹</span><b>recolher</b><span>trilho</span>
+          <span class="postos"><button class="posto" data-ir="4" title="Etapa 4">4</button></span></div>
+        <div class="mock-bloco grande"><b>Agentes</b><span>3 agentes · 4 projetos · 7 sessões</span>
+          <span class="postos"><button class="posto" data-ir="3" title="Etapa 3">3</button><button class="posto" data-ir="7" title="Etapa 7">7</button></span></div>
+        <div class="mock-bloco"><span class="bolha">v</span><b>vitor</b><span>· 2 projetos</span>
+          <span class="postos"><button class="posto" data-ir="5" title="Etapa 5">5</button></span></div>
+        <div class="mock-bloco"><span class="bolha">A</span><b>Atenas</b><span>· 5 sessões</span>
+          <span class="postos"><button class="posto" data-ir="6" title="Etapa 6">6</button></span></div>
+        <div class="mock-bloco"><span class="ponto"></span><b>Nova conversa</b><span>hoje</span>
+          <span class="postos"><button class="posto" data-ir="1" title="Etapa 1">1</button><button class="posto" data-ir="2" title="Etapa 2">2</button></span></div>
+      </div>
+      <div class="mock-pe"><span>dados do servidor</span><span>#painel-esquerda</span></div>
+    </aside>
+
+    <ol class="trilho" id="trilho">
+
+      <li class="etapa" id="etapa-1" data-etapa="1">
+        <span class="no">1</span>
+        <button class="carta" type="button" aria-pressed="false">
+          <span class="carta-cab"><strong>A sessão ganha dono</strong>
+            <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="selo-txt">carimbada</span></span>
+          </span>
+          <span class="chips">
+            <span class="chip tem"><b>já tem</b><p><code>meta.json</code> com título e datas · <code>renomear()</code> no núcleo</p></span>
+            <span class="chip falta"><b>falta</b><p>campos <code>projeto</code> e <code>agente</code> · filtro em <code>/api/sessoes</code></p></span>
+            <span class="chip muda"><b>muda</b><p><code>nucleo/sessoes.py</code> · teste novo em <code>tests/</code></p></span>
+          </span>
+        </button>
+      </li>
+
+      <li class="etapa" id="etapa-2" data-etapa="2">
+        <span class="no">2</span>
+        <button class="carta" type="button" aria-pressed="false">
+          <span class="carta-cab"><strong>Rotas que faltam</strong>
+            <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="selo-txt">carimbada</span></span>
+          </span>
+          <span class="chips">
+            <span class="chip tem"><b>já tem</b><p><code>/api/agentes</code> · <code>/api/sessoes</code> · <code>/api/ws/projetos</code></p></span>
+            <span class="chip falta"><b>falta</b><p>renomear sessão · criar e apagar projeto · jobs ativos</p></span>
+            <span class="chip muda"><b>muda</b><p><code>rotas/chat.py</code> · <code>rotas/agentes.py</code> · <code>nucleo/projetos.py</code></p></span>
+          </span>
+        </button>
+      </li>
+
+      <li class="etapa" id="etapa-3" data-etapa="3">
+        <span class="no">3</span>
+        <button class="carta" type="button" aria-pressed="false">
+          <span class="carta-cab"><strong>Os quatro níveis</strong>
+            <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="selo-txt">carimbada</span></span>
+          </span>
+          <span class="chips">
+            <span class="chip tem"><b>já tem</b><p><code>#painel-esquerda-corpo</code> · <code>Atenas.pedir</code> · ícones</p></span>
+            <span class="chip falta"><b>falta</b><p>módulo <code>js/painel-esquerdo.js</code>: Agentes → agente → projeto → sessões · caso "sem agente"</p></span>
+            <span class="chip muda"><b>muda</b><p>uma linha no <code>chat.html</code>; nenhum CSS ainda</p></span>
+          </span>
+        </button>
+      </li>
+
+      <li class="etapa" id="etapa-4" data-etapa="4">
+        <span class="no">4</span>
+        <button class="carta" type="button" aria-pressed="false">
+          <span class="carta-cab"><strong>Topo do painel</strong>
+            <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="selo-txt">carimbada</span></span>
+          </span>
+          <span class="chips">
+            <span class="chip tem"><b>já tem</b><p>botão de recolher · <code>data-titulo</code> do painel</p></span>
+            <span class="chip falta"><b>falta</b><p>voltar e trilha (<code>agente › projeto</code>) · nova sessão e novo agente · memória do caminho</p></span>
+            <span class="chip muda"><b>muda</b><p>o mesmo módulo; título do painel segue a trilha</p></span>
+          </span>
+        </button>
+      </li>
+
+      <li class="etapa" id="etapa-5" data-etapa="5">
+        <span class="no">5</span>
+        <button class="carta" type="button" aria-pressed="false">
+          <span class="carta-cab"><strong>Cartões e pintura</strong>
+            <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="selo-txt">carimbada</span></span>
+          </span>
+          <span class="chips">
+            <span class="chip tem"><b>já tem</b><p>tokens do <code>base.css</code> · <code>chat.css</code> · <code>paineis.css</code></p></span>
+            <span class="chip falta"><b>falta</b><p><code>css/painel-esquerdo.css</code>: avatar com cor, pílulas de contagem, ponto de execução, chevron</p></span>
+            <span class="chip muda"><b>muda</b><p>link novo no <code>chat.html</code>; media query no lugar do <code>@container</code></p></span>
+          </span>
+        </button>
+      </li>
+
+      <li class="etapa" id="etapa-6" data-etapa="6">
+        <span class="no">6</span>
+        <button class="carta" type="button" aria-pressed="false">
+          <span class="carta-cab"><strong>Ações nos cartões</strong>
+            <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="selo-txt">carimbada</span></span>
+          </span>
+          <span class="chips">
+            <span class="chip tem"><b>já tem</b><p>toque abre a sessão · rota de apagar sessão</p></span>
+            <span class="chip falta"><b>falta</b><p>toque longo revelando renomear e apagar · <code>+</code> de nova sessão e novo projeto</p></span>
+            <span class="chip muda"><b>muda</b><p>o módulo usa <code>prompt</code> e <code>confirm</code>, como o UruChat</p></span>
+          </span>
+        </button>
+      </li>
+
+      <li class="etapa" id="etapa-7" data-etapa="7">
+        <span class="no">7</span>
+        <button class="carta" type="button" aria-pressed="false">
+          <span class="carta-cab"><strong>Ligar ao chat</strong>
+            <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="selo-txt">carimbada</span></span>
+          </span>
+          <span class="chips">
+            <span class="chip tem"><b>já tem</b><p><code>chat.js</code> com abrir sessão, criar nova e listas</p></span>
+            <span class="chip falta"><b>falta</b><p>publicar <code>AtenasChat</code> · avisos <code>atenas:sessoes</code> e <code>atenas:agentes</code></p></span>
+            <span class="chip muda"><b>muda</b><p>os dois <code>select</code> do cabeçalho saem; o painel escolhe</p></span>
+          </span>
+        </button>
+      </li>
+
+    </ol>
+  </div>
+
+  <p class="rodape">Ordem: <b>1 → 7</b>. O risco mora na etapa 1: sessões antigas nascem sem agente — ficam soltas ou vão para um projeto padrão?</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const CHAVE = "atenas.plano.painel-esquerdo";
+  const PERIMETRO = 94.2;
+  const etapas = Array.from(document.querySelectorAll(".etapa"));
+  const anel = document.getElementById("anelCheio");
+  const numeros = document.getElementById("numeros");
+  let feitas = new Set();
+
+  try { feitas = new Set(JSON.parse(localStorage.getItem(CHAVE) || "[]")); } catch (erro) { feitas = new Set(); }
+
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(Array.from(feitas))); } catch (erro) { return; }
+  }
+
+  function pintar() {
+    etapas.forEach(function (etapa) {
+      const feita = feitas.has(etapa.dataset.etapa);
+      etapa.classList.toggle("feita", feita);
+      etapa.querySelector(".carta").setAttribute("aria-pressed", String(feita));
+    });
+    numeros.textContent = feitas.size + "/" + etapas.length;
+    anel.style.strokeDashoffset = String(PERIMETRO * (1 - feitas.size / etapas.length));
+    anel.parentElement.setAttribute("aria-valuenow", String(feitas.size));
+  }
+
+  function carimbar(id) {
+    if (feitas.has(id)) { feitas.delete(id); } else { feitas.add(id); }
+    salvar();
+    pintar();
+  }
+
+  etapas.forEach(function (etapa) {
+    etapa.querySelector(".carta").addEventListener("click", function () { carimbar(etapa.dataset.etapa); });
+  });
+
+  // Os números no desenho levam à etapa: rolam até ela e dão um aceno.
+  document.querySelectorAll(".posto").forEach(function (posto) {
+    posto.addEventListener("click", function () {
+      const etapa = document.getElementById("etapa-" + posto.dataset.ir);
+      if (!etapa) { return; }
+      etapa.scrollIntoView({ block: "center" });
+      etapa.classList.add("pisco");
+      setTimeout(function () { etapa.classList.remove("pisco"); }, 1200);
+    });
+  });
+
+  document.getElementById("limpar").addEventListener("click", function () {
+    feitas.clear();
+    salvar();
+    pintar();
+  });
+
+  pintar();
+})();
+</script>
+</body>
+</html>

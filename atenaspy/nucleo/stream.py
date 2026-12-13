@@ -1,8 +1,12 @@
+import logging
+
+logger = logging.getLogger(__name__)
 """Streaming da API do provedor (SSE), no formato do UruChat.
 
 O texto chega picotado; as tool_calls também, identificadas por `index` e
 remontadas aqui. O consumidor recebe eventos:
     {"tipo": "delta", "texto": ...}
+    {"tipo": "raciocinio", "texto": ...}   só quando o provedor manda
     {"tipo": "fim", "mensagem": {...}, "uso": {...}}
 """
 
@@ -19,22 +23,22 @@ def _erro_http(erro):
     detalhe = ""
     try:
         detalhe = erro.read().decode("utf-8", "replace")[:300]
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - leitura de stderr e best-effort
+        logger.debug("falha ao ler stderr: %s", exc)
     if erro.code in (401, 403):
-        return "chave recusada (HTTP %d): %s" % (erro.code, detalhe)
+        return f"chave recusada (HTTP {erro.code}): {detalhe}"
     if erro.code == 429:
-        return "limite de uso do provedor (HTTP 429): %s" % detalhe
-    return "HTTP %d: %s" % (erro.code, detalhe)
+        return f"limite de uso do provedor (HTTP 429): {detalhe}"
+    return f"HTTP {erro.code}: {detalhe}"
 
 
-def _corpo(alvo, mensagens, ferramentas):
+def _corpo(alvo, mensagens, ferramentas, escolha="auto"):
     """Corpo da requisição, com os campos do cartão do provedor."""
     provedor = alvo["provedor"]
     corpo = {
         "model": alvo["modelo"],
         "messages": mensagens,
-        "stream": True if provedor.get("stream") is not False else False,
+        "stream": provedor.get("stream") is not False,
         "max_tokens": provedor.get("max_tokens") or 8192,
     }
     if not corpo["stream"]:
@@ -42,22 +46,41 @@ def _corpo(alvo, mensagens, ferramentas):
     temperatura = provedor.get("temperatura")
     if temperatura is not None:
         corpo["temperature"] = temperatura
-    if provedor.get("pensamento") and provedor.get("formato_pensamento") == "deepseek":
+    # Desligado em Configurações, o pedido pede o raciocínio desligado ao
+    # provedor: na DeepSeek basta omitir `thinking`; na OpenRouter o campo
+    # `enabled: false` desliga o modo de raciocínio do modelo.
+    quer_pensamento = provedor.get("pensamento") is not False
+    if provedor.get("formato_pensamento") == "deepseek" and quer_pensamento:
         corpo["thinking"] = {"type": "enabled"}
-    if provedor.get("pensamento") and provedor.get("formato_pensamento") == "openrouter":
-        corpo["reasoning"] = {"enabled": True}
+    if provedor.get("formato_pensamento") == "openrouter":
+        corpo["reasoning"] = {"enabled": quer_pensamento}
     if ferramentas:
         corpo["tools"] = ferramentas
-        corpo["tool_choice"] = "auto"
+        corpo["tool_choice"] = escolha
     return corpo
 
 
-def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO):
+def _raciocinio(bloco):
+    """Raciocínio que alguns provedores mandam junto do texto.
+
+    A DeepSeek usa `reasoning_content`; o OpenRouter usa `reasoning`.
+    Isto não entra no histórico: é mostrado na tela e descartado.
+    """
+    if not isinstance(bloco, dict):
+        return ""
+    pedaco = bloco.get("reasoning_content") or bloco.get("reasoning") or ""
+    return pedaco if isinstance(pedaco, str) else ""
+
+
+def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto"):
     """Gerador de eventos. `alvo` vem de config.resolver_modelo()."""
     provedor = alvo["provedor"]
     if provedor.get("tipo") == "anthropic":
         raise ValueError("conversa com a Anthropic ainda nao implementada neste app")
-    corpo = _corpo(alvo, mensagens, ferramentas)
+    corpo = _corpo(alvo, mensagens, ferramentas, escolha)
+    # Mesmo que o provedor mande raciocínio sem ter sido pedido, com o botão
+    # desligado ele não vira evento: nada aparece na tela.
+    quer_pensamento = provedor.get("pensamento") is not False
     pedido = urllib.request.Request(
         provedor["url"].rstrip("/") + "/chat/completions",
         data=json.dumps(corpo).encode("utf-8"),
@@ -72,7 +95,7 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO):
     except urllib.error.HTTPError as erro:
         raise ValueError(_erro_http(erro))
     except urllib.error.URLError as erro:
-        raise ValueError("nao consegui conectar: %s" % erro.reason)
+        raise ValueError(f"nao consegui conectar: {erro.reason}")
 
     conteudo = ""
     uso = {}
@@ -85,6 +108,9 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO):
             escolha = (bruto.get("choices") or [{}])[0] or {}
             mensagem = escolha.get("message") or {}
             conteudo = mensagem.get("content") or ""
+            pensamento = _raciocinio(mensagem) if quer_pensamento else ""
+            if pensamento:
+                yield {"tipo": "raciocinio", "texto": pensamento}
             if conteudo:
                 yield {"tipo": "delta", "texto": conteudo}
             if mensagem.get("tool_calls"):
@@ -111,6 +137,9 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO):
                 escolha = escolhas[0] or {}
                 delta = escolha.get("delta") or {}
                 motivo = escolha.get("finish_reason") or motivo
+                pensamento = _raciocinio(delta) if quer_pensamento else ""
+                if pensamento:
+                    yield {"tipo": "raciocinio", "texto": pensamento}
                 pedaco = delta.get("content") or ""
                 if pedaco:
                     conteudo += pedaco

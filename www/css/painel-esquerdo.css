@@ -1,0 +1,253 @@
+/* ============================================================
+   Atenas · painel esquerdo do chat (cartões)
+   Agentes → agente → projeto → sessões, no espírito do UruChat, com os
+   tokens do base.css. A mecânica do painel (largura, trilho) é de
+   paineis.css; aqui é só a pintura dos cartões e do topo.
+   ============================================================ */
+
+/* O corpo do painel fica branco (o fundo do próprio painel); quem separa os
+   cartões é a borda, não uma faixa cinza. */
+
+/* ---------- topo ---------- */
+/* O topo (seta de voltar, trilha, Novo agente, Nova sessão) fica dentro do
+   corpo, descido: o painel não tem faixa própria no alto. */
+/* Nível 0 não tem topo: o respiro de 140px (50 + 90) vem do corpo, para o
+   cartão geral nascer na mesma linha dos demais níveis. */
+#painel-esquerda-corpo[data-nivel="0"] { padding-top: 140px; }
+
+.pe-topo {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  /* 104px além da faixa de 36px do botão de recolher: o bloco todo dos
+     cartões continua nascendo a 140px do topo da tela. */
+  margin: 104px 0 var(--e3);
+  padding: 0;
+  background: var(--painel);
+  border-bottom: 0;
+}
+.pe-topo .pe-novo { flex: none; }
+.pe-topo[hidden], .pe-voltar[hidden], .pe-novo[hidden] { display: none; }
+
+.pe-voltar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--texto);
+}
+.pe-voltar:hover { border-color: var(--acento); color: var(--acento); }
+.pe-voltar svg { width: 15px; height: 15px; transform: rotate(180deg); }
+
+.pe-trilha {
+  flex: 1;
+  min-width: 0;
+  color: var(--fraco);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pe-novo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--acento);
+  border-radius: var(--r1);
+  background: var(--acento-suave);
+  color: var(--acento);
+  font: 600 12.5px/1 var(--fonte);
+  text-decoration: none;
+  cursor: pointer;
+}
+.pe-novo:hover { background: var(--acento); color: var(--acento-texto); }
+.pe-novo svg { width: 14px; height: 14px; }
+.pe-tentar { width: 100%; justify-content: center; margin-top: var(--e1); }
+
+/* ---------- listas ---------- */
+.pe-rotulo {
+  flex: none;
+  padding: 2px 4px;
+  color: var(--fraco);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.pe-vazio { padding: var(--e2) var(--e3); color: var(--fraco); font-size: 13px; }
+
+.pe-cartao {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+  border: 1px solid var(--borda);
+  border-radius: var(--r2);
+  background: var(--painel);
+  overflow: hidden;
+  animation: pe-entra .3s ease both;
+  transition: border-color .16s ease;
+}
+.pe-cartao:hover { border-color: var(--acento); }
+.pe-cartao.pe-seg { border-color: var(--acento); }
+
+.pe-alvo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pe-alvo:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+
+.pe-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cb, var(--acento-suave));
+  border: 1px solid var(--cd, var(--borda));
+  color: var(--c, var(--acento));
+  font: 700 15px/1 var(--fonte);
+}
+.pe-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pe-nome {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pe-sub, .pe-grande-sub, .pe-d {
+  color: var(--fraco);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pe-pilulas { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.pe-pilulas span {
+  padding: 2px 7px;
+  border: 1px solid var(--borda);
+  border-radius: 99px;
+  background: var(--fundo);
+  color: var(--fraco);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.pe-chev { flex: none; width: 14px; height: 14px; margin-right: var(--e2); opacity: .45; }
+.pe-chev svg { width: 100%; height: 100%; }
+
+.pe-mini {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fraco);
+}
+.pe-mini:hover { border-color: var(--acento); color: var(--acento); }
+.pe-mini svg { width: 14px; height: 14px; }
+
+/* As ações só aparecem no cartão marcado pelo toque longo. */
+.pe-acoes { display: none; align-items: center; gap: 2px; flex: none; padding-right: var(--e1); }
+.pe-cartao.pe-seg .pe-acoes { display: flex; }
+
+/* ---------- cartão grande (nível 0) ---------- */
+.pe-grande .pe-alvo {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--e3);
+  min-height: 156px;
+  padding: var(--e4);
+  background: linear-gradient(150deg, var(--acento-suave), var(--painel) 72%);
+}
+.pe-brilho {
+  position: absolute;
+  top: -46px;
+  right: -46px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--acento-suave), transparent 68%);
+  pointer-events: none;
+}
+.pe-icone-grande {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--acento);
+  border-radius: 14px;
+  background: var(--painel);
+  color: var(--acento);
+}
+.pe-icone-grande svg { width: 24px; height: 24px; }
+.pe-grande-tit { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+
+/* ---------- projetos e sessões ---------- */
+.pe-projeto .pe-alvo, .pe-sessao .pe-alvo { gap: var(--e2); }
+.pe-projeto .pe-avatar { border-radius: var(--r2); }
+
+.pe-sessao .pe-alvo { padding: 10px var(--e3); }
+.pe-sessao .pe-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pe-sessao .pe-d { flex: none; font-size: 10.5px; }
+.pe-sessao.ativa { border-color: var(--acento); background: var(--acento-suave); }
+
+.pe-ponto {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: pe-ponto 1.8s ease-in-out infinite;
+}
+
+@keyframes pe-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pe-ponto {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .3; }
+}
+
+/* Em painel estreito o rótulo dos botões do topo sai, ficando só o ícone. */
+@media (max-width: 420px) {
+  .pe-rot { display: none; }
+  .pe-novo { padding: 0 8px; }
+}

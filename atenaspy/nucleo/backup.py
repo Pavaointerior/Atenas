@@ -14,10 +14,7 @@ LIMITE = 20
 
 def _marca():
     agora = time.time()
-    return "%s-%03d" % (
-        time.strftime("%Y%m%d-%H%M%S", time.localtime(agora)),
-        int(agora * 1000) % 1000,
-    )
+    return f"{time.strftime("%Y%m%d-%H%M%S", time.localtime(agora))}-{int(agora * 1000) % 1000}"
 
 
 def guardar(alvo, raiz, pasta_backups, limite=LIMITE):
@@ -27,7 +24,7 @@ def guardar(alvo, raiz, pasta_backups, limite=LIMITE):
     relativo = os.path.relpath(alvo, raiz)
     pasta = os.path.join(pasta_backups, os.path.dirname(relativo))
     os.makedirs(pasta, exist_ok=True)
-    nome = "%s-%s" % (_marca(), os.path.basename(relativo))
+    nome = f"{_marca()}-{os.path.basename(relativo)}"
     destino = os.path.join(pasta, nome)
     shutil.copy2(alvo, destino)
     sufixo = os.path.basename(relativo)

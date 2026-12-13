@@ -6,10 +6,12 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
+from typing import ClassVar
 
 from atenaspy.nucleo import agente, caminhos, config, sessoes
-from atenaspy.rotas import chat, estatico
+from atenaspy.rotas import estatico
 
 TOKEN = "token-f3"
 
@@ -18,6 +20,7 @@ class ProvedorFalso(http.server.BaseHTTPRequestHandler):
     """Emula /models e /chat/completions (SSE), com tool_call na primeira ida."""
 
     chamadas = 0
+    recebidas: ClassVar[list] = []  # mensagens da última requisição, para inspecionar no teste
 
     def log_message(self, formato, *args):
         pass
@@ -42,6 +45,7 @@ class ProvedorFalso(http.server.BaseHTTPRequestHandler):
         mensagens = pedido.get("messages") or []
         tem_tool = any(m.get("role") == "tool" for m in mensagens)
         ProvedorFalso.chamadas += 1
+        ProvedorFalso.recebidas = mensagens
 
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
@@ -59,6 +63,8 @@ class ProvedorFalso(http.server.BaseHTTPRequestHandler):
             ]
         else:
             pedacos = [
+                {"choices": [{"delta": {"reasoning_content": "vou olhar a pasta "}}]},
+                {"choices": [{"delta": {"reasoning_content": "e resumir."}}]},
                 {"choices": [{"delta": {"content": "li "}}]},
                 {"choices": [{"delta": {"content": "a pasta"}}]},
                 {"choices": [{"delta": {}, "finish_reason": "stop"}],
@@ -82,7 +88,7 @@ class BaseF3(unittest.TestCase):
         self.fake = http.server.ThreadingHTTPServer(("127.0.0.1", 0), ProvedorFalso)
         self.fake.daemon_threads = True
         threading.Thread(target=self.fake.serve_forever, daemon=True).start()
-        self.base = "http://127.0.0.1:%d/v1" % self.fake.server_address[1]
+        self.base = f"http://127.0.0.1:{self.fake.server_address[1]}/v1"
         config.salvar_provedor(caminhos.dados(), {
             "nome": "Fake", "base_url": self.base, "modelo": "fake-1", "chave": "sk-teste"})
 
@@ -163,20 +169,28 @@ class TestChatHTTP(BaseF3):
         conexao.close()
         return resposta.status, resposta.getheader("Content-Type"), bruto
 
-    def test_streaming_completo(self):
+    def test_turno_pela_rota_de_job(self):
+        """O turno agora nasce como tarefa e é acompanhado por /api/job."""
         sessao = sessoes.criar(caminhos.dados())
         codigo, tipo, bruto = self.pedir(
             "POST", "/api/chat", {"mensagem": "liste www", "sessao": sessao["id"]})
         self.assertEqual(codigo, 200)
-        self.assertIn("text/event-stream", tipo)
-        eventos = [json.loads(l[5:]) for l in bruto.decode().splitlines()
-                   if l.startswith("data: ")]
-        tipos = [e["tipo"] for e in eventos]
-        self.assertEqual(eventos[0]["tipo"], "sessao")
-        self.assertEqual(eventos[0]["id"], sessao["id"])
-        self.assertIn("delta", tipos)
-        self.assertIn("fim", tipos)
-        texto = "".join(e.get("texto", "") for e in eventos if e["tipo"] == "delta")
+        self.assertIn("application/json", tipo)
+        criado = json.loads(bruto)
+        self.assertEqual(criado["sessao"], sessao["id"])
+        self.assertIn("job", criado)
+
+        job = {}
+        for _ in range(100):
+            codigo, _, bruto = self.pedir("GET", "/api/job?id=" + criado["job"])
+            self.assertEqual(codigo, 200)
+            job = json.loads(bruto)
+            if job["estado"] in ("concluido", "erro", "parado"):
+                break
+            time.sleep(0.05)
+        self.assertEqual(job["estado"], "concluido")
+        texto = "".join(item.get("content", "") for item in job["transcricao"]
+                        if item["role"] == "assistant")
         self.assertEqual(texto, "li a pasta")
 
     def test_sessoes_http(self):
@@ -192,12 +206,50 @@ class TestChatHTTP(BaseF3):
         codigo, _, bruto = self.pedir("POST", "/api/sessao/apagar", {"id": ident})
         self.assertEqual(codigo, 200)
 
-    def test_chat_sem_mensagem_da_400_no_sse(self):
+    def test_chat_sem_mensagem_da_400(self):
         codigo, _, bruto = self.pedir("POST", "/api/chat", {"mensagem": ""})
-        eventos = [json.loads(l[5:]) for l in bruto.decode().splitlines()
-                   if l.startswith("data: ")]
-        self.assertEqual(codigo, 200)
-        self.assertEqual(eventos[-1]["tipo"], "erro")
+        self.assertEqual(codigo, 400)
+        self.assertEqual(json.loads(bruto)["erro"], "mensagem vazia")
+
+
+class TestRaciocinio(BaseF3):
+    """O raciocínio aparece na tela, fica salvo e não vaza para a API."""
+
+    def test_para_api_tira_o_que_e_so_da_tela(self):
+        mensagens = [{"role": "assistant", "content": "oi", "raciocinio": "pensei"}]
+        self.assertEqual(agente._para_api(mensagens), [{"role": "assistant", "content": "oi"}])
+
+    def test_evento_de_raciocinio_chega_na_interface(self):
+        sessao = sessoes.criar(caminhos.dados())
+        eventos = []
+        agente.responder(caminhos.dados(), sessao["id"], "liste www", eventos.append)
+        pensado = "".join(e["texto"] for e in eventos if e["tipo"] == "raciocinio")
+        self.assertEqual(pensado, "vou olhar a pasta e resumir.")
+
+    def test_raciocinio_fica_salvo_na_sessao(self):
+        sessao = sessoes.criar(caminhos.dados())
+        agente.responder(caminhos.dados(), sessao["id"], "liste www", lambda evento: None)
+        guardadas = sessoes.ler(caminhos.dados(), sessao["id"])["mensagens"]
+        com_raciocinio = [m for m in guardadas if m.get("raciocinio")]
+        self.assertEqual(len(com_raciocinio), 1)
+        self.assertEqual(com_raciocinio[0]["raciocinio"], "vou olhar a pasta e resumir.")
+        self.assertEqual(com_raciocinio[0]["role"], "assistant")
+
+    def test_duracao_do_trecho_fica_salva(self):
+        sessao = sessoes.criar(caminhos.dados())
+        agente.responder(caminhos.dados(), sessao["id"], "liste www", lambda evento: None)
+        guardadas = sessoes.ler(caminhos.dados(), sessao["id"])["mensagens"]
+        falas = [m for m in guardadas if m["role"] == "assistant"]
+        self.assertTrue(falas)
+        self.assertIn("duracao", falas[-1])
+        self.assertGreaterEqual(falas[-1]["duracao"], 0)
+
+    def test_raciocinio_nao_vai_para_o_provedor(self):
+        sessao = sessoes.criar(caminhos.dados())
+        agente.responder(caminhos.dados(), sessao["id"], "liste www", lambda evento: None)
+        self.assertTrue(ProvedorFalso.recebidas)
+        for mensagem in ProvedorFalso.recebidas:
+            self.assertNotIn("raciocinio", mensagem)
 
 
 if __name__ == "__main__":

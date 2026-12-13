@@ -17,4 +17,4 @@ def subir(porta=PORTA_PADRAO, host=HOST):
     token = ler_ou_criar_token(mapa["dados"] + "/token")
     servidor = criar_servidor(host, porta, mapa["www"], token)
     real = servidor.server_address[1]
-    return servidor, "http://%s:%d/?t=%s" % (host, real, token)
+    return servidor, f"http://{host}:{real}/?t={token}"

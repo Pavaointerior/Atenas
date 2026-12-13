@@ -1,6 +1,7 @@
 """Sessões de conversa, no mesmo espírito do UruChat.
 
-dados/sessoes/<id>/meta.json      id, titulo, criada, atualizada, provedor, modelo
+dados/sessoes/<id>/meta.json      id, titulo, criada, atualizada, provedor, modelo,
+                                  agente, projeto (o dono da sessão no painel)
 dados/sessoes/<id>/mensagens.jsonl uma mensagem JSON por linha
 
 O id é `s_<milissegundos>` e é validado antes de virar caminho, para que a
@@ -15,6 +16,12 @@ import time
 
 PADRAO_ID = re.compile(r"^s_[0-9]{10,20}$")
 TITULO_MAX = 60
+NOME_MAX = 60
+
+
+def nome_limpo(valor):
+    """Nome de agente ou projeto como o painel usa: curto e sem espaços nas pontas."""
+    return str(valor or "").strip()[:NOME_MAX]
 
 
 def _raiz(pasta_dados):
@@ -44,10 +51,10 @@ def _gravar_json(caminho, dados):
 
 
 def novo_id():
-    return "s_%d" % int(time.time() * 1000)
+    return f"s_{int}"(time.time() * 1000)
 
 
-def criar(pasta_dados, titulo=""):
+def criar(pasta_dados, titulo="", agente="", projeto=""):
     raiz = _raiz(pasta_dados)
     os.makedirs(raiz, exist_ok=True)
     ident = novo_id()
@@ -63,12 +70,18 @@ def criar(pasta_dados, titulo=""):
         "atualizada": agora,
         "provedor": "",
         "modelo": "",
+        "agente": nome_limpo(agente),
+        "projeto": nome_limpo(projeto),
     }
     _gravar_json(os.path.join(raiz, ident, "meta.json"), meta)
     return meta
 
 
-def listar(pasta_dados):
+def listar(pasta_dados, agente=None, projeto=None):
+    """Metas das sessões, da mais nova para a mais antiga.
+
+    `agente` e `projeto` filtram quando vêm preenchidos; `None` traz todas.
+    """
     raiz = _raiz(pasta_dados)
     if not os.path.isdir(raiz):
         return []
@@ -78,12 +91,18 @@ def listar(pasta_dados):
             continue
         meta = _ler_json(os.path.join(raiz, nome, "meta.json"), {"id": nome})
         meta.setdefault("id", nome)
+        dono = {"agente": nome_limpo(meta.get("agente")), "projeto": nome_limpo(meta.get("projeto"))}
+        if agente is not None and dono["agente"] != nome_limpo(agente):
+            continue
+        if projeto is not None and dono["projeto"] != nome_limpo(projeto):
+            continue
         itens.append({
             "id": meta["id"],
             "titulo": meta.get("titulo", ""),
             "atualizada": meta.get("atualizada", 0),
             "provedor": meta.get("provedor", ""),
             "modelo": meta.get("modelo", ""),
+            **dono,
         })
     itens.sort(key=lambda item: item["atualizada"] or 0, reverse=True)
     return itens
@@ -154,6 +173,35 @@ def renomear(pasta_dados, ident, titulo):
     if not limpo:
         raise ValueError("titulo vazio")
     return atualizar_meta(pasta_dados, ident, titulo=limpo)
+
+
+def definir_dono(pasta_dados, ident, agente=None, projeto=None):
+    """Vincula a sessão a um agente e a um projeto.
+
+    Só mexe no que vem preenchido; string vazia desvincula ("sem agente").
+    """
+    campos = {}
+    if agente is not None:
+        campos["agente"] = nome_limpo(agente)
+    if projeto is not None:
+        campos["projeto"] = nome_limpo(projeto)
+    if not campos:
+        return meta(pasta_dados, ident)
+    return atualizar_meta(pasta_dados, ident, **campos)
+
+
+def trocar_projeto(pasta_dados, de, para):
+    """Move as sessões de um projeto para outro; `para` vazio solta a sessão.
+
+    É o que mantém o painel coerente quando um projeto é renomeado ou apagado.
+    """
+    origem = nome_limpo(de)
+    destino = nome_limpo(para)
+    mudadas = []
+    for item in listar(pasta_dados, projeto=origem):
+        atualizar_meta(pasta_dados, item["id"], projeto=destino)
+        mudadas.append(item["id"])
+    return {"sessoes": mudadas}
 
 
 def apagar(pasta_dados, ident):

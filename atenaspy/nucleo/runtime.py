@@ -43,7 +43,7 @@ def _texto(bruto):
 def _limitar(texto):
     if len(texto) <= LIMITE_SAIDA:
         return texto
-    return texto[:LIMITE_SAIDA] + "\n[... saida truncada em %d bytes]" % LIMITE_SAIDA
+    return texto[:LIMITE_SAIDA] + f"\n[... saida truncada em {LIMITE_SAIDA} bytes]"
 
 
 def _shell():
@@ -67,6 +67,7 @@ def executar_shell(comando, prazo=PRAZO_PADRAO, cwd=None):
             stderr=subprocess.STDOUT,
             timeout=limite,
             cwd=cwd or os.getcwd(),
+            check=False,
         )
     except subprocess.TimeoutExpired as erro:
         return {
@@ -111,10 +112,10 @@ def _filho(escrita, codigo, prazo):
             pass
 
         try:
-            exec(compile(codigo, "<atenas>", "exec"), {"__name__": "__atenas__"})
+            exec(compile(codigo, "<atenas>", "exec"), {"__name__": "__atenas__"})  # noqa: S102 - exec e o nucleo do harness
         except SystemExit as saida:
             falhou = bool(getattr(saida, "code", 0))
-        except BaseException:
+        except BaseException:  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
             traceback.print_exc()
             falhou = True
 
@@ -123,7 +124,7 @@ def _filho(escrita, codigo, prazo):
             sys.stderr.flush()
         except (ValueError, OSError):
             pass
-    except BaseException:
+    except BaseException:  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
         falhou = True
     finally:
         os._exit(1 if falhou else 0)
@@ -217,7 +218,7 @@ def executar_python(codigo, prazo=PRAZO_PADRAO):
     saida, estourou, total = _drenar(leitura, pid, limite)
     codigo_fim = _esperar(pid)
     if total > LIMITE_SAIDA:
-        saida += "\n[... saida truncada em %d bytes]" % LIMITE_SAIDA
+        saida += f"\n[... saida truncada em {LIMITE_SAIDA} bytes]"
     return {
         "codigo": codigo_fim,
         "saida": saida,

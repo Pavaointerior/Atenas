@@ -1,0 +1,37 @@
+/* ============================================================
+   Atenas · faixa de uso
+   Seis números discretos embaixo da caixa: turnos, etapas, tokens
+   de entrada e de saída, cache e contexto.
+   ============================================================ */
+
+.uso {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e1) 2px 0;
+  font-size: 11.5px;
+  color: var(--fraco);
+  overflow-x: auto;
+}
+.uso-i {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.uso-i svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .8;
+}
+.uso-i b {
+  color: var(--texto);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

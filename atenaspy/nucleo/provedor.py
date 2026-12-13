@@ -39,12 +39,12 @@ def modelos(pasta_dados, ident):
     except urllib.error.HTTPError as erro:
         detalhe = erro.read().decode("utf-8", "replace")[:300]
         if erro.code in (401, 403):
-            return False, [], "chave recusada (HTTP %d): %s" % (erro.code, detalhe)
-        return False, [], "HTTP %d: %s" % (erro.code, detalhe)
+            return False, [], f"chave recusada (HTTP {erro.code}): {detalhe}"
+        return False, [], f"HTTP {erro.code}: {detalhe}"
     except urllib.error.URLError as erro:
-        return False, [], "nao consegui conectar: %s" % erro.reason
+        return False, [], f"nao consegui conectar: {erro.reason}"
     except (TimeoutError, OSError) as erro:
-        return False, [], "falha de rede: %s" % erro
+        return False, [], f"falha de rede: {erro}"
     except ValueError:
         return False, [], "a resposta nao e JSON valido"
     itens = dados.get("data") if isinstance(dados, dict) else None
@@ -100,7 +100,7 @@ def testar(pasta_dados, ident, modelo=""):
             "ok": True,
             "detalhe": ("resposta: " + texto[:80]) if texto else "respondeu sem texto",
         })
-    except Exception as erro:  # a mensagem é o diagnóstico que faltava
+    except Exception as erro:  # a mensagem é o diagnóstico que faltava  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
         etapas.append({"etapa": "POST /chat/completions", "ok": False,
                        "detalhe": str(erro)})
 

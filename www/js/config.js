@@ -10,10 +10,10 @@ let listaAgentes = [];
 let editandoAg = "";
 let listaProjetos = [];
 
+// O estado é só classe: a cor fica no CSS, nada de style inline.
 function aviso(elemento, texto, erro) {
   elemento.textContent = texto || "";
-  elemento.className = "status";
-  elemento.style.color = erro ? "var(--erro)" : "var(--ok)";
+  elemento.className = "status" + (texto ? (erro ? " erro" : " ok") : "");
 }
 
 /* ---------------- abas ---------------- */
@@ -37,15 +37,9 @@ function modeloDe(provedor) {
 }
 
 function renderProvedores() {
+  // Sem provedor, quem avisa é o #provVazio da faixa (o hidden é dele).
   const caixa = q("provItens");
   caixa.textContent = "";
-  if (!provedores.length) {
-    const vazio = document.createElement("div");
-    vazio.className = "cfg-vazio";
-    vazio.textContent = "Nenhum provedor ainda.";
-    caixa.appendChild(vazio);
-    return;
-  }
   for (const provedor of provedores) {
     const botao = document.createElement("button");
     botao.type = "button";
@@ -240,15 +234,9 @@ function renderProjetos(marcados) {
 }
 
 function renderAgentes() {
+  // Sem agente, quem avisa é o #agVazio da faixa.
   const caixa = q("agItens");
   caixa.textContent = "";
-  if (!listaAgentes.length) {
-    const vazio = document.createElement("div");
-    vazio.className = "cfg-vazio";
-    vazio.textContent = "Nenhum agente ainda.";
-    caixa.appendChild(vazio);
-    return;
-  }
   for (const agente of listaAgentes) {
     const botao = document.createElement("button");
     botao.type = "button";
@@ -362,17 +350,44 @@ q("aIdentidade").addEventListener("input", contarIdentidade);
 
 /* ---------------- teste real do provedor ---------------- */
 
+// Cada etapa do teste vira uma linha com ícone; a sugestão, uma dica no pé.
+function linhaEtapa(ok, titulo, detalhe) {
+  const linha = document.createElement("div");
+  linha.className = "etapa" + (ok ? "" : " falhou");
+  const texto = document.createElement("div");
+  const nome = document.createElement("b");
+  nome.textContent = titulo;
+  texto.appendChild(nome);
+  if (detalhe) {
+    const resto = document.createElement("span");
+    resto.className = "etapa-detalhe";
+    resto.textContent = " — " + detalhe;
+    texto.appendChild(resto);
+  }
+  linha.append(AtenasIcone.criar(ok ? "certo" : "errado"), texto);
+  return linha;
+}
+
 function mostrarTeste(dados) {
   const caixa = q("pTeste");
-  caixa.style.display = "block";
-  caixa.textContent = "";
-  const linhas = [];
-  for (const etapa of dados.etapas || []) {
-    linhas.push((etapa.ok ? "✓ " : "✗ ") + etapa.etapa + " — " + etapa.detalhe);
+  const corpo = q("pTesteCorpo");
+  const etapas = dados.etapas || [];
+  caixa.hidden = false;
+  caixa.open = true;
+  caixa.className = "cfg-teste" + (dados.ok ? "" : " erro");
+  corpo.textContent = "";
+  for (const etapa of etapas) {
+    corpo.appendChild(linhaEtapa(etapa.ok, etapa.etapa, etapa.detalhe));
   }
-  if (dados.sugestao) { linhas.push("\n→ " + dados.sugestao); }
-  caixa.textContent = linhas.join("\n");
-  caixa.style.color = dados.ok ? "var(--ok)" : "var(--erro)";
+  if (dados.sugestao) {
+    const dica = document.createElement("p");
+    dica.className = "etapa-dica";
+    dica.textContent = dados.sugestao;
+    corpo.appendChild(dica);
+  }
+  if (!etapas.length) {
+    corpo.appendChild(linhaEtapa(dados.ok, dados.ok ? "teste ok" : "o teste falhou", ""));
+  }
 }
 
 async function testarProvedor() {
@@ -381,7 +396,7 @@ async function testarProvedor() {
     return;
   }
   aviso(q("pStatus"), "testando…");
-  q("pTeste").style.display = "none";
+  q("pTeste").hidden = true;
   try {
     const dados = await Atenas.enviar("/api/provedores/testar", {
       id: editandoProv, modelo: "",
@@ -390,9 +405,12 @@ async function testarProvedor() {
     aviso(q("pStatus"), dados.ok ? "teste ok" : "o teste falhou — veja o detalhe", !dados.ok);
   } catch (erro) {
     const caixa = q("pTeste");
-    caixa.style.display = "block";
-    caixa.style.color = "var(--erro)";
-    caixa.textContent = "✗ " + erro.message;
+    const corpo = q("pTesteCorpo");
+    caixa.hidden = false;
+    caixa.open = true;
+    caixa.className = "cfg-teste erro";
+    corpo.textContent = "";
+    corpo.appendChild(linhaEtapa(false, "falhou ao testar", erro.message));
     aviso(q("pStatus"), "erro", true);
   }
 }

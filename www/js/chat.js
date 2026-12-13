@@ -1,198 +1,581 @@
 "use strict";
 
-const elSessoes = document.getElementById("sessoes");
-const elAgentes = document.getElementById("agentes");
-const elConversa = document.getElementById("conversa");
-const elMensagem = document.getElementById("mensagem");
-const elEnviar = document.getElementById("enviar");
-const elStatus = document.getElementById("status");
-let sessaoAtual = "";
-let enviando = false;
+// Tela de chat: junta o painel (dono da sessão), a tarefa do servidor e o
+// desenho. O servidor guarda a conversa; aqui só se pede, se acompanha e se
+// mostra — recarregar a página não perde nada.
+const AtenasChat = (() => {
+  const conversa = document.getElementById("conversa");
+  const campo = document.getElementById("mensagem");
+  const botaoEnviar = document.getElementById("enviar");
+  const status = document.getElementById("status");
+  const botaoDescer = document.getElementById("descer");
+  const chipModelo = document.getElementById("chip-modelo");
+  const chipAgente = document.getElementById("chip-agente");
+  const caminhoProjeto = document.getElementById("caminho-projeto");
+  const caminhoSessao = document.getElementById("caminho-sessao");
 
-function bolha(papel, texto) {
-  const caixa = document.createElement("div");
-  caixa.className = "msg " + papel;
-  const corpo = document.createElement("div");
-  corpo.className = "texto";
-  corpo.textContent = texto;
-  caixa.appendChild(corpo);
-  elConversa.appendChild(caixa);
-  elConversa.scrollTop = elConversa.scrollHeight;
-  return caixa;
-}
+  const CHAVE_SESSAO = "atenas_sessao";
+  const CHAVE_AGENTE = "atenas_agente";
+  const FIM = 40;
+  const ROTULO_MODO = { minimo: "Mínimo", medio: "Médio", total: "Total" };
 
-function nota(rotulo, texto) {
-  const caixa = document.createElement("div");
-  caixa.className = "msg ferramenta";
-  const corpo = document.createElement("div");
-  corpo.className = "texto";
-  corpo.textContent = rotulo + (texto ? " · " + texto : "");
-  caixa.appendChild(corpo);
-  elConversa.appendChild(caixa);
-  elConversa.scrollTop = elConversa.scrollHeight;
-  return caixa;
-}
+  let sessao = "";
+  let agente = "";
+  let projeto = "";
+  let modelo = "";
+  let modelos = [];
+  let agentes = [];
+  let historico = [];
+  let ocupado = false;
+  let jobAtual = null;
+  let vez = 0;
+  let seguir = true;
+  let topoAnterior = 0;
+  let gesto = false;
+  let relogioGesto = null;
+  let anexoEsperando = false;
 
-function limparConversa() {
-  elConversa.textContent = "";
-}
+  AtenasMensagens.usar(conversa);
 
-function desenhar(mensagens) {
-  limparConversa();
-  for (const m of mensagens) {
-    if (m.role === "user") { bolha("user", m.content || ""); }
-    else if (m.role === "assistant") { bolha("assistant", m.content || "(sem texto)"); }
-    else if (m.role === "tool") { nota("ferramenta", String(m.content || "").slice(0, 160)); }
+  // ---------- utilidades ----------
+
+  function avisar(texto, tipo) {
+    Atenas.status(status, texto, tipo);
   }
-  if (!mensagens.length) {
-    const aviso = document.createElement("p");
-    aviso.className = "aviso";
-    aviso.textContent = "Sem mensagens nesta conversa.";
-    elConversa.appendChild(aviso);
+
+  function pausa(ms) {
+    return new Promise((ok) => setTimeout(ok, ms));
   }
-}
 
-async function carregarSessoes(selecionar) {
-  let lista = await Atenas.pedir("/api/sessoes");
-  if (!lista.sessoes.length) {
-    const criada = await Atenas.enviar("/api/sessoes", {});
-    lista = { sessoes: [criada] };
+  function painel() {
+    return window.AtenasPainelEsquerdo || null;
   }
-  elSessoes.textContent = "";
-  for (const s of lista.sessoes) {
-    const opcao = document.createElement("option");
-    opcao.value = s.id;
-    opcao.textContent = s.titulo || s.id;
-    elSessoes.appendChild(opcao);
+
+  // O painel escuta este evento (é o contrato dele): a lista se repinta sem
+  // que o chat precise conhecer a API do painel.
+  function recarregarPainel() {
+    document.dispatchEvent(new Event("atenas:painel-recarregar"));
   }
-  const alvo = selecionar || (lista.sessoes[0] && lista.sessoes[0].id);
-  if (alvo) { elSessoes.value = alvo; sessaoAtual = alvo; await abrirSessao(alvo); }
-  return lista.sessoes;
-}
 
-async function abrirSessao(id) {
-  sessaoAtual = id;
-  try {
-    const dados = await Atenas.pedir("/api/sessao?id=" + encodeURIComponent(id));
-    desenhar(dados.mensagens);
-  } catch (erro) {
-    Atenas.status(elStatus, erro.message, "erro");
+  function caminhoDoPainel() {
+    const api = painel();
+    const atual = api && api.caminho ? api.caminho() : null;
+    return { agente: (atual && atual.agente) || "",
+             projeto: (atual && atual.projeto) || "" };
   }
-}
 
-async function nova() {
-  try {
-    const dados = await Atenas.enviar("/api/sessoes", {});
-    sessaoAtual = dados.id;
-    await carregarSessoes(dados.id);
-    elMensagem.focus();
-  } catch (erro) { Atenas.status(elStatus, erro.message, "erro"); }
-}
-
-function lerEventos(bloco, aoEvento) {
-  for (const linha of bloco.split("\n")) {
-    if (!linha.startsWith("data: ")) { continue; }
-    try { aoEvento(JSON.parse(linha.slice(6))); } catch (e) { /* ignora */ }
+  function nomeCurto(valor) {
+    const pedacos = String(valor || "").split("/");
+    return pedacos[pedacos.length - 1] || String(valor || "");
   }
-}
 
-async function enviar() {
-  const texto = elMensagem.value.trim();
-  if (!texto || enviando) { return; }
-  if (!sessaoAtual) { await nova(); }
-  enviando = true;
-  elEnviar.disabled = true;
-  elMensagem.value = "";
-  bolha("user", texto);
-  const resposta = bolha("assistant", "");
-  const corpo = resposta.querySelector(".texto");
-  let acumulado = "";
-  let erroRecebido = "";
+  function guardarSessao() {
+    try { localStorage.setItem(CHAVE_SESSAO, sessao); } catch (erro) { /* sem storage */ }
+  }
 
-  try {
-    const pedido = await fetch("/api/chat", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensagem: texto, sessao: sessaoAtual,
-                             agente: elAgentes.value || "" }),
-    });
-    if (!pedido.ok) { throw new Error("HTTP " + pedido.status); }
-    const leitor = pedido.body.getReader();
-    const decodificador = new TextDecoder();
-    let restante = "";
-    while (true) {
-      const { value, done } = await leitor.read();
-      if (done) { break; }
-      restante += decodificador.decode(value, { stream: true });
-      const blocos = restante.split("\n\n");
-      restante = blocos.pop();
-      for (const bloco of blocos) {
-        lerEventos(bloco, (evento) => {
-          if (evento.tipo === "delta") {
-            acumulado += evento.texto;
-            corpo.textContent = acumulado;
-            elConversa.scrollTop = elConversa.scrollHeight;
-          } else if (evento.tipo === "chamada") {
-            nota("chamando " + evento.nome, evento.argumentos);
-          } else if (evento.tipo === "resultado") {
-            nota("resultado de " + evento.nome, evento.resultado);
-          } else if (evento.tipo === "erro") {
-            erroRecebido = evento.mensagem;
-            Atenas.status(elStatus, evento.mensagem, "erro");
-            nota("erro do provedor", evento.mensagem);
-          }
-        });
+  function lembrar(chave, valor) {
+    try { localStorage.setItem(chave, valor); } catch (erro) { /* sem storage */ }
+  }
+
+  function lembrado(chave) {
+    try { return localStorage.getItem(chave) || ""; } catch (erro) { return ""; }
+  }
+
+  // ---------- rolagem ----------
+
+  function pintarDescer() {
+    if (botaoDescer) { botaoDescer.classList.toggle("visivel", !seguir); }
+  }
+
+  function descer() {
+    seguir = true;
+    conversa.scrollTop = conversa.scrollHeight;
+    pintarDescer();
+  }
+
+  function marcarGesto() {
+    gesto = true;
+    clearTimeout(relogioGesto);
+    relogioGesto = setTimeout(() => { gesto = false; }, 400);
+  }
+
+  for (const tipo of ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"]) {
+    conversa.addEventListener(tipo, marcarGesto, { passive: true });
+  }
+
+  conversa.addEventListener("scroll", () => {
+    const topo = conversa.scrollTop;
+    if (gesto && topo < topoAnterior - 1) {
+      seguir = false;
+    } else if (conversa.scrollHeight - topo - conversa.clientHeight < FIM) {
+      seguir = true;
+    }
+    topoAnterior = topo;
+    pintarDescer();
+  });
+
+  // ---------- caminho e chips ----------
+
+  function pintarCaminho(titulo) {
+    const doPainel = caminhoDoPainel();
+    if (caminhoProjeto) {
+      caminhoProjeto.textContent = projeto || doPainel.projeto || "Geral";
+    }
+    if (caminhoSessao) {
+      caminhoSessao.textContent = titulo || "Nova conversa";
+    }
+  }
+
+  function pintarChips() {
+    if (chipModelo) {
+      chipModelo.textContent = modelo ? nomeCurto(modelo) : "Modelo";
+      const achado = modelos.find((item) => item.valor === modelo);
+      chipModelo.title = achado ? achado.rotulo : (modelo || "Escolher o modelo");
+    }
+    if (chipAgente) {
+      const dono = agentes.find((item) => item.id === agente);
+      chipAgente.textContent = dono ? (dono.nome || dono.id) : "Agente";
+      chipAgente.title = dono
+        ? (dono.nome || dono.id) + " · modo " + (ROTULO_MODO[dono.modo] || dono.modo)
+        : "Escolher o agente";
+    }
+  }
+
+  async function carregarCatalogos() {
+    try {
+      const [catalogo, lista] = await Promise.all([
+        Atenas.pedir("/api/modelos"),
+        Atenas.pedir("/api/agentes"),
+      ]);
+      modelos = catalogo.modelos || [];
+      if (catalogo.atual) { modelo = catalogo.atual; }
+      agentes = lista.agentes || [];
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+    if (!agente) { agente = lembrado(CHAVE_AGENTE); }
+    pintarChips();
+  }
+
+  async function trocarModelo(valor) {
+    try {
+      const dados = await Atenas.enviar("/api/provedores/usar", { modelo: valor });
+      modelo = dados.modelo || valor;
+      pintarChips();
+      avisar("Modelo: " + nomeCurto(modelo), "ok");
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+  }
+
+  function abrirModelos() {
+    const itens = [];
+    let grupoAtual = "";
+    for (const item of modelos) {
+      const provedor = String(item.valor || "").split("/")[0] || "";
+      if (provedor !== grupoAtual) {
+        grupoAtual = provedor;
+        const rotulo = String(item.rotulo || "").split(" · ")[0];
+        itens.push({ grupo: rotulo || provedor });
+      }
+      itens.push({
+        nome: nomeCurto(item.valor),
+        dica: String(item.rotulo || "").split(" · ")[1] || "",
+        ativo: item.valor === modelo,
+        ao: () => trocarModelo(item.valor),
+      });
+    }
+    AtenasMenus.abrir(chipModelo, itens);
+  }
+
+  async function escolherAgente(id) {
+    agente = id || "";
+    lembrar(CHAVE_AGENTE, agente);
+    pintarChips();
+    if (!sessao) { return; }
+    try {
+      await Atenas.enviar("/api/sessao",
+        { id: sessao, acao: "dono", agente, projeto });
+      recarregarPainel();
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+  }
+
+  async function trocarModo(registro, modo) {
+    if (registro.modo === modo) {
+      await escolherAgente(registro.id);
+      return;
+    }
+    try {
+      const dados = await Atenas.enviar("/api/agentes/salvar", {
+        id: registro.id,
+        nome: registro.nome,
+        identidade: registro.identidade || "",
+        modelo: registro.modelo || "",
+        modo,
+        projetos: registro.projetos || [],
+      });
+      const salvo = dados.agente || {
+        id: registro.id, nome: registro.nome, identidade: registro.identidade,
+        modelo: registro.modelo, modo, projetos: registro.projetos,
+      };
+      agentes = agentes.map((item) => (item.id === salvo.id ? salvo : item));
+      await escolherAgente(salvo.id);
+      avisar("Modo do agente: " + (ROTULO_MODO[modo] || modo), "ok");
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+  }
+
+  function abrirAgentes() {
+    const itens = agentes.map((registro) => ({
+      nome: registro.nome || registro.id,
+      ativo: registro.id === agente,
+      dica: ROTULO_MODO[registro.modo] || "",
+      sub: ["minimo", "medio", "total"].map((modo) => ({
+        nome: ROTULO_MODO[modo],
+        ativo: registro.modo === modo,
+        ao: () => trocarModo(registro, modo),
+      })),
+      ao: () => escolherAgente(registro.id),
+    }));
+    if (!itens.length) {
+      itens.push({ grupo: "Nenhum agente cadastrado" });
+    }
+    AtenasMenus.abrir(chipAgente, itens);
+  }
+
+  // ---------- sessões ----------
+
+  async function tarefaDaSessao(id) {
+    try {
+      const ativos = await Atenas.pedir("/api/jobs/ativos");
+      const jid = ativos.ativos && ativos.ativos[id];
+      if (!jid) { return null; }
+      const job = await Atenas.pedir("/api/job?id=" + encodeURIComponent(jid));
+      return { id: jid, base: Number(job.base) || 0 };
+    } catch (erro) {
+      return null;
+    }
+  }
+
+  async function abrirSessao(id) {
+    vez += 1;
+    sessao = id;
+    guardarSessao();
+    const api = painel();
+    if (api && api.definirAtiva) { api.definirAtiva(id); }
+    AtenasTempo.limpar();
+    ocupado = false;
+    jobAtual = null;
+    anexoEsperando = false;
+    pintarBotao();
+    try {
+      const dados = await Atenas.pedir("/api/sessao?id=" + encodeURIComponent(id));
+      agente = (dados.meta && dados.meta.agente) || "";
+      projeto = (dados.meta && dados.meta.projeto) || "";
+      pintarCaminho(dados.meta && dados.meta.titulo);
+      const tarefa = await tarefaDaSessao(id);
+      const todas = dados.mensagens || [];
+      historico = tarefa ? todas.slice(0, tarefa.base) : todas;
+      AtenasMensagens.desenhar(historico);
+      AtenasUso.limpar();
+      AtenasUso.contagem(historico);
+      descer();
+      if (!tarefa) { AtenasUso.restaurar(id); }
+      if (tarefa) { acompanhar(tarefa.id, vez); }
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+  }
+
+  async function nova(agentePedido, projetoPedido) {
+    const alvo = (agentePedido === undefined || agentePedido === null)
+      ? caminhoDoPainel()
+      : { agente: agentePedido, projeto: projetoPedido || "" };
+    try {
+      const criada = await Atenas.enviar("/api/sessoes", {
+        titulo: "",
+        agente: alvo.agente || "",
+        projeto: alvo.projeto || "",
+      });
+      await abrirSessao(criada.id);
+      recarregarPainel();
+      campo.focus();
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+  }
+
+  async function sessaoInicial() {
+    const guardada = lembrado(CHAVE_SESSAO);
+    try {
+      const lista = await Atenas.pedir("/api/sessoes");
+      const sessoes = lista.sessoes || [];
+      const achada = sessoes.find((item) => item.id === guardada);
+      if (achada) { await abrirSessao(achada.id); return; }
+      if (sessoes.length) { await abrirSessao(sessoes[0].id); return; }
+      await nova();
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+  }
+
+  // ---------- turno ----------
+
+  // Com o turno rodando e o campo vazio o botão vira "Parar". Com texto
+  // digitado ele continua "Enviar" e a mensagem entra no turno em curso.
+  function pintarBotao() {
+    const parando = Boolean(ocupado && jobAtual && !campo.value.trim());
+    botaoEnviar.textContent = parando ? "Parar" : "Enviar";
+    botaoEnviar.classList.toggle("parar", parando);
+    botaoEnviar.disabled = false;
+  }
+
+  async function esperar(jid, minha) {
+    let vistos = 0;
+    let falhas = 0;
+    for (;;) {
+      if (minha !== vez) { return { estado: "saiu", transcricao: [] }; }
+      let job;
+      try {
+        job = await Atenas.pedir("/api/job?id=" + encodeURIComponent(jid));
+        falhas = 0;
+      } catch (erro) {
+        if (erro.status === 404) { return { estado: "sumiu", transcricao: [] }; }
+        if (falhas >= 40) { AtenasReconectar.falhou(); return { estado: "caiu", transcricao: [] }; }
+        falhas += 1;
+        await pausa(1500);
+        continue;
+      }
+      if (minha !== vez) { return { estado: "saiu", transcricao: [] }; }
+
+      const transcricao = job.transcricao || [];
+      if (vistos < transcricao.length) {
+        for (; vistos < transcricao.length; vistos += 1) {
+          AtenasMensagens.mostrar(transcricao[vistos]);
+        }
+        AtenasTempo.primeiro();
+      }
+      AtenasMensagens.vivos(job);
+      AtenasUso.contagem(historico.concat(transcricao));
+      AtenasUso.job(job);
+      if (seguir) { descer(); }
+
+      if (job.estado === "concluido" || job.estado === "erro" || job.estado === "parado") {
+        AtenasMensagens.vivoLimpar();
+        return { estado: job.estado, transcricao };
+      }
+      await pausa(job.parcial || job.parcial_r || job.parcial_p ? 350 : 1200);
+    }
+  }
+
+  async function acompanhar(jid, minha) {
+    ocupado = true;
+    jobAtual = jid;
+    pintarBotao();
+    const resultado = await esperar(jid, minha);
+    if (minha !== vez) { return; }
+    if (resultado.estado === "saiu") { return; }
+    AtenasTempo.terminar(AtenasMensagens.ultimoBloco());
+    // O que o job mostrou já está na tela: o histórico só precisa saber disso.
+    historico = historico.concat(resultado.transcricao || []);
+    AtenasUso.contagem(historico);
+    jobAtual = null;
+    ocupado = false;
+    pintarBotao();
+    if (resultado.estado === "erro") { avisar("O turno terminou com erro.", "erro"); }
+    if (resultado.estado === "caiu") { avisar("A conexão caiu durante a tarefa.", "erro"); }
+    if (resultado.estado === "sumiu") {
+      avisar("A tarefa sumiu do servidor; recarregando a conversa.", "erro");
+      abrirSessao(sessao);
+      return;
+    }
+    recarregarPainel();
+    if (anexoEsperando) {
+      anexoEsperando = false;
+      setTimeout(enviar, 0);
+    }
+  }
+
+  async function enviarTextoNoJob(texto) {
+    if (!jobAtual) { return false; }
+    try {
+      const dados = await Atenas.enviar("/api/job/mensagem",
+        { id: jobAtual, mensagem: texto });
+      return Boolean(dados.ok);
+    } catch (erro) {
+      return false;
+    }
+  }
+
+  async function falarDuranteTurno(texto, anexos) {
+    if (anexos.length) {
+      anexoEsperando = true;
+      avisar("O anexo vai junto assim que esta resposta terminar.", "ok");
+      return;
+    }
+    if (!texto) { return; }
+    campo.value = "";
+    AtenasCampo.ajustar();
+    pintarBotao();
+    if (await enviarTextoNoJob(texto)) { return; }
+    // O turno terminou entre a digitação e o envio: a mensagem vira um turno
+    // novo, em vez de voltar para o campo sem explicação.
+    campo.value = texto;
+    AtenasCampo.ajustar();
+    avisar("O turno terminou; enviando como nova mensagem.", "ok");
+    await enviar();
+  }
+
+  async function desenharAteBase(jid) {
+    try {
+      const [dados, job] = await Promise.all([
+        Atenas.pedir("/api/sessao?id=" + encodeURIComponent(sessao)),
+        Atenas.pedir("/api/job?id=" + encodeURIComponent(jid)),
+      ]);
+      historico = (dados.mensagens || []).slice(0, Number(job.base) || 0);
+      AtenasMensagens.desenhar(historico);
+      AtenasUso.contagem(historico);
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    }
+  }
+
+  async function enviar() {
+    const texto = campo.value.trim();
+    const anexos = AtenasAnexos.getPendentes();
+    if (!texto && !anexos.length) { return; }
+    if (ocupado) { await falarDuranteTurno(texto, anexos); return; }
+    // Sem sessão o turno não tem onde ser gravado: avisa e devolve o texto,
+    // em vez de criar uma sessão e enviar a mesma mensagem duas vezes.
+    if (!sessao) {
+      avisar("Escolha ou crie uma conversa antes de enviar.", "erro");
+      return;
+    }
+
+    const minha = vez;
+    ocupado = true;
+    pintarBotao();
+    AtenasTempo.ligar();
+    campo.value = "";
+    AtenasCampo.ajustar();
+    AtenasAnexos.limpar();
+    AtenasMensagens.usuario(texto, anexos);
+
+    let jid = "";
+    try {
+      const criado = await Atenas.enviar("/api/chat", {
+        mensagem: texto,
+        sessao,
+        agente,
+        modelo,
+        anexos: anexos.map((anexo) => ({
+          nome: anexo.nome, tipo: anexo.tipo, dataUrl: anexo.dataUrl,
+        })),
+      });
+      jid = criado.job;
+    } catch (erro) {
+      if (erro.status === 409 && erro.dados && erro.dados.job) {
+        jid = erro.dados.job;
+        await desenharAteBase(jid);
+      } else {
+        avisar(erro.message, "erro");
+        AtenasTempo.limpar();
+        if (texto && !campo.value.trim()) { campo.value = texto; }
+        AtenasCampo.ajustar();
+        ocupado = false;
+        pintarBotao();
+        return;
       }
     }
-    if (erroRecebido) {
-      corpo.textContent = "erro: " + erroRecebido;
-      resposta.className = "msg assistente erro";
-    } else if (!acumulado) {
-      corpo.textContent = "(o provedor respondeu sem texto)";
+
+    if (jid) {
+      jobAtual = jid;
+      AtenasUso.guardar(sessao, jid);
+      await acompanhar(jid, minha);
     }
-    Atenas.status(elStatus, "pronto", "ok");
-  } catch (erro) {
-    Atenas.status(elStatus, erro.message, "erro");
-    corpo.textContent = acumulado || "(falhou)";
-  } finally {
-    enviando = false;
-    elEnviar.disabled = false;
-    elMensagem.focus();
   }
-}
 
-document.getElementById("nova").addEventListener("click", nova);
-document.getElementById("limpar").addEventListener("click", async () => {
-  try { await Atenas.enviar("/api/sessao", { id: sessaoAtual, acao: "limpar" }); await abrirSessao(sessaoAtual); }
-  catch (erro) { Atenas.status(elStatus, erro.message, "erro"); }
-});
-document.getElementById("apagar").addEventListener("click", async () => {
-  try { await Atenas.enviar("/api/sessao/apagar", { id: sessaoAtual }); await carregarSessoes(); }
-  catch (erro) { Atenas.status(elStatus, erro.message, "erro"); }
-});
-elSessoes.addEventListener("change", () => abrirSessao(elSessoes.value));
-elEnviar.addEventListener("click", enviar);
-elMensagem.addEventListener("keydown", (evento) => {
-  if (evento.key === "Enter" && !evento.shiftKey) { evento.preventDefault(); enviar(); }
-});
-
-async function carregarAgentesLista() {
-  try {
-    const dados = await Atenas.pedir("/api/agentes");
-    elAgentes.textContent = "";
-    const semAgente = document.createElement("option");
-    semAgente.value = "";
-    semAgente.textContent = "sem agente";
-    elAgentes.appendChild(semAgente);
-    for (const agente of dados.agentes || []) {
-      const opcao = document.createElement("option");
-      opcao.value = agente.id;
-      opcao.textContent = agente.nome;
-      elAgentes.appendChild(opcao);
+  async function parar() {
+    if (!jobAtual) { return; }
+    const jid = jobAtual;
+    avisar("Parando…", "ok");
+    try {
+      const dados = await Atenas.enviar("/api/job/parar", { id: jid });
+      if (!dados.ok) {
+        // A tarefa já tinha terminado: o acompanhamento fecha o estado.
+        avisar("A tarefa já havia terminado.", "ok");
+      }
+    } catch (erro) {
+      avisar(erro.message, "erro");
     }
-  } catch (erro) { Atenas.status(elStatus, erro.message, "erro"); }
-}
+  }
 
-carregarAgentesLista().then(carregarSessoes)
-  .catch((erro) => Atenas.status(elStatus, erro.message, "erro"));
+  // ---------- eventos ----------
+
+  function ligarEventos() {
+    botaoEnviar.addEventListener("click", () => {
+      if (ocupado && jobAtual && !campo.value.trim()) { parar(); return; }
+      enviar();
+    });
+
+    campo.addEventListener("input", () => {
+      pintarBotao();
+      AtenasCampo.ajustar();
+    });
+
+    campo.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter" && !evento.shiftKey) {
+        evento.preventDefault();
+        enviar();
+        return;
+      }
+      if (evento.key === "Enter" && (evento.ctrlKey || evento.metaKey)) {
+        evento.preventDefault();
+        enviar();
+      }
+    });
+
+    if (botaoDescer) { botaoDescer.addEventListener("click", descer); }
+    chipModelo.addEventListener("click", abrirModelos);
+    chipAgente.addEventListener("click", abrirAgentes);
+
+    document.addEventListener("atenas:abrir-sessao", (evento) => {
+      const id = evento.detail && evento.detail.id;
+      if (id && id !== sessao) { abrirSessao(id); }
+    });
+
+    document.addEventListener("atenas:nova-sessao", (evento) => {
+      const detalhe = evento.detail || {};
+      nova(detalhe.agente, detalhe.projeto);
+    });
+
+    document.addEventListener("atenas:sessao-apagada", (evento) => {
+      const id = evento.detail && evento.detail.id;
+      if (id && id === sessao) {
+        sessao = "";
+        historico = [];
+        AtenasMensagens.limpar();
+        AtenasUso.limpar();
+        sessaoInicial();
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (jobAtual) { AtenasUso.guardar(sessao, jobAtual); }
+    });
+  }
+
+  async function iniciar() {
+    ligarEventos();
+    await carregarCatalogos();
+    await sessaoInicial();
+    pintarBotao();
+  }
+
+  iniciar();
+
+  return { abrir: abrirSessao, nova, enviar, parar, sessao: () => sessao };
+})();

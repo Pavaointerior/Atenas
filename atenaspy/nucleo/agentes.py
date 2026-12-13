@@ -20,8 +20,8 @@ from atenaspy.nucleo import config, projetos
 MODOS = ("minimo", "medio", "total")
 FERRAMENTAS_POR_MODO = {
     "minimo": (),
-    "medio": ("listar", "ler"),
-    "total": ("listar", "ler", "gravar", "executar"),
+    "medio": ("listar", "ler", "ver_imagem"),
+    "total": ("listar", "ler", "ver_imagem", "gravar", "executar"),
 }
 PADRAO_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,29}$")
 LIMITE_IDENTIDADE = 8000
@@ -142,7 +142,7 @@ def salvar(pasta_dados, corpo):
     usados = {r["id"] for r in registros if r["id"] != ident_atual}
     base, n = ident, 2
     while ident in usados:
-        ident, n = "%s-%d" % (base, n), n + 1
+        ident, n = f"{base}-{n}", n + 1
 
     registro = normalizar({
         "id": ident, "nome": nome, "identidade": identidade,
@@ -154,13 +154,53 @@ def salvar(pasta_dados, corpo):
     return registro
 
 
+def _projeto_existente(nome):
+    limpo = str(nome or "").strip()
+    if limpo and not projetos.existe(limpo):
+        raise ValueError("projeto nao existe no Workspace: " + limpo)
+    return limpo
+
+
+def _gravar_projetos(pasta_dados, registro, lista):
+    registro["projetos"] = [item for item in lista if item]
+    _gravar(os.path.join(_pasta(pasta_dados, registro["id"]), "agente.json"), registro)
+    return registro
+
+
+def vincular_projeto(pasta_dados, ident, projeto):
+    """Acrescenta um projeto do Workspace à lista do agente.
+
+    É o caminho do painel: mexe só na lista de projetos, sem passar pela
+    validação de modelo e provedor do `salvar` completo.
+    """
+    registro = obter(pasta_dados, ident)
+    limpo = _projeto_existente(projeto)
+    lista = list(registro["projetos"])
+    if limpo and limpo not in lista:
+        lista.append(limpo)
+    return _gravar_projetos(pasta_dados, registro, lista)
+
+
+def desvincular_projeto(pasta_dados, ident, projeto, para=""):
+    """Tira o projeto da lista do agente; `para` renomeia a entrada."""
+    registro = obter(pasta_dados, ident)
+    velho = str(projeto or "").strip()
+    novo = _projeto_existente(para)
+    lista = []
+    for item in registro["projetos"]:
+        seguinte = novo if item == velho else item
+        if seguinte and seguinte not in lista:
+            lista.append(seguinte)
+    return _gravar_projetos(pasta_dados, registro, lista)
+
+
 def apagar(pasta_dados, ident):
     pasta = _pasta(pasta_dados, ident)
     if not os.path.isdir(pasta):
         raise FileNotFoundError("agente nao encontrado: " + str(ident))
     lixeira = os.path.join(_raiz(pasta_dados), ".lixeira")
     os.makedirs(lixeira, exist_ok=True)
-    destino = os.path.join(lixeira, "%s-%d" % (ident, int(time.time() * 1000)))
+    destino = os.path.join(lixeira, f"{ident}-{int(time.time() * 1000)}")
     shutil.move(pasta, destino)
     return {"apagado": ident}
 

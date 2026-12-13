@@ -13,15 +13,28 @@ de /api/baixar.
 
 import json
 import logging
+
+logger = logging.getLogger(__name__)
 import mimetypes
 import os
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import ClassVar
 
 from atenaspy import __version__
 from atenaspy.nucleo import caminhos
 from atenaspy.nucleo.seguranca import token_confere
-from atenaspy.rotas import agentes, arquivos, chat, provedores, sistema, terminal
+from atenaspy.rotas import (
+    agentes,
+    arquivos,
+    arvore,
+    chat,
+    editortexto,
+    previa,
+    provedores,
+    sistema,
+    terminal,
+)
 
 NOME_COOKIE = "atenas_token"
 LIMITE_CORPO = 2 * 1024 * 1024
@@ -41,21 +54,41 @@ class Handler(BaseHTTPRequestHandler):
     token = ""
     server_version = "Atenas/" + __version__
 
-    ROTAS_GET = {
+    ROTAS_GET: ClassVar[dict] = {
         "/api/arquivos": arquivos.listar,
+        "/api/ed/lista": editortexto.listar,
+        "/api/ed/ler": editortexto.ler,
+        "/api/ed/recentes": editortexto.recentes,
+        "/api/ed/formatos": editortexto.formatos,
+        "/api/fs/lista": arvore.listar,
+        "/api/fs/ler": arvore.ler,
+        "/api/fs/baixar": arvore.baixar,
+        "/api/previa/atual": previa.atual,
         "/api/arquivo": arquivos.ler,
         "/api/backups": arquivos.backups,
         "/api/baixar": arquivos.baixar,
         "/api/sistema": sistema.sistema,
         "/api/log": sistema.log,
+        "/api/recursos": sistema.recursos,
         "/api/provedores": provedores.listar,
         "/api/agentes": agentes.listar,
+        "/api/projetos": agentes.listar_projetos,
         "/api/ws/projetos": agentes.listar_projetos,
         "/api/sessoes": chat.listar_sessoes,
         "/api/sessao": chat.abrir_sessao,
+        "/api/job": chat.ler_job,
+        "/api/jobs/ativos": chat.jobs_ativos,
+        "/api/modelos": provedores.modelos,
     }
-    ROTAS_POST = {
+    ROTAS_POST: ClassVar[dict] = {
         "/api/arquivo": arquivos.gravar,
+        "/api/ed/gravar": editortexto.gravar,
+        "/api/ed/apagar": editortexto.excluir,
+        "/api/fs/apagar": arvore.apagar,
+        "/api/fs/gravar": arvore.gravar,
+        "/api/fs/enviar": arvore.enviar,
+        "/api/previa": previa.montar,
+        "/api/previa/guardar": previa.guardar,
         "/api/apagar": arquivos.apagar,
         "/api/renomear": arquivos.renomear,
         "/api/pasta": arquivos.criar_pasta,
@@ -72,14 +105,21 @@ class Handler(BaseHTTPRequestHandler):
         "/api/provedores/usar": provedores.usar,
         "/api/agentes/salvar": agentes.salvar,
         "/api/agentes/apagar": agentes.apagar,
+        "/api/agentes/vincular": agentes.vincular_projeto,
+        "/api/agentes/desvincular": agentes.desvincular_projeto,
+        "/api/projetos/criar": agentes.criar_projeto,
+        "/api/projetos/renomear": agentes.renomear_projeto,
+        "/api/projetos/apagar": agentes.apagar_projeto,
         "/api/sessoes": chat.criar_sessao,
         "/api/sessao": chat.editar_sessao,
         "/api/sessao/apagar": chat.apagar_sessao,
-        "/api/chat": chat.responder_stream,
+        "/api/chat": chat.iniciar_conversa,
+        "/api/job/parar": chat.parar_job,
+        "/api/job/mensagem": chat.enviar_mensagem,
     }
 
     def log_message(self, formato, *args):
-        logging.info(formato, *args)
+        logger.info(formato, *args)
 
     # ---------- token ----------
 
@@ -108,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
             return ()
         return ((
             "Set-Cookie",
-            "%s=%s; HttpOnly; SameSite=Lax; Path=/" % (NOME_COOKIE, self.token),
+            f"{NOME_COOKIE}={self.token}; HttpOnly; SameSite=Lax; Path=/",
         ),)
 
     # ---------- respostas ----------
@@ -138,6 +178,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             resultado = acao()
             codigo = 200
+        except chat.Ocupada as erro:
+            codigo, resultado = 409, {"erro": str(erro), "job": erro.job}
         except caminhos.CaminhoInvalido as erro:
             codigo, resultado = 400, {"erro": str(erro)}
         except FileNotFoundError as erro:
@@ -179,9 +221,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             dados = json.loads(bruto.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as erro:
-            raise ValueError("JSON invalido: %s" % erro)
+            raise ValueError(f"JSON invalido: {erro}")
         if not isinstance(dados, dict):
-            raise ValueError("JSON deve ser um objeto")
+            raise TypeError("JSON deve ser um objeto")
         return dados
 
     # ---------- métodos ----------
@@ -205,6 +247,14 @@ class Handler(BaseHTTPRequestHandler):
                 "versao": __version__,
                 "porta": self.server.server_address[1],
             }, extras)
+            return
+
+        if rota == "/previa.html":
+            # página da prévia do Editor HTML: o código colado na tela,
+            # servido com CSP restritiva dentro do iframe com sandbox
+            codigo, corpo, tipo = previa.pagina()
+            self._responder(codigo, corpo, tipo,
+                            tuple(extras) + (("Content-Security-Policy", previa.CSP),))
             return
 
         if rota in self.ROTAS_GET:
@@ -238,16 +288,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "acao": "reiniciar"}, extras)
             try:
                 self.ROTAS_POST[rota](consulta, dados)
-            except Exception as erro:
-                logging.exception("reiniciar falhou: %s", erro)
+            except Exception:
+                logger.exception("reiniciar falhou: %s")
             return
         try:
             dados = self._corpo_json()
         except ValueError as erro:
             self._json(400, {"erro": str(erro)}, extras)
-            return
-        if rota == "/api/chat":
-            chat.responder_stream(self, dados)
             return
         self._api(lambda: self.ROTAS_POST[rota](consulta, dados), extras)
 

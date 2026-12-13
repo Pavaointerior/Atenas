@@ -147,7 +147,7 @@ def mascarar(chave):
         return ""
     if len(texto) <= 8:
         return "•" * len(texto)
-    return "%s%s%s" % (texto[:3], "•" * (len(texto) - 7), texto[-4:])
+    return "{}{}{}".format(texto[:3], "•" * (len(texto) - 7), texto[-4:])
 
 
 def chave(pasta_dados, ident):
@@ -220,7 +220,7 @@ def _id_livre(lista, base, ignorar=None):
     usados = {p["id"] for p in lista if p is not ignorar}
     ident, n = base, 2
     while ident in usados:
-        ident, n = "%s-%d" % (base, n), n + 1
+        ident, n = f"{base}-{n}", n + 1
     return ident
 
 

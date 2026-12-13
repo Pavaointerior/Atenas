@@ -9,22 +9,42 @@ Se houver projetos vinculados, as ferramentas de arquivo só enxergam
 """
 
 import json
+import time
 
 from atenaspy import ferramentas
 from atenaspy.nucleo import agentes, config, sessoes, stream
 
 LIMITE_RESULTADO = 8000
-RODADAS = 6
+RODADAS = 8
+MAX_CHAMADAS = 40
+# Campos que o provedor aceita numa mensagem. O arquivo da sessão guarda mais
+# que isso (o raciocínio do turno): esse extra não pode ir para a API.
+CAMPOS_DA_API = ("role", "content", "tool_calls", "tool_call_id", "name")
+
+
+def _para_api(mensagens):
+    """Cópia das mensagens só com o que a API conhece (tira `raciocinio`)."""
+    return [{chave: valor for chave, valor in mensagem.items() if chave in CAMPOS_DA_API}
+            for mensagem in mensagens]
 
 SISTEMA = (
     "Você é o agente do Atenas, um app que roda dentro de um APK no Android. "
     "Você opera o próprio aplicativo pelas ferramentas disponíveis: listar e ler "
     "arquivos, gravar arquivos e executar comandos de shell no sandbox do app. "
     "Caminhos são relativos à raiz do app (www/ é o front-end, atenaspy/ é o "
-    "servidor). Antes de alterar código, leia o arquivo. Depois de gravar um "
+    "servidor). Antes de alterar código, leia o arquivo e informe o usuário. Depois de gravar um "
     ".py, avise que é preciso limpar .pyc e reiniciar o app. "
-    "Responda em português do Brasil, de forma curta e direta."
+    "Raciocine e Responda em português do Brasil, de forma curta e direta, máximo 300 caracteres."
 )
+
+REGRA_ECONOMIA = (
+    "ECONOMIA DE PASSOS: cada passo reenvia todo o histórico e gasta caro. Você tem no "
+    "máximo %d passos de trabalho e %d chamadas de ferramenta por turno; depois disso as "
+    "ferramentas são desligadas e você só pode responder. Planeje antes de agir. Quando "
+    "precisar de várias ferramentas independentes (ler vários arquivos, listar várias "
+    "pastas), peça todas juntas na mesma mensagem, em vez de uma por vez. Não releia o "
+    "que já leu neste turno nem repita uma chamada igual."
+) % (RODADAS - 1, MAX_CHAMADAS)
 
 FERRAMENTAS = [
     {"type": "function", "function": {
@@ -36,6 +56,11 @@ FERRAMENTAS = [
     {"type": "function", "function": {
         "name": "ler",
         "description": "Lê um arquivo de texto do app.",
+        "parameters": {"type": "object", "properties": {
+            "caminho": {"type": "string"}}, "required": ["caminho"]}}},
+    {"type": "function", "function": {
+        "name": "ver_imagem",
+        "description": "Abre uma imagem do app (jpg, png, webp, gif) e a entrega ao modelo na chamada seguinte.",
         "parameters": {"type": "object", "properties": {
             "caminho": {"type": "string"}}, "required": ["caminho"]}}},
     {"type": "function", "function": {
@@ -70,7 +95,7 @@ def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
     except ValueError:
         raise ValueError("argumentos nao sao JSON valido")
     if not isinstance(dados, dict):
-        raise ValueError("argumentos devem ser um objeto")
+        raise TypeError("argumentos devem ser um objeto")
 
     if nome == "listar":
         alvo = str(dados.get("dir") or "")
@@ -82,6 +107,11 @@ def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
         if not _dentro_de_projetos(alvo, projetos):
             raise ValueError("fora dos projetos do agente: " + alvo)
         resultado = ferramentas.ler({"caminho": [alvo]})
+    elif nome == "ver_imagem":
+        alvo = str(dados.get("caminho") or "")
+        if not _dentro_de_projetos(alvo, projetos):
+            raise ValueError("fora dos projetos do agente: " + alvo)
+        resultado = _ver_imagem(alvo)
     elif nome == "gravar":
         alvo = str(dados.get("caminho") or "")
         if not _dentro_de_projetos(alvo, projetos):
@@ -101,11 +131,11 @@ def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
 
 
 def _sistema(agente):
-    partes = [SISTEMA]
+    partes = [SISTEMA, REGRA_ECONOMIA]
     if agente:
         if agente["identidade"].strip():
             partes.append("Sua identidade:\n" + agente["identidade"].strip())
-        partes.append("Modo: %s. Ferramentas: %s." % (
+        partes.append("Modo: {}. Ferramentas: {}.".format(
             agente["modo"],
             ", ".join(agentes.ferramentas_do_modo(agente["modo"])) or "nenhuma"))
         if agente["projetos"]:
@@ -114,58 +144,196 @@ def _sistema(agente):
     return "\n\n".join(partes)
 
 
-def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id=""):
-    """Roda um turno completo. ao_evento recebe delta, chamada, resultado e fim."""
-    if not str(texto or "").strip():
+def _imagem(anexo):
+    """Anexo que a API recebe como imagem (data URL de imagem)."""
+    return (str(anexo.get("tipo") or "").startswith("image/")
+            and str(anexo.get("dataUrl") or "").startswith("data:"))
+
+
+LIMITE_IMAGEM = 12 * 1024 * 1024
+TIPOS_IMAGEM = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+                ".webp": "image/webp", ".gif": "image/gif"}
+
+
+def _ver_imagem(pedido):
+    """Le a imagem e devolve o resultado da ferramenta com a data URL.
+
+    O content de uma mensagem "tool" so aceita texto, entao a imagem viaja
+    num campo interno que o laco retira do texto e anexa na chamada seguinte.
+    """
+    import base64
+    import os
+
+    from atenaspy.nucleo import caminhos
+    alvo = caminhos.resolver(pedido)
+    if not os.path.isfile(alvo):
+        raise ValueError("imagem inexistente: " + pedido)
+    ext = os.path.splitext(alvo)[1].lower()
+    if ext not in TIPOS_IMAGEM:
+        raise ValueError("formato nao suportado para visao: " + (ext or "sem extensao"))
+    tamanho = os.path.getsize(alvo)
+    if tamanho > LIMITE_IMAGEM:
+        raise ValueError(f"imagem grande demais ({tamanho // 1024} KB); limite {LIMITE_IMAGEM // 1024} KB")
+    with open(alvo, "rb") as arquivo:
+        bruto = arquivo.read()
+    return {"ok": True, "imagem": True, "tipo": TIPOS_IMAGEM[ext],
+            "tamanho": tamanho, "caminho": caminhos.relativo(alvo),
+            "_dataUrl": "data:{};base64,{}".format(TIPOS_IMAGEM[ext],
+                                               base64.b64encode(bruto).decode("ascii"))}
+
+
+def _corpo_usuario(texto, anexos):
+    """Mensagem do usuário no formato da API.
+
+    O nome de um anexo que não é imagem entra no próprio texto: o modelo
+    precisa saber que recebeu o arquivo, e o registro da sessão continua
+    legível (só texto, nome e tipo).
+    """
+    limpo = str(texto or "").strip()
+    arquivos = [str(a.get("nome") or "") for a in anexos if not _imagem(a)]
+    arquivos = [nome for nome in arquivos if nome]
+    if arquivos:
+        limpo = (limpo + "\n" if limpo else "") + "📌 Anexo: " + ", ".join(arquivos)
+    imagens = [a for a in anexos if _imagem(a)]
+    if not imagens:
+        return {"role": "user", "content": limpo}
+    partes = [{"type": "text", "text": limpo}]
+    for anexo in imagens:
+        partes.append({"type": "image_url",
+                       "image_url": {"url": anexo.get("dataUrl") or ""}})
+    return {"role": "user", "content": partes}
+
+
+def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
+              modelo="", anexos=(), parar=None, fila=None):
+    """Roda um turno completo e devolve o texto final.
+
+    ao_evento recebe os eventos da conversa (raciocinio, delta, chamada,
+    resultado, usuario, fim). `parar()` devolve True quando o turno deve parar
+    no próximo ponto seguro; `fila()` devolve a mensagem digitada enquanto o
+    agente respondia (ou None).
+    """
+    anexos = [a for a in (anexos or ()) if isinstance(a, dict)]
+    if not str(texto or "").strip() and not anexos:
         raise ValueError("mensagem vazia")
-    agente = agentes.obter(pasta_dados, agente_id) if str(agente_id or "").strip() else None
-    alvo = config.resolver_modelo(pasta_dados, agente["modelo"] if agente else None)
-    permitidas = agentes.ferramentas_do_modo(agente["modo"] if agente else "total")
-    projetos_agente = agente["projetos"] if agente else []
+
+    registro_agente = (agentes.obter(pasta_dados, agente_id)
+                       if str(agente_id or "").strip() else None)
+    escolhido = (str(modelo or "").strip()
+                 or (registro_agente["modelo"] if registro_agente else ""))
+    alvo = config.resolver_modelo(pasta_dados, escolhido or None)
+    permitidas = agentes.ferramentas_do_modo(
+        registro_agente["modo"] if registro_agente else "total")
+    projetos_agente = registro_agente["projetos"] if registro_agente else []
     esquemas = [f for f in FERRAMENTAS if f["function"]["name"] in permitidas] or None
+    janela = int(alvo["provedor"].get("contexto") or 0)
 
     anterior = sessoes.ler(pasta_dados, ident_sessao)
-    mensagens = [{"role": "system", "content": _sistema(agente)}]
-    mensagens += anterior["mensagens"]
-    nova = {"role": "user", "content": str(texto).strip()}
-    mensagens.append(nova)
-    sessoes.anexar(pasta_dados, ident_sessao, nova)
-    if agente:
-        sessoes.atualizar_meta(pasta_dados, ident_sessao, agente=agente["id"])
+    mensagens = [{"role": "system", "content": _sistema(registro_agente)}]
+    mensagens += _para_api(anterior["mensagens"])
 
-    for _ in range(max(1, RODADAS)):
+    nova = {"role": "user", "content": str(texto or "").strip()}
+    if anexos:
+        nova["anexos"] = [{"nome": str(a.get("nome") or ""), "tipo": str(a.get("tipo") or "")}
+                          for a in anexos]
+    sessoes.anexar(pasta_dados, ident_sessao, nova)
+    mensagens.append(_corpo_usuario(nova["content"], anexos))
+    if registro_agente:
+        sessoes.atualizar_meta(pasta_dados, ident_sessao, agente=registro_agente["id"])
+
+    n_chamadas = 0
+    limite_rodadas = max(2, RODADAS)
+    for rodada in range(1, limite_rodadas + 1):
+        if parar and parar():
+            return ""
+        sem_ferramentas = rodada >= limite_rodadas or n_chamadas >= MAX_CHAMADAS
+        lembrete = ""
+        if sem_ferramentas:
+            lembrete = (f"[sistema] Limite deste turno atingido ({rodada} passos, {n_chamadas} chamadas de ferramenta). As ferramentas foram desligadas. Responda agora, em português, com o que já foi feito e diga com clareza o que ficou faltando, para o usuário decidir se continua.")
+        elif rodada >= limite_rodadas - 2 or n_chamadas >= MAX_CHAMADAS - 10:
+            lembrete = (f"[sistema] Você está perto do limite deste turno (passo {rodada} de {limite_rodadas}, {n_chamadas} de {MAX_CHAMADAS} chamadas de ferramenta). No último passo as ferramentas serão desligadas. Termine o essencial e prepare a resposta final.")
+        para_chamar = (mensagens + [{"role": "user", "content": lembrete}]) if lembrete else mensagens
         final = None
-        for evento in stream.conversar(alvo, mensagens, esquemas):
-            if evento["tipo"] == "delta":
-                ao_evento({"tipo": "delta", "texto": evento["texto"]})
-            else:
-                final = evento
+        raciocinio = ""
+        inicio = time.time()
+        # Fronteira de rodada: a tela fecha o grupo de execuções anterior para
+        # que cada chamada ao modelo tenha o seu.
+        ao_evento({"tipo": "rodada"})
+        for evento in stream.conversar(alvo, para_chamar, esquemas,
+                                       escolha="none" if sem_ferramentas else "auto"):
+            if parar and parar():
+                return ""
+            if evento["tipo"] in ("delta", "raciocinio"):
+                ao_evento({"tipo": evento["tipo"], "texto": evento["texto"]})
+                if evento["tipo"] == "raciocinio":
+                    raciocinio += evento["texto"]
+                continue
+            final = evento
         if final is None:
             raise ValueError("o provedor nao respondeu")
 
         mensagem = final["mensagem"]
+        if sem_ferramentas:
+            mensagem.pop("tool_calls", None)
         mensagens.append(mensagem)
-        sessoes.anexar(pasta_dados, ident_sessao, mensagem)
+        # O que fica salvo leva o raciocínio do turno; o que vai para a API,
+        # na rodada seguinte, continua sendo só a mensagem pura.
+        salvo = dict(mensagem)
+        if raciocinio:
+            salvo["raciocinio"] = raciocinio
+        # A duração do trecho fica no registro: ao reabrir a conversa o selo
+        # volta ao lado do texto. A API não recebe este campo (_para_api).
+        salvo["duracao"] = round(max(0.0, time.time() - inicio), 1)
+        sessoes.anexar(pasta_dados, ident_sessao, salvo)
+
         chamadas = mensagem.get("tool_calls") or []
         if not chamadas:
-            ao_evento({"tipo": "fim", "uso": final.get("uso") or {}})
+            ao_evento({"tipo": "fim", "uso": final.get("uso") or {}, "janela": janela})
+            # Mensagem digitada durante a resposta: o turno continua com ela.
+            extra = fila() if fila else None
+            if extra:
+                ao_evento({"tipo": "usuario", "texto": extra})
+                item = {"role": "user", "content": extra}
+                mensagens.append(item)
+                sessoes.anexar(pasta_dados, ident_sessao, item)
+                continue
             return mensagem.get("content") or ""
 
         for chamada in chamadas:
+            if parar and parar():
+                return ""
+            n_chamadas += 1
             funcao = chamada.get("function") or {}
             nome = funcao.get("name") or ""
-            ao_evento({"tipo": "chamada", "nome": nome,
-                       "argumentos": funcao.get("arguments") or ""})
+            argumentos = funcao.get("arguments") or ""
+            ao_evento({"tipo": "chamada", "nome": nome, "argumentos": argumentos,
+                       "id": chamada.get("id") or ""})
             try:
-                resultado = executar_ferramenta(
-                    nome, funcao.get("arguments"), permitidas, projetos_agente)
-            except Exception as erro:
+                resultado = executar_ferramenta(nome, argumentos, permitidas,
+                                                projetos_agente)
+            except Exception as erro:  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
                 resultado = json.dumps({"erro": str(erro)}, ensure_ascii=False)
-            ao_evento({"tipo": "resultado", "nome": nome, "resultado": resultado[:400]})
+            pendente = ""
+            try:
+                bruto = json.loads(resultado)
+            except ValueError:
+                bruto = None
+            if isinstance(bruto, dict) and bruto.get("_dataUrl"):
+                pendente = bruto.pop("_dataUrl")
+                resultado = json.dumps(bruto, ensure_ascii=False)
+            ao_evento({"tipo": "resultado", "nome": nome, "id": chamada.get("id") or "",
+                       "resultado": resultado[:400]})
             item = {"role": "tool", "tool_call_id": chamada.get("id") or "",
                     "content": resultado}
             mensagens.append(item)
             sessoes.anexar(pasta_dados, ident_sessao, item)
+            if pendente:
+                # A imagem nao cabe no resultado da ferramenta: vai como
+                # mensagem de usuario com bloco image_url na chamada seguinte.
+                aviso = {"role": "user", "content": [
+                    {"type": "text", "text": "[imagem aberta: {}]".format(bruto.get("caminho", ""))},
+                    {"type": "image_url", "image_url": {"url": pendente}}]}
+                mensagens.append(aviso)
 
-    ao_evento({"tipo": "fim", "uso": {}})
+    ao_evento({"tipo": "fim", "uso": {}, "janela": janela})
     return ""

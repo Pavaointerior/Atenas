@@ -1,0 +1,756 @@
+/* ============================================================
+   Atenas · painel direito do chat — mesmo desenho do UruChat.
+   Cabeçalho fino com abas sublinhadas, gaveta de camadas, árvore de
+   arquivos e os dois editores. Só tokens de base.css.
+   O conteúdo mora dentro do .lateral-corpo (que já rola e tem padding),
+   por isso aqui não há padding nem altura própria.
+   ============================================================ */
+
+.lateral-corpo.pd {
+  display: flex;
+  flex-direction: column;
+  /* 36px do topo: faixa do botão de recolher (paineis.css) */
+  padding: 36px 0 0;
+  overflow: hidden;
+  /* o .pd-corpo usa position:absolute; sem isto ele escapa do painel */
+  position: relative;
+}
+
+/* ---------- cabeçalho com as abas ---------- */
+.pd-cab {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+  padding: 0 var(--e2);
+  border-bottom: 1px solid var(--borda);
+  flex: 0 0 auto;
+}
+.pd-abas {
+  flex: 1;
+  display: flex;
+  gap: var(--e1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pd-abas::-webkit-scrollbar { display: none; }
+.pd-aba {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 var(--e2);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-aba:hover { color: var(--texto); }
+.pd-aba.ativa { color: var(--acento); border-bottom-color: var(--acento); }
+.pd-aba svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+/* ---------- corpo ---------- */
+.pd-corpo { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.pd-painel {
+  display: none;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  overflow: auto;
+}
+/* o visor é absolute dentro do painel: o pai precisa estar posicionado */
+.pd-painel.ativa { position: absolute; }
+.pd-painel.ativa { display: flex; }
+
+/* ---------- gaveta de camadas (aba Raiz) ---------- */
+.pd-topo { position: relative; border-bottom: 1px solid var(--borda); flex: 0 0 auto; }
+.pd-caminho {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: var(--e2) var(--e3);
+  background: transparent;
+  border: 0;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.pd-caminho:hover { color: var(--texto); }
+.pd-caminho span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-caminho svg { width: 15px; height: 15px; flex: none; }
+.pd-caminho .seta { transition: transform .15s ease; }
+.pd-caminho.aberta .seta { transform: rotate(180deg); }
+
+.pd-gaveta {
+  border-top: 1px solid var(--borda);
+  background: var(--codigo);
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--e1) 0;
+}
+.pd-gaveta[hidden] { display: none; }
+.pd-gaveta-cab {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: var(--e2) var(--e3);
+  background: transparent;
+  border: 0;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.pd-gaveta-cab:hover { background: var(--painel); }
+.pd-gaveta-cab b { font-weight: 600; }
+.pd-gaveta-cab small { color: var(--fraco); font-size: 11px; }
+
+/* ---------- árvore ---------- */
+.pd-arvore { padding: var(--e2); flex: 1; min-height: 0; }
+.pd-item {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  width: 100%;
+  padding: 5px var(--e2);
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-item:hover { background: var(--codigo); }
+.pd-item.n1 { margin-left: 16px; }
+.pd-item svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.pd-item .pasta { color: var(--acento); }
+.pd-item .arq { color: var(--fraco); }
+.pd-item-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pd-item-tam { flex: 0 0 auto; color: var(--fraco); font: 11px var(--fonte-mono); }
+.pd-vazio { padding: var(--e4); color: var(--fraco); font-size: 13px; text-align: center; }
+
+/* ---------- editor (HTML e texto) ---------- */
+.pd-edit-cab {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e1) var(--e2);
+  border-bottom: 1px solid var(--borda);
+  min-height: 34px;
+  flex: 0 0 auto;
+}
+.pd-edit-nome {
+  flex: 1;
+  min-width: 0;
+  padding: 2px var(--e1);
+  border: 1px solid transparent;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.pd-edit-nome:hover { border-color: var(--borda); }
+.pd-edit-nome:focus { border-color: var(--acento); color: var(--texto); }
+
+.pd-acao {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px var(--e2);
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-acao svg { width: 14px; height: 14px; }
+.pd-acao:hover { border-color: var(--acento); color: var(--acento); }
+.pd-acao.salvar:hover { border-color: var(--ok); color: var(--ok); }
+.pd-acao.salvar.ok { border-color: var(--ok); color: var(--ok); }
+.pd-acao.limpar:hover { border-color: var(--erro); color: var(--erro); }
+.pd-acao[hidden] { display: none; }
+
+.pd-edit-area { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
+.pd-edit-area[hidden] { display: none; }
+.pd-nums {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--e2) var(--e1) var(--e2) var(--e2);
+  overflow: hidden;
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+  font: 13px/1.5 var(--fonte-mono);
+  color: var(--fraco);
+  background: var(--codigo);
+  border-right: 1px solid var(--borda);
+  white-space: pre;
+  opacity: .7;
+}
+.pd-caixa { flex: 1; min-width: 0; position: relative; overflow: hidden; display: flex; }
+.pd-realce {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: var(--e2) var(--e3);
+  overflow: hidden;
+  pointer-events: none;
+  font: 13px/1.5 var(--fonte-mono);
+  white-space: pre;
+  tab-size: 2;
+  color: var(--texto);
+}
+.pd-realce code { font: inherit; white-space: pre; display: block; }
+.pd-codigo {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  margin: 0;
+  padding: var(--e2) var(--e3);
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--acento);
+  font: 13px/1.5 var(--fonte-mono);
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+  -webkit-overflow-scrolling: touch;
+}
+.pd-codigo::selection { background: rgba(47, 91, 208, .22); color: transparent; }
+/* o editor de texto é de verdade: texto visível, quebra de linha real */
+.pd-codigo.texto {
+  color: var(--texto);
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--painel);
+}
+.pd-codigo.texto::selection { background: var(--acento-suave); color: var(--texto); }
+
+.pd-previa {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e2);
+  padding: var(--e4) var(--e3);
+  text-align: center;
+  font-size: 13px;
+  color: var(--fraco);
+}
+.pd-previa[hidden] { display: none; }
+.pd-previa.erro { color: var(--erro); }
+
+.pd-quadro { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; display: block; }
+.pd-quadro[hidden] { display: none; }
+
+.pd-rodape {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2) var(--e3);
+  border-top: 1px solid var(--borda);
+  font-size: 12px;
+  color: var(--fraco);
+  flex: 0 0 auto;
+}
+.pd-rodape span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-rodape.ok { color: var(--ok); }
+.pd-rodape.erro { color: var(--erro); }
+
+/* ---------- círculo flutuante (igual ao UruChat) ---------- */
+.pd-fab {
+  position: fixed;
+  top: auto;
+  left: auto;
+  right: var(--e4);
+  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--acento-texto);
+  box-shadow: 0 4px 14px rgba(16, 24, 40, .35);
+  cursor: grab;
+  z-index: 60;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  /* sem transição em left/top: a posição é do dedo */
+  transition: box-shadow .18s ease, opacity .18s ease, scale .18s ease;
+}
+.pd-fab svg {
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+/* antes de o JS achar o canto, o círculo não aparece */
+.pd-fab:not(.pos) { visibility: hidden; animation: pd-fab-surge 0s 1s forwards; }
+@keyframes pd-fab-surge { to { visibility: visible; } }
+.pd-fab.arrastando {
+  transition: box-shadow .18s ease, scale .18s ease;
+  cursor: grabbing;
+  scale: 1.07;
+  box-shadow: 0 12px 28px rgba(16, 24, 40, .5);
+}
+/* dormindo = metade para fora da borda e mais apagado */
+.pd-fab.dormindo { opacity: .6; scale: .9; }
+.pd-fab.dormindo:active { opacity: .95; }
+
+/* ---------- cápsula: pílula deitada com as três abas ---------- */
+.pd-capsula {
+  position: fixed;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  box-sizing: border-box;
+  background: var(--painel);
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(16, 24, 40, .45);
+  opacity: 0;
+  scale: .7;
+  pointer-events: none;
+  transition: opacity .15s ease, scale .18s cubic-bezier(.2, .9, .2, 1);
+}
+.pd-capsula.on { opacity: 1; scale: 1; pointer-events: auto; }
+.pd-capsula-item {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fraco);
+  cursor: pointer;
+}
+.pd-capsula-item:hover,
+.pd-capsula-item:focus-visible { background: var(--codigo); color: var(--acento); outline: none; }
+.pd-capsula-item.ativa { background: var(--acento-suave); color: var(--acento); }
+.pd-capsula-item svg { width: 20px; height: 20px; }
+/* o nome de cada aba existe para leitor de tela */
+.pd-capsula-rot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  /* 36px do topo: faixa do botão de recolher (paineis.css) */
+  padding: 36px 0 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- editor de texto (igual ao UruChat) ---------- */
+.pd-et-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+  flex-wrap: wrap;
+  padding: var(--e1) var(--e2);
+  border-bottom: 1px solid var(--borda);
+  flex: 0 0 auto;
+}
+.pd-et-b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px var(--e2);
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-et-b:hover { border-color: var(--acento); color: var(--acento); }
+.pd-et-b.principal { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); }
+.pd-et-b.ok { border-color: var(--ok); color: var(--ok); }
+.pd-et-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fraco);
+  font-size: 12px;
+}
+.pd-et-fonte { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--fraco); }
+.pd-et-fonte button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pd-et-fonte button:hover { border-color: var(--acento); color: var(--acento); }
+.pd-et-fonte select {
+  height: 22px;
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: var(--painel);
+  color: var(--texto);
+  font: inherit;
+  font-size: 11px;
+}
+.pd-et-tam { min-width: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.pd-et-gaveta {
+  border-bottom: 1px solid var(--borda);
+  background: var(--codigo);
+  max-height: 46vh;
+  overflow: auto;
+  flex: 0 0 auto;
+}
+.pd-et-gaveta[hidden] { display: none; }
+.pd-et-origens { display: flex; gap: var(--e1); padding: var(--e2); border-bottom: 1px solid var(--borda); }
+.pd-et-origem {
+  padding: 2px var(--e2);
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pd-et-origem.ativa { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); }
+.pd-et-trilha {
+  padding: var(--e1) var(--e3);
+  font: 11px var(--fonte-mono);
+  color: var(--fraco);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-et-lista { padding: 0 var(--e1) var(--e1); }
+.pd-et-item {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  width: 100%;
+  padding: 4px var(--e2);
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.pd-et-item:hover { background: var(--painel); }
+.pd-et-item svg { width: 14px; height: 14px; flex: 0 0 auto; color: var(--fraco); }
+.pd-et-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-et-item small { color: var(--fraco); font: 11px var(--fonte-mono); }
+.pd-et-item.apagado { opacity: .45; }
+.pd-et-tipos { display: flex; flex-wrap: wrap; gap: 4px; padding: var(--e2); }
+.pd-et-tipo {
+  padding: 1px 6px;
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: var(--painel);
+  font: 11px var(--fonte-mono);
+  color: var(--texto);
+}
+.pd-et-nota { padding: var(--e1) var(--e3); font-size: 11.5px; color: var(--fraco); }
+
+.pd-et-papel { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.pd-et-nums {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--e2) var(--e1) var(--e2) var(--e2);
+  overflow: hidden;
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+  font: 13px/1.5 var(--fonte-mono);
+  color: var(--fraco);
+  background: var(--codigo);
+  border-right: 1px solid var(--borda);
+  white-space: pre;
+  opacity: .7;
+}
+.pd-et-campo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--e2) var(--e3);
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: var(--painel);
+  color: var(--texto);
+  font: 15px/1.5 var(--fonte-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: auto;
+  tab-size: 2;
+  -webkit-overflow-scrolling: touch;
+}
+.pd-et-campo.sem-quebra { white-space: pre; word-break: normal; overflow-x: auto; }
+.pd-et-pe {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e1) var(--e3);
+  border-top: 1px solid var(--borda);
+  font-size: 11.5px;
+  color: var(--fraco);
+  flex: 0 0 auto;
+}
+.pd-et-aviso { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-et-aviso.ok { color: var(--ok); }
+.pd-et-aviso.erro { color: var(--erro); }
+
+/* ---------- menu de toque longo ---------- */
+.pd-menu {
+  position: fixed;
+  z-index: 9000;
+  min-width: 168px;
+  padding: var(--e1);
+  background: var(--painel);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--r1);
+  box-shadow: 0 8px 28px rgba(16, 24, 40, .5);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pd-menu-item {
+  display: block;
+  width: 100%;
+  padding: var(--e2) var(--e3);
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-menu-item:hover { background: var(--codigo); color: var(--acento); }
+
+/* ---------- barra de envio (aba Raiz) ---------- */
+.pd-envio {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2) var(--e3);
+  border-bottom: 1px solid var(--borda);
+  flex: 0 0 auto;
+}
+.pd-enviar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--e2);
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pd-enviar svg { width: 14px; height: 14px; }
+.pd-enviar:hover { border-color: var(--acento); color: var(--acento); }
+.pd-enviar.baixando { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.pd-arq-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: -9999px; }
+.pd-progresso { font-size: 11.5px; color: var(--fraco); }
+.pd-progresso[hidden] { display: none; }
+.pd-item.marcado { background: var(--codigo); box-shadow: inset 2px 0 0 var(--acento); }
+
+/* ---------- visor de arquivo (aba Raiz) ---------- */
+.pd-visor {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--painel);
+}
+.pd-visor[hidden] { display: none; }
+.pd-visor-cab {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2) var(--e3);
+  border-bottom: 1px solid var(--borda);
+  font-size: 12px;
+  color: var(--fraco);
+  flex: 0 0 auto;
+}
+.pd-visor-cab span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-visor-alt {
+  padding: 2px var(--e2);
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--fraco);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-visor-alt:hover { border-color: var(--acento); color: var(--acento); }
+.pd-visor-alt[hidden] { display: none; }
+.pd-visor-texto {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--e3);
+  overflow: auto;
+  font: 13px/1.5 var(--fonte-mono);
+  color: var(--texto);
+  /* sem quebra automática: cada linha do arquivo é uma linha da régua.
+     Com pre-wrap a linha longa virava duas e a numeração desalinhava. */
+  white-space: pre;
+  tab-size: 2;
+}
+.pd-visor-texto[hidden] { display: none; }
+.pd-visor-md { flex: 1; min-height: 0; margin: 0; padding: var(--e3); overflow: auto; }
+.pd-visor-md[hidden] { display: none; }
+.pd-visor-edicao {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--e3);
+  border: 0;
+  outline: none;
+  resize: none;
+  background: var(--codigo);
+  color: var(--texto);
+  font: 13px/1.5 var(--fonte-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pd-visor-edicao[hidden] { display: none; }
+.pd-visor-pe {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2) var(--e3);
+  border-top: 1px solid var(--borda);
+  font-size: 11.5px;
+  color: var(--fraco);
+  flex: 0 0 auto;
+}
+.pd-visor-pe[hidden] { display: none; }
+.pd-visor-pe span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* código no visor: régua de números + texto realçado */
+.pd-visor-codigo { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.pd-visor-codigo[hidden] { display: none; }
+.pd-visor-nums {
+  flex: 0 0 auto;
+  align-self: stretch;
+  margin: 0;
+  padding: var(--e3) var(--e1) var(--e3) var(--e2);
+  overflow: hidden;
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+  font: 13px/1.5 var(--fonte-mono);
+  color: var(--fraco);
+  background: var(--codigo);
+  border-right: 1px solid var(--borda);
+  white-space: pre;
+  opacity: .7;
+}
+
+/* ---------- modo janela: o painel ocupa a tela toda ---------- */
+html.pd-janela #painel-direita {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  z-index: 70;
+  border: 0;
+  box-shadow: none;
+  background: var(--painel);
+}
+html.pd-janela #painel-direita .lateral-corpo.pd {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+html.pd-janela .lateral-corpo.pd { padding-top: 0; }
+/* o painel pode estar recolhido (trilho) quando a cápsula o chama: em tela
+   cheia o corpo aparece de qualquer jeito e o trilho não vale */
+html.pd-janela #painel-direita.recolhido { width: 100%; }
+html.pd-janela #painel-direita.recolhido .lateral-corpo { display: flex; }
+html.pd-janela #painel-direita .lateral-recolher { display: none; }
+
+.pd-fechar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--fraco);
+  cursor: pointer;
+}
+.pd-fechar:hover { background: var(--erro-suave); border-color: var(--erro-borda); color: var(--erro); }
+.pd-fechar svg { width: 16px; height: 16px; }
+/* o X só existe no modo janela — e ali aparece sempre */
+.pd-fechar { display: none; }
+html.pd-janela .pd-fechar { display: flex; }

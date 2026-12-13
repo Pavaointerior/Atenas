@@ -27,7 +27,7 @@ def executar_shell_http(consulta, corpo):
     if baixo in REMOVIDOS:
         certo = REMOVIDOS[baixo]
         return {"codigo": 1, "estourou": False, "segundos": 0.0,
-                "saida": "comando removido: %s\nuse: %s\n" % (cmd, certo)}
+                "saida": f"comando removido: {cmd}\nuse: {certo}\n"}
 
     if baixo in LIMPAR_PYC:
         limpeza = sistema.limpar_pyc(consulta, {})

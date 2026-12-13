@@ -1,11 +1,17 @@
 """Provedores de API: listar, salvar/remover e descobrir modelos."""
 
-from atenaspy.nucleo import caminhos
-from atenaspy.nucleo import config, provedor
+from atenaspy.nucleo import caminhos, config, provedor
 
 
 def listar(consulta):
     return config.publico(caminhos.dados())
+
+
+def modelos(consulta):
+    """Catálogo do seletor da tela: modelos cadastrados e o que está em uso."""
+    pasta = caminhos.dados()
+    return {"modelos": config.modelos_disponiveis(pasta),
+            "atual": config.ler(pasta).get("modelo", "")}
 
 
 def salvar(consulta, corpo):

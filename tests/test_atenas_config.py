@@ -9,7 +9,7 @@ import tempfile
 import threading
 import unittest
 
-from atenaspy.nucleo import agentes, agente, caminhos, config, tls
+from atenaspy.nucleo import agente, agentes, caminhos, config, tls
 from atenaspy.rotas import estatico
 
 TOKEN = "token-cfg"
@@ -97,9 +97,10 @@ class TestAgentes(BaseCfg):
 class TestModos(BaseCfg):
     def test_ferramentas_por_modo(self):
         self.assertEqual(agentes.ferramentas_do_modo("minimo"), ())
-        self.assertEqual(agentes.ferramentas_do_modo("medio"), ("listar", "ler"))
+        self.assertEqual(agentes.ferramentas_do_modo("medio"),
+                         ("listar", "ler", "ver_imagem"))
         self.assertEqual(agentes.ferramentas_do_modo("total"),
-                         ("listar", "ler", "gravar", "executar"))
+                         ("listar", "ler", "ver_imagem", "gravar", "executar"))
 
     def test_medio_bloqueia_gravar(self):
         with self.assertRaises(ValueError):
@@ -294,6 +295,7 @@ class TestValidacaoPy(BaseCfg):
 
     def test_recusa_py_invalido_no_envio(self):
         import base64
+
         from atenaspy.rotas import arquivos
         ruim = base64.b64encode(b"def f(:\n").decode()
         with self.assertRaises(ValueError):

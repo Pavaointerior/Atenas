@@ -1,0 +1,88 @@
+/* ============================================================
+   Atenas · markdown da resposta e cartão de código
+   O HTML vem do marked e é limpo pelo DOMPurify; aqui só se dá
+   forma. As cores de sintaxe são locais desta folha.
+   ============================================================ */
+
+:root {
+  --cod-chave: #a626a4;
+  --cod-texto: #1f7a4d;
+  --cod-numero: #b06500;
+  --cod-titulo: #2f5bd0;
+  --cod-variavel: #9a3a2f;
+}
+
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md table { margin: 0 0 var(--e2); }
+.md ul,
+.md ol { padding-left: var(--e5); }
+.md li { margin: 0 0 2px; }
+.md h1,
+.md h2,
+.md h3 { margin: var(--e3) 0 var(--e1); font-size: 1.05em; }
+.md a { color: var(--acento); }
+.md blockquote {
+  padding-left: var(--e3);
+  border-left: 3px solid var(--borda);
+  color: var(--fraco);
+}
+.md hr { margin: var(--e2) 0; border: 0; border-top: 1px solid var(--borda); }
+.md table { display: block; overflow: auto; border-collapse: collapse; }
+.md th,
+.md td { padding: 2px 6px; border: 1px solid var(--borda); font-size: .95em; }
+.md img { max-width: 100%; height: auto; border-radius: var(--r1); }
+.md code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--codigo);
+  font-family: var(--fonte-mono);
+  font-size: .92em;
+}
+
+/* ---------- cartão de código ---------- */
+.md .cod {
+  margin: var(--e2) 0;
+  border: 1px solid var(--borda);
+  border-radius: var(--r1);
+  background: var(--codigo);
+  overflow: hidden;
+}
+.cod-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  padding: 2px var(--e2);
+  background: var(--painel);
+  border-bottom: 1px solid var(--borda);
+}
+.cod-lang {
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--fraco);
+}
+.cod-copiar { padding: 1px 8px; border-radius: 999px; font-size: 11px; }
+.cod-copiar.copiado { color: var(--ok); border-color: var(--ok); }
+.cod pre { margin: 0; padding: var(--e2); overflow: auto; }
+.cod code { padding: 0; background: none; font-size: 12.5px; line-height: 1.5; }
+
+/* ---------- sintaxe ---------- */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal { color: var(--cod-chave); }
+.hljs-string,
+.hljs-attr { color: var(--cod-texto); }
+.hljs-number,
+.hljs-built_in { color: var(--cod-numero); }
+.hljs-comment,
+.hljs-quote { color: var(--fraco); font-style: italic; }
+.hljs-title,
+.hljs-function .hljs-title { color: var(--cod-titulo); }
+.hljs-variable,
+.hljs-template-variable { color: var(--cod-variavel); }

@@ -12,18 +12,21 @@ APK:             sobe o servidor em thread e aponta a WebView do
 
 import argparse
 import logging
+
+logger = logging.getLogger(__name__)
 import os
 import threading
 import time
 
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
 
+
 def preparar_workspace():
     """Remove o formato antigo (workspace/Atenas com atalhos), se existir."""
     from atenaspy.nucleo import projetos
 
     if projetos.limpar_atalhos_antigos():
-        logging.info("workspace/Atenas (atalhos) removido")
+        logger.info("workspace/Atenas (atalhos) removido")
     return projetos.listar()
 
 
@@ -80,22 +83,21 @@ def main(argv=None):
     try:
         servidor, url = subir(args.porta, args.host)
     except OSError as erro:
-        print("Não consegui abrir %s:%d (%s)." % (args.host, args.porta, erro), flush=True)
+        print(f"Não consegui abrir {args.host}:{args.porta} ({erro}).", flush=True)
         return 1
 
     porta = servidor.server_address[1]
-    print("Atenas vivo em %s:%d" % (args.host, porta), flush=True)
-    logging.info("Atenas vivo em %s:%d", args.host, porta)
+    print(f"Atenas vivo em {args.host}:{porta}", flush=True)
+    logger.info("Atenas vivo em %s:%d", args.host, porta)
     try:
         if no_android():
             threading.Thread(target=servidor.serve_forever, daemon=True).start()
             if porta != PORTA_PADRAO:
-                print("[atenas] aviso: a WebView espera a porta %d (p4a.port)."
-                      % PORTA_PADRAO, flush=True)
+                print(f"[atenas] aviso: a WebView espera a porta {PORTA_PADRAO} (p4a.port).", flush=True)
             try:
                 abrir_webview(url)
-            except Exception as erro:  # jnius ausente ou WebView indisponível
-                print("[atenas] nao consegui abrir a WebView: %s" % erro, flush=True)
+            except Exception as erro:  # jnius ausente ou WebView indisponível  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
+                print(f"[atenas] nao consegui abrir a WebView: {erro}", flush=True)
                 print("Abra manualmente:", flush=True)
                 print(url, flush=True)
             try:

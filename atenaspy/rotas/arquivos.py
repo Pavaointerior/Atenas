@@ -37,7 +37,7 @@ def _brigadeiro(corpo, chave, obrigatorio=True):
     valor = corpo.get(chave)
     if valor is None or str(valor).strip() == "":
         if obrigatorio:
-            raise ValueError("campo '%s' obrigatorio" % chave)
+            raise ValueError(f"campo '{chave}' obrigatorio")
         return ""
     return str(valor)
 
@@ -69,7 +69,7 @@ def ler(consulta):
         raise IsADirectoryError("e uma pasta: " + pedido)
     tamanho = os.path.getsize(alvo)
     if tamanho > LIMITE_LEITURA:
-        raise ValueError("arquivo grande demais para editar (%d bytes)" % tamanho)
+        raise ValueError(f"arquivo grande demais para editar ({tamanho} bytes)")
     with open(alvo, "rb") as arquivo:
         bruto = arquivo.read()
     try:
@@ -95,8 +95,7 @@ def validar_python(alvo, bruto):
         compile(texto, os.path.basename(alvo), "exec")
     except SyntaxError as erro:
         raise ValueError(
-            "erro de sintaxe em %s (linha %s): %s"
-            % (os.path.basename(alvo), erro.lineno, erro.msg))
+            f"erro de sintaxe em {os.path.basename(alvo)} (linha {erro.lineno}): {erro.msg}")
 
 
 def _gravar_bytes(alvo, bruto):
@@ -112,10 +111,10 @@ def gravar(consulta, corpo):
     pedido = _brigadeiro(corpo, "caminho")
     conteudo = corpo.get("conteudo")
     if not isinstance(conteudo, str):
-        raise ValueError("campo 'conteudo' deve ser texto")
+        raise TypeError("campo 'conteudo' deve ser texto")
     bruto = conteudo.encode("utf-8")
     if len(bruto) > LIMITE_GRAVACAO:
-        raise ValueError("conteudo grande demais (%d bytes)" % len(bruto))
+        raise ValueError(f"conteudo grande demais ({len(bruto)} bytes)")
     alvo = caminhos.resolver(pedido)
     if os.path.isdir(alvo):
         raise IsADirectoryError("e uma pasta: " + pedido)
@@ -189,7 +188,7 @@ def enviar(consulta, corpo):
     except (ValueError, base64.binascii.Error):
         raise ValueError("conteudo_base64 invalido")
     if len(bruto) > LIMITE_ENVIO:
-        raise ValueError("arquivo grande demais (%d bytes)" % len(bruto))
+        raise ValueError(f"arquivo grande demais ({len(bruto)} bytes)")
     alvo = caminhos.resolver(pedido)
     if os.path.isdir(alvo):
         raise IsADirectoryError("e uma pasta: " + pedido)

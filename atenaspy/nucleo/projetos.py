@@ -6,11 +6,26 @@ subpastas de `workspace/`, criadas pelo usuário.
 """
 
 import os
+import shutil
 
 from atenaspy.nucleo import caminhos
 
 IGNORAR = {"__pycache__", ".git"}
 NOME_RAIZ = "raiz"
+NOME_MAX = 60
+
+
+def _limpo(nome):
+    """Nome de projeto é uma pasta só: sem barra, sem ponto na frente, sem vazio."""
+    texto = str(nome or "").strip()
+    if (not texto or len(texto) > NOME_MAX
+            or texto.startswith(".") or "/" in texto or "\\" in texto):
+        raise ValueError("nome de projeto invalido: " + str(nome))
+    return texto
+
+
+def _pasta(nome):
+    return os.path.join(caminhos.workspace(), _limpo(nome))
 
 
 def limpar_atalhos_antigos():
@@ -47,3 +62,41 @@ def listar():
 
 def existe(nome):
     return str(nome) in listar()
+
+
+def criar(nome):
+    """Cria a pasta do projeto dentro de workspace/."""
+    limpo = _limpo(nome)
+    if limpo == NOME_RAIZ or os.path.exists(_pasta(limpo)):
+        raise ValueError("projeto ja existe: " + limpo)
+    os.makedirs(_pasta(limpo))
+    return {"projeto": limpo}
+
+
+def renomear(nome, para):
+    """Renomeia a pasta do projeto. `raiz` é o app: fica de fora."""
+    de = _limpo(nome)
+    novo = _limpo(para)
+    if de == NOME_RAIZ:
+        raise ValueError("'raiz' e o proprio app: nao renomeio")
+    origem, destino = _pasta(de), _pasta(novo)
+    if de == novo:
+        return {"de": de, "projeto": novo}
+    if not os.path.isdir(origem):
+        raise FileNotFoundError("projeto nao encontrado: " + de)
+    if os.path.exists(destino):
+        raise ValueError("projeto ja existe: " + novo)
+    os.rename(origem, destino)
+    return {"de": de, "projeto": novo}
+
+
+def apagar(nome):
+    """Apaga a pasta do projeto com tudo dentro."""
+    limpo = _limpo(nome)
+    if limpo == NOME_RAIZ:
+        raise ValueError("'raiz' e o proprio app: nao apago")
+    alvo = _pasta(limpo)
+    if not os.path.isdir(alvo):
+        raise FileNotFoundError("projeto nao encontrado: " + limpo)
+    shutil.rmtree(alvo)
+    return {"apagado": limpo}

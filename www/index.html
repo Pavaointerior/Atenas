@@ -12,21 +12,43 @@
     <div class="direita"><span id="status" class="status"></span></div>
   </header>
 
-  <main class="coluna" style="overflow:auto">
-    <nav class="grade" aria-label="O que abrir">
-      <a class="cartao" href="/terminal.html"><img src="/icones/terminal.svg" alt=""><span>Terminal</span></a>
-      <a class="cartao" href="/navegador.html"><img src="/icones/navegador.svg" alt=""><span>Navegador</span></a>
-      <a class="cartao" href="/workspace.html"><img src="/icones/workspace.svg" alt=""><span>Workspace</span></a>
-      <a class="cartao" href="/backend.html"><img src="/icones/backend.svg" alt=""><span>Backend</span></a>
-      <a class="cartao" href="/frontend.html"><img src="/icones/frontend.svg" alt=""><span>Frontend</span></a>
-      <a class="cartao" href="/chat.html"><img src="/icones/chat.svg" alt=""><span>Chat</span></a>
-      <a class="cartao" href="/config.html"><img src="/icones/config.svg" alt=""><span>API</span></a>
-    </nav>
+  <main class="coluna">
+    <div class="rolagem">
+      <section class="painel">
+        <h2>Sistema</h2>
+        <dl id="dados" class="dados"></dl>
+      </section>
 
-    <section class="painel">
-      <h2>Sistema</h2>
-      <div id="dados" class="dados"></div>
-    </section>
+      <section class="painel">
+        <h2>Aparelho</h2>
+        <div id="recursos" class="medidores"></div>
+      </section>
+    </div>
+
+    <footer class="rodape">
+      <nav class="cartoes" aria-label="O que abrir">
+        <a class="cartao" href="/terminal.html">
+          <img src="/icones/terminal.svg" alt=""><span class="ct">Terminal</span>
+          <span class="cd">Comandos no aparelho</span>
+        </a>
+        <a class="cartao" href="/navegador.html">
+          <img src="/icones/navegador.svg" alt=""><span class="ct">Navegador</span>
+          <span class="cd">Páginas internas e externas</span>
+        </a>
+        <a class="cartao" href="/raiz.html">
+          <img src="/icones/raiz.svg" alt=""><span class="ct">Raiz</span>
+          <span class="cd">A árvore completa do app</span>
+        </a>
+        <a class="cartao" href="/chat.html">
+          <img src="/icones/chat.svg" alt=""><span class="ct">Chat</span>
+          <span class="cd">Conversar com um agente</span>
+        </a>
+        <a class="cartao" href="/config.html">
+          <img src="/icones/config.svg" alt=""><span class="ct">Configurações</span>
+          <span class="cd"></span>
+        </a>
+      </nav>
+    </footer>
   </main>
 
   <script src="/js/api.js"></script>
