@@ -31,6 +31,13 @@ p4a.port = 5002
 orientation = all
 fullscreen = 0
 
+# Icone do launcher e tela de entrada. O Android nao le SVG: sao PNG gerados
+# por tools/gerar_icones.py (o mesmo desenho da logo, no verde do tema).
+icon.filename = %(source.dir)s/www/icones/ic_launcher.png
+presplash.filename = %(source.dir)s/www/icones/presplash.png
+# Fundo da tela de entrada: o verde do chat, para nao piscar outra cor no boot.
+android.presplash_color = #0e1214
+
 # arm64-v8a cobre praticamente qualquer tablet/celular atual; armv7 entra
 # depois, quando o F0 estiver provado.
 android.archs = arm64-v8a

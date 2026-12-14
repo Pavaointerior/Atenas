@@ -52,6 +52,11 @@ body {
   margin: 0;
   display: flex;
   flex-direction: column;
+  /* Edge-to-edge (APK): a janela vai por baixo das barras do sistema e o fundo
+     do app aparece atrás delas; o conteúdo respeita a área segura. No
+     navegador env() é 0, então nada muda. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--fundo);
   color: var(--texto);
   font: 15.5px/1.55 var(--fonte);

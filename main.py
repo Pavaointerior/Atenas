@@ -71,6 +71,22 @@ def abrir_webview(url, tentativas=5, intervalo=1.0):
         time.sleep(intervalo)
 
 
+def preparar_barras():
+    """Barras do Android transparentes, com os ícones certos em cada tela.
+
+    Depois de aplicar, lê de volta o estado da janela e grava no log: é a
+    prova de que as barras estão mesmo transparentes no aparelho.
+    """
+    from atenaspy.nucleo import barras
+
+    if not barras.acompanhar():
+        return False
+    estado = barras.resumo(barras.diagnostico())
+    logger.info("barras do sistema: %s", estado)
+    print(f"[atenas] barras do sistema: {estado}", flush=True)
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Atenas")
     ap.add_argument("--porta", type=int, default=PORTA_PADRAO)
@@ -94,6 +110,10 @@ def main(argv=None):
             threading.Thread(target=servidor.serve_forever, daemon=True).start()
             if porta != PORTA_PADRAO:
                 print(f"[atenas] aviso: a WebView espera a porta {PORTA_PADRAO} (p4a.port).", flush=True)
+            try:
+                preparar_barras()
+            except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
+                print(f"[atenas] barras do sistema: {erro}", flush=True)
             try:
                 abrir_webview(url)
             except Exception as erro:  # jnius ausente ou WebView indisponível  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
