@@ -34,7 +34,8 @@ fullscreen = 0
 # Icone do launcher e tela de entrada. O Android nao le SVG: sao PNG gerados
 # por tools/gerar_icones.py (o mesmo desenho da logo, no verde do tema).
 icon.filename = %(source.dir)s/www/icones/ic_launcher.png
-presplash.filename = %(source.dir)s/www/icones/presplash.png
+# presplash removida: a tela de boot (_boot.html) ja mostra a logo, e a
+# presplash nativa aparecia como uma tela verde extra antes dela.
 # Fundo da tela de entrada: o verde do chat, para nao piscar outra cor no boot.
 android.presplash_color = #0e1214
 # Pagina de carregamento da WebView (substitui a _load.html do p4a,

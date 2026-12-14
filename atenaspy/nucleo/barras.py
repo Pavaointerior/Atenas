@@ -171,6 +171,25 @@ def pintar(cor=FUNDO_CLARO):
     return True
 
 
+def pintar_webview(cor, espera=0.5):
+    """Pinta o fundo da WebView antes de qualquer página carregar.
+
+    Sem isso a WebView mostra o branco padrão do Android enquanto o Python
+    sobe e a primeira URL não chega — é a "tela branca" do boot.
+    """
+    if not no_android():
+        return False
+
+    def alvo(caixa):
+        from jnius import autoclass
+
+        atividade = autoclass("org.kivy.android.PythonActivity").mActivity
+        atividade.mWebView.setBackgroundColor(cor)
+
+    caixa = _na_ui_com_retorno(alvo, espera)
+    return bool(caixa) and "erro" not in caixa
+
+
 def url_atual(espera=0.3):
     """URL que a WebView está mostrando agora (None fora do APK)."""
     if not no_android():
