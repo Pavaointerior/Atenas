@@ -2,9 +2,10 @@
 """Atenas — entrada única, no Termux/desktop e dentro do APK.
 
 Termux/desktop:  sobe o servidor e bloqueia (Ctrl+C encerra).
-APK:             sobe o servidor em thread e aponta a WebView do
-                 python-for-android para a URL com token — é o que faz a
-                 página nascer já autenticada.
+APK:             sobe só o servidor de boot e aponta a WebView para a tela
+                 `_boot.html`. O servidor principal só entra no ar quando o
+                 usuário aperta "Subir servidor" — é o que evita o boot
+                 duplo (presplash + página de carregamento) que piscava.
 
     python main.py             # 127.0.0.1:5002
     python main.py --porta 0   # porta livre, escolhida pelo sistema
@@ -55,13 +56,10 @@ def no_android():
 
 
 def abrir_webview(url):
-    """Pede ao Java que carregue a URL com token na WebView do p4a.
+    """Pede ao Java que carregue a URL na WebView do p4a.
 
     `PythonActivity.loadUrl` é `static` e já agenda a troca na thread de UI —
-    não é preciso Runnable nem runOnUiThread. O `WebViewLoader` do bootstrap
-    carrega `http://127.0.0.1:<porta>/` sem token em paralelo, por isso a
-    carga é pedida uma única vez, já com o token: repetir `loadUrl` recarrega
-    a página inteira e a tela pisca.
+    não é preciso Runnable nem runOnUiThread.
     """
     from jnius import autoclass
 
@@ -69,11 +67,7 @@ def abrir_webview(url):
 
 
 def preparar_barras():
-    """Barras do Android transparentes, com os ícones certos em cada tela.
-
-    Depois de aplicar, lê de volta o estado da janela e grava no log: é a
-    prova de que as barras estão mesmo transparentes no aparelho.
-    """
+    """Barras do Android transparentes, com os ícones certos em cada tela."""
     from atenaspy.nucleo import barras
 
     if not barras.acompanhar():
@@ -82,6 +76,59 @@ def preparar_barras():
     logger.info("barras do sistema: %s", estado)
     print(f"[atenas] barras do sistema: {estado}", flush=True)
     return True
+
+
+def caminho_da_pagina_boot():
+    """Onde está a `_boot.html`: asset do APK ou www/ no Termux."""
+    from atenaspy.nucleo import caminhos
+
+    return os.path.join(caminhos.www(), "_boot.html")
+
+
+def subir_servidor_principal():
+    """Chamado pelo botão da tela de boot: sobe o HTTP e abre a WebView.
+
+    Devolve a URL com token. O servidor fica em thread daemon; o processo já
+    está preso no `Event().wait()` do boot.
+    """
+    from atenaspy import servidor as srv
+
+    if srv.esta_no_ar():
+        return srv.url_atual()
+    servidor, url = srv.subir()
+    srv.guardar(servidor, url)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    logger.info("servidor principal no ar: %s", url)
+    abrir_webview(url)
+    return url
+
+
+def rodar_boot():
+    """Modo APK: serve a tela de boot e espera o botão."""
+    from atenaspy import boot
+
+    endereco = f"http://{boot.HOST}:{boot.PORTA_BOOT}/"
+    servidor = boot.criar(caminho_da_pagina_boot(), subir_servidor_principal)
+    boot.subir_em_thread(servidor)
+    print(f"[atenas] tela de boot em {endereco}", flush=True)
+    logger.info("tela de boot em %s", endereco)
+    try:
+        preparar_barras()
+    except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
+        print(f"[atenas] barras do sistema: {erro}", flush=True)
+    try:
+        abrir_webview(endereco)
+    except Exception as erro:  # jnius ausente ou WebView indisponível  # noqa: BLE001
+        print(f"[atenas] nao consegui abrir a WebView: {erro}", flush=True)
+        print("Abra manualmente:", flush=True)
+        print(endereco, flush=True)
+    try:
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        print("\nAtenas encerrado.", flush=True)
+    finally:
+        servidor.server_close()
+    return 0
 
 
 def main(argv=None):
@@ -93,6 +140,9 @@ def main(argv=None):
     configurar_tls()
     preparar_workspace()
 
+    if no_android():
+        return rodar_boot()
+
     try:
         servidor, url = subir(args.porta, args.host)
     except OSError as erro:
@@ -102,32 +152,12 @@ def main(argv=None):
     porta = servidor.server_address[1]
     print(f"Atenas vivo em {args.host}:{porta}", flush=True)
     logger.info("Atenas vivo em %s:%d", args.host, porta)
+    print("Abra (a URL já leva o token e deixa o cookie):", flush=True)
+    print(url, flush=True)
     try:
-        if no_android():
-            threading.Thread(target=servidor.serve_forever, daemon=True).start()
-            if porta != PORTA_PADRAO:
-                print(f"[atenas] aviso: a WebView espera a porta {PORTA_PADRAO} (p4a.port).", flush=True)
-            try:
-                preparar_barras()
-            except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
-                print(f"[atenas] barras do sistema: {erro}", flush=True)
-            try:
-                abrir_webview(url)
-            except Exception as erro:  # jnius ausente ou WebView indisponível  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
-                print(f"[atenas] nao consegui abrir a WebView: {erro}", flush=True)
-                print("Abra manualmente:", flush=True)
-                print(url, flush=True)
-            try:
-                threading.Event().wait()
-            except KeyboardInterrupt:
-                print("\nAtenas encerrado.", flush=True)
-        else:
-            print("Abra (a URL já leva o token e deixa o cookie):", flush=True)
-            print(url, flush=True)
-            try:
-                servidor.serve_forever()
-            except KeyboardInterrupt:
-                print("\nAtenas encerrado.", flush=True)
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print("\nAtenas encerrado.", flush=True)
     finally:
         servidor.server_close()
     return 0

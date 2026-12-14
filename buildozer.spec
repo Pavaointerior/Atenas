@@ -39,7 +39,7 @@ presplash.filename = %(source.dir)s/www/icones/presplash.png
 android.presplash_color = #0e1214
 # Pagina de carregamento da WebView (substitui a _load.html do p4a,
 # que mostrava barras roxas): fundo do tema e o logo.
-android.add_assets = www/icones/_load.html:_load.html
+android.add_assets = www/icones/_load.html:_load.html, www/icones/_boot.html:_boot.html
 
 # arm64-v8a cobre praticamente qualquer tablet/celular atual; armv7 entra
 # depois, quando o F0 estiver provado.

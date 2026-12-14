@@ -51,7 +51,7 @@ def _gravar_json(caminho, dados):
 
 
 def novo_id():
-    return f"s_{int}"(time.time() * 1000)
+    return f"s_{int(time.time() * 1000)}"
 
 
 def criar(pasta_dados, titulo="", agente="", projeto=""):

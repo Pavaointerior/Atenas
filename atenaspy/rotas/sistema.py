@@ -154,6 +154,27 @@ def reiniciar(consulta, corpo):
     return {"ok": True, "acao": "processo", "removidos": limpeza["removidos"]}
 
 
+def subir(consulta, corpo):
+    """Sobe o servidor sob demanda (botão da tela de boot) e abre a WebView.
+
+    A tela `_boot.html` é servida sem servidor: ela é asset do APK. Quando o
+    usuário aperta o botão, esta rota sobe o HTTP local e manda a WebView
+    carregar a URL com token — é o único caminho de boot do app.
+    """
+    if not _android():
+        raise ValueError("subir pelo botao so existe dentro do APK")
+    from atenaspy import servidor as srv
+
+    if srv.esta_no_ar():
+        return {"ok": True, "url": srv.url_atual()}
+    servidor, url = srv.subir()
+    srv.guardar(servidor, url)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    from jnius import autoclass
+    autoclass("org.kivy.android.PythonActivity").loadUrl(url)
+    return {"ok": True, "url": url}
+
+
 def navegar(consulta, corpo):
     url = str(corpo.get("url") or "").strip()
     if not url:

@@ -99,6 +99,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/reiniciar": sistema.reiniciar,
         "/api/limpar-pyc": sistema.limpar_pyc,
         "/api/navegar": sistema.navegar,
+        "/api/subir": sistema.subir,
         "/api/provedores": provedores.salvar,
         "/api/provedores/descobrir": provedores.descobrir,
         "/api/provedores/testar": provedores.testar,
