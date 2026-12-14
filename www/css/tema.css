@@ -1,0 +1,119 @@
+/* Atenas · tema Noturno (só a tela de chat). Carregado por último. */
+body.tela-chat {
+  color-scheme: dark;
+  --fundo: #0e1214; --painel: #11171a; --campo: #151b1e; --codigo: #0b1012;
+  --borda: transparent; --borda-forte: transparent; --linha: #243036;
+  --texto: #dfe6e3; --fraco: #8c9a95;
+  --acento: #8fd0b0; --acento-texto: #0e1214; --acento-suave: #16211f;
+  --ok: #6fd3a0; --erro: #f08a7e; --erro-suave: #2a1816; --erro-borda: #5a2c27;
+  --sombra: none; --sombra-alta: 0 8px 24px rgba(0, 0, 0, .45);
+  --cod-chave: #d6a4e8; --cod-texto: #8fd0b0; --cod-numero: #e5b76b;
+  --cod-titulo: #7fb7e6; --cod-variavel: #f0a090;
+  --usuario-fundo: #17302a; --usuario-texto: #d4f0e2;
+  --coluna: 700px;
+}
+
+/* ---------- conversa: coluna central limpa ---------- */
+.tela-chat header { background: transparent; border-bottom: 0; }
+.conversa {
+  gap: var(--e5);
+  padding: var(--e5) max(var(--e4), calc((100% - var(--coluna)) / 2)) var(--e4);
+}
+.msg .texto {
+  max-width: min(var(--coluna), 92%);
+  padding: 0; border: 0; background: none; box-shadow: none;
+  font-size: 15.5px; line-height: 1.7;
+}
+.msg.user .texto {
+  padding: 11px 18px;
+  background: var(--usuario-fundo); color: var(--usuario-texto);
+  border-radius: 20px 20px 6px 20px;
+}
+.msg.assistant .texto { max-width: 100%; }
+.msg.assistant .texto.erro { padding: 8px 14px; border-radius: var(--r2); }
+
+/* ---------- raciocínio e execuções: pílulas em fila ---------- */
+.msg.assistant { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--e2); }
+.msg.assistant > .texto { flex: 1 1 100%; }
+.msg.assistant > .pens, .msg.assistant > .passos, .msg.assistant > .passo {
+  flex: 0 0 auto; padding: 3px 12px; font-size: 12px;
+  border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--campo);
+  animation: pilula-entra .25s ease both;
+}
+.msg.assistant > .pens[open], .msg.assistant > .passos[open], .msg.assistant > .passo[open] {
+  flex: 1 1 100%; padding: 6px 12px; border-radius: var(--r2);
+}
+.msg.assistant > .passos.erro, .msg.assistant > .passo.erro { border-color: var(--erro-borda); }
+/* turno terminado (o selo de tempo existe): as pílulas ficam menores e quietas */
+.msg.assistant:has(> .turno-tempo) > :is(.pens, .passos, .passo) {
+  padding: 2px 10px; font-size: 11.5px;
+  border-color: transparent; background: var(--codigo);
+}
+.msg.assistant:has(> .turno-tempo) > :is(.pens, .passos, .passo)[open] { border-color: var(--borda); }
+@keyframes pilula-entra { from { opacity: 0; transform: translateY(4px); } }
+
+/* ---------- caixa de escrever: pílula flutuante ---------- */
+.escrever {
+  background: var(--fundo); border-top: 0;
+  padding: var(--e2) max(var(--e4), calc((100% - var(--coluna)) / 2)) var(--e3);
+}
+.caixa { padding: var(--e3) var(--e3) var(--e2) var(--e4); border-radius: 24px; }
+.enviar { border-radius: 999px; }
+
+/* ---------- painéis: trilho com ícones ---------- */
+.lateral { --largura-trilho: 40px; }
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .lateral-corpo.pd {
+  display: flex; padding-top: 40px;
+}
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-corpo,
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-fechar,
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba span { display: none; }
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-cab {
+  flex-direction: column; padding: 0; border-bottom: 0;
+}
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-abas {
+  flex: 0 0 auto; flex-direction: column; align-items: center; overflow: visible; gap: var(--e1);
+}
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba {
+  width: 32px; height: 32px; padding: 0; justify-content: center;
+  border: 0; border-radius: 12px;
+}
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba.ativa { background: var(--acento-suave); }
+html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba svg { width: 18px; height: 18px; }
+
+/* ---------- painel esquerdo: cartões mais quietos ---------- */
+.pe-brilho { display: none; }
+.pe-grande .pe-alvo { background: var(--painel); }
+.pe-avatar { color: var(--texto); }
+.pd-codigo::selection { background: rgba(143, 208, 176, .25); }
+
+/* ---------- sem bordas: separação por tom, não por linha ---------- */
+.tela-chat button:hover:not(:disabled), .tela-chat .botao:hover { border-color: transparent; }
+.caixa:focus-within { border-color: transparent; background: #192125; }
+.pe-cartao { background: var(--campo); }
+.pe-cartao:hover { border-color: transparent; background: var(--acento-suave); }
+.pe-sessao.ativa { border-color: transparent; }
+.pe-grande .pe-alvo { background: var(--campo); }
+.pe-avatar, .pe-icone-grande, .pe-novo { border-color: transparent; }
+.menu, .pd-menu, .pd-capsula { border-color: var(--linha); }
+.md th, .md td, .md hr { border-color: var(--linha); }
+.md blockquote { border-left-color: var(--linha); }
+
+/* ---------- cabeçalho de 40px, mais espaço, sem sombras ---------- */
+.tela-chat header { flex-basis: 40px; height: 40px; }
+.lateral-recolher, .lateral.recolhido .lateral-recolher { top: 9px; }
+.lateral-corpo, .lateral-corpo.pd { padding-top: 40px; }
+
+.escrever { padding-top: var(--e3); padding-bottom: var(--e5); }
+.caixa { gap: var(--e2); padding: var(--e4) var(--e4) var(--e3) var(--e5); }
+.caixa textarea { min-height: 56px; }
+.caixa-barra { gap: var(--e2); }
+.chip { padding: 5px 12px; }
+.tempo { margin-bottom: var(--e2); }
+.uso { gap: var(--e5); padding: var(--e3) var(--e3) 0; }
+.uso-i { gap: 6px; }
+.uso-i svg { width: 14px; height: 14px; }
+.msg.assistant { row-gap: var(--e3); }
+
+.descer { box-shadow: none; background: var(--campo); color: var(--acento); }
+.pd-fab, .pd-fab.arrastando, .pd-capsula { box-shadow: none; }

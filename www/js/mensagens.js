@@ -323,7 +323,7 @@ const AtenasMensagens = (() => {
       }
       mostrar(mensagem);
     }
-    if (!(mensagens || []).length) { aviso("Sem mensagens nesta conversa."); }
+    if (!(mensagens || []).length) { aviso(""); }
   }
 
   return { usar, limpar, novoBloco, ultimoBloco, usuario, raciocinio,

@@ -157,6 +157,11 @@ const AtenasPainel = (() => {
 
     alca.addEventListener("dblclick", alternar);
     botao.addEventListener("click", alternar);
+    // Recolhido, o trilho todo é um botão: tocar nele expande o painel.
+    elemento.addEventListener("click", (evento) => {
+      if (!recolhido || document.documentElement.classList.contains("pd-janela")) { return; }
+      if (!evento.target.closest(".lateral-recolher")) { definirRecolhido(false); }
+    });
 
     pintarLargura();
     pintarRecolhido();
