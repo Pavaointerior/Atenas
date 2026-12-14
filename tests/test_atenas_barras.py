@@ -60,6 +60,7 @@ class FakeJanela:
         self.controle = FakeControle()
         self.status = None
         self.nav = None
+        self.pinturas = 0
         self.nao_encaixa = None
         self.contraste_nav = None
         self.contraste_status = None
@@ -81,6 +82,7 @@ class FakeJanela:
 
     def setStatusBarColor(self, cor):
         self.status = cor
+        self.pinturas += 1
 
     def setNavigationBarColor(self, cor):
         self.nav = cor
@@ -140,6 +142,14 @@ def montar(monkeypatch, api=34):
     return janela
 
 
+@pytest.fixture(autouse=True)
+def estado_limpo():
+    """Zera o que o módulo memorizou: cada teste parte do zero."""
+    barras._APLICADO.update(cor=None, encaixa=False)
+    yield
+    barras._APLICADO.update(cor=None, encaixa=False)
+
+
 # ---------- fora do APK: não mexe em nada ----------
 
 def test_fora_do_apk_nao_faz_nada(monkeypatch):
@@ -174,6 +184,13 @@ def test_janela_vai_de_ponta_a_ponta(monkeypatch):
     janela = montar(monkeypatch)
     barras.pintar(barras.FUNDO_CHAT)
     assert janela.nao_encaixa is False  # decorFitsSystemWindows(False)
+
+
+def test_pintar_a_mesma_cor_duas_vezes_nao_repinta(monkeypatch):
+    janela = montar(monkeypatch)
+    barras.pintar(barras.FUNDO_CHAT)
+    barras.pintar(barras.FUNDO_CHAT)
+    assert janela.pinturas == 1  # a segunda não chama nada: a tela não pisca
 
 
 def test_icones_claros_no_chat_escuro(monkeypatch):

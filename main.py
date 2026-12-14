@@ -16,7 +16,6 @@ import logging
 logger = logging.getLogger(__name__)
 import os
 import threading
-import time
 
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
 
@@ -55,20 +54,18 @@ def no_android():
     return bool(os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"))
 
 
-def abrir_webview(url, tentativas=5, intervalo=1.0):
+def abrir_webview(url):
     """Pede ao Java que carregue a URL com token na WebView do p4a.
 
     `PythonActivity.loadUrl` é `static` e já agenda a troca na thread de UI —
-    não é preciso Runnable nem runOnUiThread. Repetimos algumas vezes porque o
-    `WebViewLoader` do bootstrap carrega `http://127.0.0.1:<porta>/` sem token
-    em paralelo e pode sobrescrever a nossa URL.
+    não é preciso Runnable nem runOnUiThread. O `WebViewLoader` do bootstrap
+    carrega `http://127.0.0.1:<porta>/` sem token em paralelo, por isso a
+    carga é pedida uma única vez, já com o token: repetir `loadUrl` recarrega
+    a página inteira e a tela pisca.
     """
     from jnius import autoclass
 
-    atividade = autoclass("org.kivy.android.PythonActivity")
-    for _ in range(tentativas):
-        atividade.loadUrl(url)
-        time.sleep(intervalo)
+    autoclass("org.kivy.android.PythonActivity").loadUrl(url)
 
 
 def preparar_barras():

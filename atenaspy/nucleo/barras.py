@@ -9,8 +9,8 @@ gesto, botões), e a cor deles segue o contraste do fundo:
 - as outras cinco telas: fundo claro (#f6f7f9) -> ícones escuros.
 
 A tela atual vem da URL da WebView (mWebView.getUrl, lida na thread de UI) e
-as barras são repintadas quando o usuário navega — assim os ícones nunca
-desaparecem numa tela clara nem "acendem" numa escura.
+as barras só são repintadas quando a cor de fundo muda de verdade: pintar de
+novo a cada segundo faz a janela se reencaixar e a tela pisca.
 
 O que o Android aplicou de verdade é lido de volta por diagnostico() (cores
 reais da janela, contraste do sistema, aparência dos ícones) e resumido por
@@ -42,6 +42,9 @@ TRANSPARENTE = 0
 
 # Appearance/bandeiras de "ícones escuros" (WindowInsetsController e View).
 APARENCIA_ESCURA = 8 | 16  # LIGHT_STATUS_BARS | LIGHT_NAVIGATION_BARS
+
+# O que já foi aplicado, para não repetir chamadas que reencaixam a janela.
+_APLICADO = {"cor": None, "encaixa": False}
 
 
 def no_android():
@@ -126,7 +129,10 @@ def _aplicar(cor):
     janela.clearFlags(LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
 
     if api >= 30:
-        janela.setDecorFitsSystemWindows(False)
+        # Só na primeira vez: repetir isto reencaixa a janela e a tela pisca.
+        if not _APLICADO["encaixa"]:
+            janela.setDecorFitsSystemWindows(False)
+            _APLICADO["encaixa"] = True
         Controlador = autoclass("android.view.WindowInsetsController")
         clarear = (Controlador.APPEARANCE_LIGHT_STATUS_BARS
                    | Controlador.APPEARANCE_LIGHT_NAVIGATION_BARS)
@@ -154,16 +160,21 @@ def pintar(cor=FUNDO_CLARO):
     """Pinta as barras para um fundo desta cor. True no APK, False fora."""
     if not no_android():
         return False
+    if _APLICADO["cor"] == cor:
+        return True  # já está assim: pintar de novo só faria a tela piscar
     try:
         _na_ui_thread(_aplicar)(cor)
     except Exception as erro:  # borda do sistema: nunca derruba o processo  # noqa: BLE001
         logger.warning("nao consegui pintar as barras do sistema: %s", erro)
         return False
+    _APLICADO["cor"] = cor
     return True
 
 
-def _ler_url(espera=0.3):
-    """URL atual da WebView (na thread de UI); None se não deu para ler."""
+def url_atual(espera=0.3):
+    """URL que a WebView está mostrando agora (None fora do APK)."""
+    if not no_android():
+        return None
 
     def alvo(caixa):
         from jnius import autoclass
@@ -223,13 +234,13 @@ def resumo(estado):
 
 
 def _seguir(intervalo):
-    """Repinta quando a tela muda (a cor dos ícones acompanha o fundo)."""
-    tela = None
+    """Repinta só quando a cor de fundo da tela muda."""
+    cor = None
     while True:
-        caminho = caminho_da_url(_ler_url())
-        if caminho != tela:
-            tela = caminho
-            pintar(fundo_da_tela(caminho))
+        nova = fundo_da_tela(caminho_da_url(url_atual()))
+        if nova != cor:
+            cor = nova
+            pintar(cor)
         time.sleep(intervalo)
 
 

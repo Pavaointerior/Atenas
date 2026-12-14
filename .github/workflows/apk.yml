@@ -48,11 +48,30 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          # O hash precisa cobrir tambem os PNGs: com a chave so no
+          # buildozer.spec a dist era reaproveitada sempre e o
+          # res/drawable/icon.png do bootstrap (desenho default do p4a)
+          # atravessava todos os builds sem ser trocado.
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec', 'www/icones/ic_launcher.png', 'www/icones/presplash.png') }}
           restore-keys: |
             buildozer-${{ runner.os }}-
 
-      - name: Build (debug)
+      # icon.filename so escreve res/mipmap/icon.png (o icone do launcher,
+      # que ja esta correto). O splash do Android 12+ e a janela do bootstrap
+      # usam res/drawable/icon.png, que o p4a deixa com o desenho default do
+      # bootstrap — o mesmo md5 nos builds 4, 5, 8 e 20. Por isso o build roda
+      # duas vezes: a primeira cria a dist, o passo seguinte troca o arquivo
+      # dentro dela e a segunda reempacota o APK ja com a logo.
+      - name: Build (debug) — cria a dist
+        run: buildozer -v android debug
+
+      - name: Icone do splash na dist (res/drawable/icon.png)
+        run: |
+          achados=$(find ~/.buildozer -path "*/dists/*/res/drawable/icon.png")
+          test -n "$achados" || { echo "dist nao encontrada"; exit 1; }
+          for f in $achados; do cp -v www/icones/ic_launcher.png "$f"; done
+
+      - name: Build (debug) — reempacota com a logo
         run: buildozer -v android debug
 
       - uses: actions/upload-artifact@v4
