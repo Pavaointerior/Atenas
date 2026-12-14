@@ -82,7 +82,7 @@ def caminho_da_pagina_boot():
     """Onde está a `_boot.html`: asset do APK ou www/ no Termux."""
     from atenaspy.nucleo import caminhos
 
-    return os.path.join(caminhos.www(), "_boot.html")
+    return os.path.join(caminhos.www(), "icones", "_boot.html")
 
 
 def subir_servidor_principal():
