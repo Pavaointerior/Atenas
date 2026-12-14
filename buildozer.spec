@@ -37,6 +37,9 @@ icon.filename = %(source.dir)s/www/icones/ic_launcher.png
 presplash.filename = %(source.dir)s/www/icones/presplash.png
 # Fundo da tela de entrada: o verde do chat, para nao piscar outra cor no boot.
 android.presplash_color = #0e1214
+# A abertura do Android usa res/drawable/icon.png (default do p4a).
+# Troca esse arquivo pelo logo do Atenas.
+android.add_resources = www/icones/ic_launcher.png:drawable/icon.png
 
 # arm64-v8a cobre praticamente qualquer tablet/celular atual; armv7 entra
 # depois, quando o F0 estiver provado.
