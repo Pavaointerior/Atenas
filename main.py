@@ -95,7 +95,8 @@ def subir_servidor_principal():
 
     if srv.esta_no_ar():
         return srv.url_atual()
-    servidor, url = srv.subir()
+    # Porta livre: a 5002 fica com o servidor de boot (é o `p4a.port`).
+    servidor, url = srv.subir(porta=0)
     srv.guardar(servidor, url)
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     logger.info("servidor principal no ar: %s", url)

@@ -17,7 +17,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 logger = logging.getLogger(__name__)
 
 HOST = "127.0.0.1"
-PORTA_BOOT = 5003
+# Mesma porta do `p4a.port` do buildozer.spec: o bootstrap webview carrega a
+# `_load.html` e so troca de pagina quando alguem responde nessa porta.
+# Servindo a tela de boot aqui, ela entra sozinha — sem depender do
+# `PythonActivity.loadUrl`, que na segunda abertura do app nao surtia efeito
+# e deixava a tela de carregamento (verde e vazia) presa na frente.
+PORTA_BOOT = 5002
 NOME_PAGINA = "_boot.html"
 
 

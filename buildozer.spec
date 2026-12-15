@@ -21,9 +21,10 @@ android.numeric_version = 1
 requirements = python3
 p4a.bootstrap = webview
 p4a.branch = develop
-# Porta que o bootstrap `webview` do p4a usa e que o servidor precisa
-# escutar. O default do p4a é 5000: sem esta linha a WebView nunca acha
-# o servidor do Atenas (que sobe em 5002).
+# Porta em que o bootstrap `webview` do p4a procura o servidor e troca a
+# `_load.html` pela pagina de verdade. O default do p4a é 5000: sem esta
+# linha a WebView nunca acha o servidor. Quem escuta aqui é o servidor de
+# boot (atenaspy/boot.py); o servidor principal sobe em porta livre.
 p4a.port = 5002
 
 # Rotação livre. O p4a só aceita portrait/landscape/*-reverse; o buildozer
