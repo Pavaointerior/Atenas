@@ -12,7 +12,7 @@ import json
 import time
 
 from atenaspy import ferramentas
-from atenaspy.nucleo import agentes, config, sessoes, stream
+from atenaspy.nucleo import agentes, config, prompts, regras, sessoes, stream
 
 LIMITE_RESULTADO = 8000
 RODADAS = 8
@@ -27,24 +27,9 @@ def _para_api(mensagens):
     return [{chave: valor for chave, valor in mensagem.items() if chave in CAMPOS_DA_API}
             for mensagem in mensagens]
 
-SISTEMA = (
-    "Você é o agente do Atenas, um app que roda dentro de um APK no Android. "
-    "Você opera o próprio aplicativo pelas ferramentas disponíveis: listar e ler "
-    "arquivos, gravar arquivos e executar comandos de shell no sandbox do app. "
-    "Caminhos são relativos à raiz do app (www/ é o front-end, atenaspy/ é o "
-    "servidor). Antes de alterar código, leia o arquivo e informe o usuário. Depois de gravar um "
-    ".py, avise que é preciso limpar .pyc e reiniciar o app. "
-    "Raciocine e Responda em português do Brasil, de forma curta e direta, máximo 300 caracteres."
-)
-
-REGRA_ECONOMIA = (
-    "ECONOMIA DE PASSOS: cada passo reenvia todo o histórico e gasta caro. Você tem no "
-    "máximo %d passos de trabalho e %d chamadas de ferramenta por turno; depois disso as "
-    "ferramentas são desligadas e você só pode responder. Planeje antes de agir. Quando "
-    "precisar de várias ferramentas independentes (ler vários arquivos, listar várias "
-    "pastas), peça todas juntas na mesma mensagem, em vez de uma por vez. Não releia o "
-    "que já leu neste turno nem repita uma chamada igual."
-) % (RODADAS - 1, MAX_CHAMADAS)
+# O texto do prompt geral (sistema + economia) mora em `dados/prompts/*.md`,
+# semeado de `atenaspy/prompts_padrao.py` e lido a cada turno por
+# `atenaspy.nucleo.prompts`: editar na interface vale sem rebuild.
 
 FERRAMENTAS = [
     {"type": "function", "function": {
@@ -130,8 +115,37 @@ def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
     return texto
 
 
-def _sistema(agente):
-    partes = [SISTEMA, REGRA_ECONOMIA]
+def permitidas_do_agente(registro_agente, efeito=None):
+    """Ferramentas do modo, estreitadas pelas regras do agente.
+
+    O modo dá o conjunto; a regra só estreita: `bloquear` tira, `permitir`
+    deixa apenas o que foi listado. Regra nunca amplia o que o modo negou.
+    """
+    modo = registro_agente["modo"] if registro_agente else "total"
+    nomes = list(agentes.ferramentas_do_modo(modo))
+    efeito = efeito or {}
+    if efeito.get("bloquear"):
+        nomes = [nome for nome in nomes if nome not in efeito["bloquear"]]
+    if efeito.get("permitir"):
+        nomes = [nome for nome in nomes if nome in efeito["permitir"]]
+    return nomes
+
+
+def _sistema(pasta_dados, agente, passos=None, chamadas=None, trechos=()):
+    """Prompt do turno: texto editável de `dados/prompts` + o que vem do agente.
+
+    Ordem fixa: sistema -> economia -> regras -> identidade ->
+    modo/ferramentas -> projetos. O comum fica na frente (ajuda o cache do
+    provedor) e o que é do agente fica no fim.
+    """
+    valores = {"passos": (RODADAS - 1) if passos is None else passos,
+               "chamadas": MAX_CHAMADAS if chamadas is None else chamadas}
+    partes = [
+        prompts.texto(pasta_dados, "sistema"),
+        prompts.substituir(prompts.texto(pasta_dados, "economia"), valores),
+    ]
+    # Texto das regras do agente: escrito pelo código a partir dos parâmetros.
+    partes += [texto for texto in (trechos or ()) if texto]
     if agente:
         if agente["identidade"].strip():
             partes.append("Sua identidade:\n" + agente["identidade"].strip())
@@ -222,14 +236,20 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
     escolhido = (str(modelo or "").strip()
                  or (registro_agente["modelo"] if registro_agente else ""))
     alvo = config.resolver_modelo(pasta_dados, escolhido or None)
-    permitidas = agentes.ferramentas_do_modo(
-        registro_agente["modo"] if registro_agente else "total")
+    efeito = regras.efetivo(pasta_dados, (registro_agente or {}).get("regras") or [])
+    permitidas = permitidas_do_agente(registro_agente, efeito)
     projetos_agente = registro_agente["projetos"] if registro_agente else []
     esquemas = [f for f in FERRAMENTAS if f["function"]["name"] in permitidas] or None
     janela = int(alvo["provedor"].get("contexto") or 0)
 
     anterior = sessoes.ler(pasta_dados, ident_sessao)
-    mensagens = [{"role": "system", "content": _sistema(registro_agente)}]
+    # Precedência: regra do agente > campo do agente > padrão do app.
+    passos_agente = efeito["passos"] or ((registro_agente or {}).get("passos") or RODADAS)
+    chamadas_agente = (efeito["chamadas"]
+                       or ((registro_agente or {}).get("chamadas") or MAX_CHAMADAS))
+    mensagens = [{"role": "system", "content": _sistema(
+        pasta_dados, registro_agente, passos=max(1, passos_agente - 1),
+        chamadas=chamadas_agente, trechos=efeito["textos"])}]
     mensagens += _para_api(anterior["mensagens"])
 
     nova = {"role": "user", "content": str(texto or "").strip()}
@@ -242,16 +262,16 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
         sessoes.atualizar_meta(pasta_dados, ident_sessao, agente=registro_agente["id"])
 
     n_chamadas = 0
-    limite_rodadas = max(2, RODADAS)
+    limite_rodadas = max(2, passos_agente)
     for rodada in range(1, limite_rodadas + 1):
         if parar and parar():
             return ""
-        sem_ferramentas = rodada >= limite_rodadas or n_chamadas >= MAX_CHAMADAS
+        sem_ferramentas = rodada >= limite_rodadas or n_chamadas >= chamadas_agente
         lembrete = ""
         if sem_ferramentas:
             lembrete = (f"[sistema] Limite deste turno atingido ({rodada} passos, {n_chamadas} chamadas de ferramenta). As ferramentas foram desligadas. Responda agora, em português, com o que já foi feito e diga com clareza o que ficou faltando, para o usuário decidir se continua.")
-        elif rodada >= limite_rodadas - 2 or n_chamadas >= MAX_CHAMADAS - 10:
-            lembrete = (f"[sistema] Você está perto do limite deste turno (passo {rodada} de {limite_rodadas}, {n_chamadas} de {MAX_CHAMADAS} chamadas de ferramenta). No último passo as ferramentas serão desligadas. Termine o essencial e prepare a resposta final.")
+        elif rodada >= limite_rodadas - 2 or n_chamadas >= chamadas_agente - 10:
+            lembrete = (f"[sistema] Você está perto do limite deste turno (passo {rodada} de {limite_rodadas}, {n_chamadas} de {chamadas_agente} chamadas de ferramenta). No último passo as ferramentas serão desligadas. Termine o essencial e prepare a resposta final.")
         para_chamar = (mensagens + [{"role": "user", "content": lembrete}]) if lembrete else mensagens
         final = None
         raciocinio = ""

@@ -26,6 +26,38 @@ FERRAMENTAS_POR_MODO = {
 PADRAO_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,29}$")
 LIMITE_IDENTIDADE = 8000
 
+# Parâmetros do turno que o agente pode ajustar. Os padrões são os de hoje:
+# 8 passos (7 de trabalho + o que responde) e 40 chamadas de ferramenta.
+PADRAO_PASSOS = 8
+PADRAO_CHAMADAS = 40
+FAIXA_PASSOS = (2, 40)
+FAIXA_CHAMADAS = (1, 200)
+LIMITE_REGRAS = 20
+PADRAO_REGRA = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+
+
+def _faixa(valor, padrao, faixa):
+    """Inteiro dentro da faixa; qualquer dado ruim cai no padrão."""
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return padrao
+    return numero if faixa[0] <= numero <= faixa[1] else padrao
+
+
+def limpar_regras(lista):
+    """Ids de regra válidos, sem repetição e dentro do limite."""
+    if isinstance(lista, str):
+        lista = re.split(r"[,\n]+", lista)
+    limpos = []
+    for item in lista or []:
+        if not isinstance(item, str):
+            continue
+        item = item.strip().lower()
+        if item and PADRAO_REGRA.match(item) and item not in limpos:
+            limpos.append(item)
+    return limpos[:LIMITE_REGRAS]
+
 
 def _raiz(pasta_dados):
     return os.path.join(pasta_dados, "agentes")
@@ -67,6 +99,9 @@ def normalizar(registro):
         "modelo": registro.get("modelo", ""),
         "modo": registro.get("modo") if registro.get("modo") in MODOS else "minimo",
         "projetos": [p for p in (registro.get("projetos") or []) if isinstance(p, str)],
+        "passos": _faixa(registro.get("passos"), PADRAO_PASSOS, FAIXA_PASSOS),
+        "chamadas": _faixa(registro.get("chamadas"), PADRAO_CHAMADAS, FAIXA_CHAMADAS),
+        "regras": limpar_regras(registro.get("regras")),
     }
 
 
@@ -144,9 +179,18 @@ def salvar(pasta_dados, corpo):
     while ident in usados:
         ident, n = f"{base}-{n}", n + 1
 
+    # Parâmetros do turno: campo ausente no corpo preserva o que já estava
+    # salvo (a tela de agente ainda não conhece passos/chamadas/regras).
+    anterior = atual or {}
+    passos = _faixa(corpo.get("passos", anterior.get("passos")), PADRAO_PASSOS, FAIXA_PASSOS)
+    chamadas = _faixa(corpo.get("chamadas", anterior.get("chamadas")),
+                      PADRAO_CHAMADAS, FAIXA_CHAMADAS)
+    regras = limpar_regras(corpo["regras"] if "regras" in corpo else anterior.get("regras"))
+
     registro = normalizar({
         "id": ident, "nome": nome, "identidade": identidade,
         "modelo": modelo, "modo": modo, "projetos": limpos,
+        "passos": passos, "chamadas": chamadas, "regras": regras,
     })
     _gravar(os.path.join(_pasta(pasta_dados, ident), "agente.json"), registro)
     if atual and atual["id"] != ident:
@@ -207,3 +251,24 @@ def apagar(pasta_dados, ident):
 
 def ferramentas_do_modo(modo):
     return FERRAMENTAS_POR_MODO.get(modo if modo in MODOS else "minimo", ())
+
+
+def vincular_regra(pasta_dados, ident, regra, ligado=True):
+    """Liga/desliga uma regra no agente.
+
+    É o caminho da tela de regras: mexe só na lista de regras, sem passar pela
+    validação de modelo e provedor do `salvar` completo.
+    """
+    registro = obter(pasta_dados, ident)
+    atual = list(registro.get("regras") or [])
+    regra = str(regra or "").strip().lower()
+    if not PADRAO_REGRA.match(regra):
+        raise ValueError("id de regra invalido: " + str(regra))
+    if ligado:
+        if regra not in atual:
+            atual.append(regra)
+    else:
+        atual = [item for item in atual if item != regra]
+    registro["regras"] = limpar_regras(atual)
+    _gravar(os.path.join(_pasta(pasta_dados, registro["id"]), "agente.json"), registro)
+    return {"id": registro["id"], "regras": registro["regras"]}

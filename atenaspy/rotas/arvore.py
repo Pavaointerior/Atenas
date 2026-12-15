@@ -18,7 +18,11 @@ import zipfile
 
 from atenaspy.nucleo import backup, caminhos
 
-OCULTOS = {".git", "node_modules", "__pycache__", ".thumbnails", ".atenas-tmp"}
+# Nada é oculto por decisão do dono do app: a aba raiz mostra tudo, inclusive
+# .git, caches e os backups de dados. O que não se abre é o segredo (token e
+# chaves de API), e isso é barrado na leitura, não escondido da lista.
+OCULTOS = frozenset()
+SEGREDOS = ("token", "segredos.json")
 LIMITE_LISTA = 500
 LIMITE_LEITURA = 400_000
 LIMITE_ENVIO = 8 * 1024 * 1024
@@ -53,9 +57,12 @@ def _resolver(nome, rel, precisa_existir=True):
         return None, "Fora desta camada."
     if alvo != base_abs and any(p in OCULTOS for p in alvo[len(base_abs):].split(os.sep)):
         return None, "Pasta oculta."
-    # dados/token guarda o segredo do app: aparece na lista, mas não se abre.
-    if os.path.realpath(alvo) == os.path.realpath(os.path.join(caminhos.dados(), "token")):
-        return None, "O token não se abre pela tela."
+    # O segredo do app (token e chaves de API) aparece na lista, mas não se
+    # abre nem se regrava pela tela: é a única exceção à regra de mostrar tudo.
+    protegidos = {os.path.realpath(os.path.join(caminhos.dados(), nome))
+                  for nome in SEGREDOS}
+    if os.path.realpath(alvo) in protegidos:
+        return None, "Segredo do app: não se abre pela tela."
     if precisa_existir and not os.path.exists(alvo):
         return None, "Não existe."
     return alvo, None

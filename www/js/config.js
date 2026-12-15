@@ -9,6 +9,9 @@ let editandoProv = "";
 let listaAgentes = [];
 let editandoAg = "";
 let listaProjetos = [];
+let listaRegras = [];
+let catalogoRegras = [];
+let editandoReg = "";
 
 // O estado é só classe: a cor fica no CSS, nada de style inline.
 function aviso(elemento, texto, erro) {
@@ -26,7 +29,11 @@ document.querySelectorAll(".cfg-aba").forEach((botao) => {
     const alvo = botao.dataset.aba;
     q("painel-provedores").hidden = alvo !== "provedores";
     q("painel-agentes").hidden = alvo !== "agentes";
+    q("painel-regras").hidden = alvo !== "regras";
+    q("painel-prompt").hidden = alvo !== "prompt";
     if (alvo === "agentes") { carregarAgentes(); }
+    if (alvo === "regras") { carregarRegras(); }
+    if (alvo === "prompt") { carregarPrompt(); }
   });
 });
 
@@ -268,6 +275,7 @@ function editarAgente(ident) {
   if (agente && agente.modelo) { q("aModelo").value = agente.modelo; }
   q("aModo").value = agente ? agente.modo : "minimo";
   renderProjetos(agente ? agente.projetos || [] : []);
+  renderRegrasDoAgente(agente ? agente.regras || [] : []);
   q("aRemover").hidden = !agente;
   q("agCampos").hidden = false;
   q("agVazio").hidden = true;
@@ -300,6 +308,10 @@ async function salvarAgente() {
   q("aProjetos").querySelectorAll("input").forEach((caixa) => {
     if (caixa.checked) { marcados.push(caixa.value); }
   });
+  const regrasMarcadas = [];
+  q("aRegras").querySelectorAll("input").forEach((caixa) => {
+    if (caixa.checked) { regrasMarcadas.push(caixa.value); }
+  });
   const corpo = {
     id: editandoAg || "",
     nome: q("aNome").value,
@@ -307,6 +319,7 @@ async function salvarAgente() {
     modelo: q("aModelo").value,
     modo: q("aModo").value,
     projetos: marcados,
+    regras: regrasMarcadas,
   };
   aviso(q("aStatus"), "salvando…");
   try {
@@ -340,11 +353,306 @@ q("aSalvar").addEventListener("click", salvarAgente);
 q("aRemover").addEventListener("click", removerAgente);
 q("aIdentidade").addEventListener("input", contarIdentidade);
 
+
+/* ---------------- regras ---------------- */
+
+// O tipo vem do catálogo do código: a tela não inventa comportamento, só
+// escolhe um tipo e preenche os parâmetros. Toda validação é do backend.
+
+function tipoRotulo(tipo) {
+  const item = catalogoRegras.find((t) => t.tipo === tipo);
+  return item ? item.rotulo : tipo;
+}
+
+function renderRegras() {
+  const caixa = q("rgItens");
+  caixa.textContent = "";
+  for (const regra of listaRegras) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "cfg-prov" + (regra.id === editandoReg ? " ativo" : "");
+    const nome = document.createElement("span");
+    nome.className = "cfg-prov-nome";
+    nome.textContent = regra.nome;
+    const info = document.createElement("span");
+    info.className = "cfg-prov-info";
+    info.textContent = tipoRotulo(regra.tipo) + (regra.ativa ? "" : " · inativa");
+    botao.append(nome, info);
+    botao.addEventListener("click", () => editarRegra(regra.id));
+    caixa.appendChild(botao);
+  }
+}
+
+function renderTipos() {
+  const select = q("rTipo");
+  const escolhido = select.value;
+  select.textContent = "";
+  for (const item of catalogoRegras) {
+    const opcao = document.createElement("option");
+    opcao.value = item.tipo;
+    opcao.textContent = item.rotulo;
+    select.appendChild(opcao);
+  }
+  if (escolhido) { select.value = escolhido; }
+}
+
+function campoNumero(id, rotulo, valor, minimo, maximo) {
+  const linha = document.createElement("label");
+  linha.className = "cfg-lin";
+  linha.textContent = rotulo;
+  const entrada = document.createElement("input");
+  entrada.id = id;
+  entrada.type = "number";
+  entrada.min = String(minimo);
+  entrada.max = String(maximo);
+  entrada.value = String(valor);
+  linha.appendChild(entrada);
+  return linha;
+}
+
+function campoTexto(id, rotulo, valor, dica) {
+  const linha = document.createElement("label");
+  linha.className = "cfg-lin";
+  linha.textContent = rotulo;
+  const entrada = document.createElement("input");
+  entrada.id = id;
+  entrada.value = valor;
+  entrada.autocomplete = "off";
+  linha.appendChild(entrada);
+  if (dica) {
+    const aviso_ = document.createElement("span");
+    aviso_.className = "cfg-dica";
+    aviso_.textContent = dica;
+    linha.appendChild(aviso_);
+  }
+  return linha;
+}
+
+function renderParams(tipo, params) {
+  const caixa = q("rParams");
+  const dados = params || {};
+  caixa.textContent = "";
+  const item = catalogoRegras.find((t) => t.tipo === tipo);
+  q("rAjuda").textContent = item && item.ajuda ? item.ajuda : "";
+  if (tipo === "limite_passos") {
+    caixa.appendChild(campoNumero("rPassos", "Passos no turno",
+      dados.passos || 8, 2, 40));
+  } else if (tipo === "limite_chamadas") {
+    caixa.appendChild(campoNumero("rChamadas", "Chamadas de ferramenta",
+      dados.chamadas || 40, 1, 200));
+  } else if (tipo === "limite_resposta") {
+    caixa.appendChild(campoNumero("rCaracteres", "Caracteres na resposta",
+      dados.caracteres || 300, 80, 20000));
+  } else if (tipo === "bloquear" || tipo === "permitir") {
+    caixa.appendChild(campoTexto("rFerramentas", "Ferramentas",
+      (dados.ferramentas || []).join(", "), "Listar, ler, ver_imagem, gravar, executar"));
+  }
+}
+
+function paramsDoFormulario() {
+  const tipo = q("rTipo").value;
+  if (tipo === "limite_passos") { return { passos: Number(q("rPassos").value) }; }
+  if (tipo === "limite_chamadas") { return { chamadas: Number(q("rChamadas").value) }; }
+  if (tipo === "limite_resposta") { return { caracteres: Number(q("rCaracteres").value) }; }
+  if (tipo === "bloquear" || tipo === "permitir") {
+    const lista = q("rFerramentas").value.split(",").map((item) => item.trim());
+    return { ferramentas: lista.filter((item) => item.length) };
+  }
+  return {};
+}
+
+function renderRegrasDoAgente(marcados) {
+  const caixa = q("aRegras");
+  caixa.textContent = "";
+  if (!listaRegras.length) {
+    const dica = document.createElement("span");
+    dica.className = "cfg-dica";
+    dica.textContent = "Nenhuma regra criada (aba Regras).";
+    caixa.appendChild(dica);
+    return;
+  }
+  for (const regra of listaRegras) {
+    const rotulo = document.createElement("label");
+    const caixa_ = document.createElement("input");
+    caixa_.type = "checkbox";
+    caixa_.value = regra.id;
+    caixa_.checked = marcados.indexOf(regra.id) >= 0;
+    const texto = document.createElement("span");
+    texto.textContent = regra.nome;
+    rotulo.append(caixa_, texto);
+    caixa.appendChild(rotulo);
+  }
+}
+
+function renderAgentesDaRegra(regraId) {
+  const caixa = q("rAgentes");
+  caixa.textContent = "";
+  if (!listaAgentes.length) {
+    const dica = document.createElement("span");
+    dica.className = "cfg-dica";
+    dica.textContent = "Nenhum agente criado ainda.";
+    caixa.appendChild(dica);
+    return;
+  }
+  for (const agente of listaAgentes) {
+    const rotulo = document.createElement("label");
+    const caixa_ = document.createElement("input");
+    caixa_.type = "checkbox";
+    caixa_.value = agente.id;
+    caixa_.checked = (agente.regras || []).indexOf(regraId) >= 0;
+    caixa_.addEventListener("change", async () => {
+      try {
+        await Atenas.enviar("/api/regras/vincular", {
+          regra: regraId, agentes: [agente.id], ligado: caixa_.checked,
+        });
+        aviso(q("rStatus"), "vínculo atualizado");
+        await carregarAgentes();
+      } catch (erro) {
+        aviso(q("rStatus"), erro.message, true);
+      }
+    });
+    const texto = document.createElement("span");
+    texto.textContent = agente.nome;
+    rotulo.append(caixa_, texto);
+    caixa.appendChild(rotulo);
+  }
+}
+
+function editarRegra(ident) {
+  editandoReg = ident;
+  const regra = listaRegras.find((item) => item.id === ident) || null;
+  renderTipos();
+  q("rTipo").value = regra ? regra.tipo : (catalogoRegras[0] || {}).tipo || "";
+  q("rTipo").disabled = Boolean(regra);
+  q("rNome").value = regra ? regra.nome : "";
+  renderParams(q("rTipo").value, regra ? regra.params : {});
+  q("rTexto").value = regra ? regra.texto || "" : "";
+  q("rAtiva").checked = regra ? regra.ativa !== false : true;
+  renderAgentesDaRegra(ident);
+  q("rRemover").hidden = !regra;
+  q("rgCampos").hidden = false;
+  q("rgVazio").hidden = true;
+  aviso(q("rStatus"), "");
+  renderRegras();
+}
+
+async function carregarRegras() {
+  try {
+    const dados = await Atenas.pedir("/api/regras");
+    catalogoRegras = dados.tipos || [];
+    listaRegras = dados.regras || [];
+    if (editandoReg && !listaRegras.some((item) => item.id === editandoReg)) {
+      editandoReg = "";
+    }
+    renderRegras();
+    if (editandoReg) { editarRegra(editandoReg); }
+    else if (listaRegras.length) { editarRegra(listaRegras[0].id); }
+    else { q("rgVazio").hidden = false; q("rgCampos").hidden = true; }
+  } catch (erro) {
+    aviso(q("rStatus"), erro.message, true);
+  }
+}
+
+async function salvarRegra() {
+  const corpo = {
+    id: editandoReg || "",
+    nome: q("rNome").value,
+    tipo: q("rTipo").value,
+    params: paramsDoFormulario(),
+    texto: q("rTexto").value,
+    ativa: q("rAtiva").checked,
+  };
+  aviso(q("rStatus"), "salvando…");
+  try {
+    const dados = await Atenas.enviar("/api/regras/salvar", corpo);
+    editandoReg = dados.regra.id;
+    await carregarRegras();
+    editarRegra(editandoReg);
+    aviso(q("rStatus"), "salvo");
+  } catch (erro) {
+    aviso(q("rStatus"), erro.message, true);
+  }
+}
+
+async function removerRegra() {
+  if (!editandoReg) { return; }
+  try {
+    await Atenas.enviar("/api/regras/apagar", { id: editandoReg });
+    editandoReg = "";
+    q("rgCampos").hidden = true;
+    q("rgVazio").hidden = false;
+    await carregarRegras();
+    aviso(q("rStatus"), "");
+  } catch (erro) {
+    aviso(q("rStatus"), erro.message, true);
+  }
+}
+
+q("rgNovo").addEventListener("click", () => { editarRegra(""); q("rNome").focus(); });
+q("rSalvar").addEventListener("click", salvarRegra);
+q("rRemover").addEventListener("click", removerRegra);
+q("rTipo").addEventListener("change", () => renderParams(q("rTipo").value, {}));
+
+
+/* ---------------- prompt geral ---------------- */
+
+// Os textos que valem para todos os agentes. Ficam em dados/prompts/*.md e o
+// turno lê o arquivo a cada mensagem: salvar aqui vale na hora.
+
+let listaPrompts = [];
+let promptAtual = "sistema";
+
+function contarPrompt() {
+  q("prContagem").textContent = q("prTexto").value.length + " caracteres";
+}
+
+function mostrarPrompt(nome) {
+  promptAtual = nome;
+  const item = listaPrompts.find((p) => p.nome === nome) || null;
+  q("prSistema").classList.toggle("ativo", nome === "sistema");
+  q("prEconomia").classList.toggle("ativo", nome === "economia");
+  q("prTexto").value = item ? item.texto : "";
+  contarPrompt();
+  aviso(q("prStatus"), "");
+}
+
+async function carregarPrompt() {
+  try {
+    const dados = await Atenas.pedir("/api/prompt");
+    listaPrompts = dados.prompts || [];
+    mostrarPrompt(promptAtual);
+  } catch (erro) {
+    aviso(q("prStatus"), erro.message, true);
+  }
+}
+
+async function salvarPrompt(restaurar) {
+  const corpo = { nome: promptAtual, restaurar: Boolean(restaurar) };
+  if (!restaurar) { corpo.texto = q("prTexto").value; }
+  aviso(q("prStatus"), "salvando…");
+  try {
+    const dados = await Atenas.enviar("/api/prompt/salvar", corpo);
+    await carregarPrompt();
+    mostrarPrompt(dados.nome);
+    aviso(q("prStatus"), restaurar ? "padrão restaurado" : "salvo");
+  } catch (erro) {
+    aviso(q("prStatus"), erro.message, true);
+  }
+}
+
+q("prSistema").addEventListener("click", () => mostrarPrompt("sistema"));
+q("prEconomia").addEventListener("click", () => mostrarPrompt("economia"));
+q("prSalvar").addEventListener("click", () => salvarPrompt(false));
+q("prRestaurar").addEventListener("click", () => salvarPrompt(true));
+q("prTexto").addEventListener("input", contarPrompt);
+
 /* ---------------- início ---------------- */
 
 (async () => {
   await carregarProvedores();
   await carregarAgentes();
+  await carregarRegras();
+  await carregarPrompt();
 })();
 
 

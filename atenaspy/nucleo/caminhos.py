@@ -11,7 +11,9 @@ import os
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Nada aqui dentro pode ser lido ou gravado pela interface.
-PROTEGIDOS = (("dados", "token"),)
+# Segredos do app: a aba raiz mostra estes arquivos, mas ninguém os abre
+# nem os regrava pela interface ou pelas ferramentas.
+PROTEGIDOS = (("dados", "token"), ("dados", "segredos.json"))
 
 
 class CaminhoInvalido(Exception):
