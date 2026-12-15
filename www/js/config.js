@@ -11,6 +11,7 @@ let editandoAg = "";
 let listaProjetos = [];
 let listaRegras = [];
 let catalogoRegras = [];
+let catalogoFerramentas = [];
 let editandoReg = "";
 
 // O estado é só classe: a cor fica no CSS, nada de style inline.
@@ -410,21 +411,33 @@ function campoNumero(id, rotulo, valor, minimo, maximo) {
   return linha;
 }
 
-function campoTexto(id, rotulo, valor, dica) {
-  const linha = document.createElement("label");
+// As ferramentas vêm do catálogo do código: nada de digitar nome à mão, e
+// ferramenta nova no app aparece aqui sozinha.
+function campoFerramentas(marcadas) {
+  const escolhidas = marcadas || [];
+  const linha = document.createElement("div");
   linha.className = "cfg-lin";
-  linha.textContent = rotulo;
-  const entrada = document.createElement("input");
-  entrada.id = id;
-  entrada.value = valor;
-  entrada.autocomplete = "off";
-  linha.appendChild(entrada);
-  if (dica) {
-    const aviso_ = document.createElement("span");
-    aviso_.className = "cfg-dica";
-    aviso_.textContent = dica;
-    linha.appendChild(aviso_);
+  linha.textContent = "Ferramentas";
+  const caixa = document.createElement("div");
+  caixa.id = "rFerramentas";
+  caixa.className = "cfg-ag-projs";
+  for (const ferramenta of catalogoFerramentas) {
+    const rotulo = document.createElement("label");
+    rotulo.title = ferramenta.descricao || "";
+    const caixa_ = document.createElement("input");
+    caixa_.type = "checkbox";
+    caixa_.value = ferramenta.nome;
+    caixa_.checked = escolhidas.indexOf(ferramenta.nome) >= 0;
+    const texto = document.createElement("span");
+    texto.textContent = ferramenta.nome;
+    rotulo.append(caixa_, texto);
+    caixa.appendChild(rotulo);
   }
+  linha.appendChild(caixa);
+  const dica = document.createElement("span");
+  dica.className = "cfg-dica";
+  dica.textContent = "A lista sai do código do app: ferramenta nova aparece aqui sozinha.";
+  linha.appendChild(dica);
   return linha;
 }
 
@@ -444,8 +457,7 @@ function renderParams(tipo, params) {
     caixa.appendChild(campoNumero("rCaracteres", "Caracteres na resposta",
       dados.caracteres || 300, 80, 20000));
   } else if (tipo === "bloquear" || tipo === "permitir") {
-    caixa.appendChild(campoTexto("rFerramentas", "Ferramentas",
-      (dados.ferramentas || []).join(", "), "Listar, ler, ver_imagem, gravar, executar"));
+    caixa.appendChild(campoFerramentas(dados.ferramentas));
   }
 }
 
@@ -455,8 +467,11 @@ function paramsDoFormulario() {
   if (tipo === "limite_chamadas") { return { chamadas: Number(q("rChamadas").value) }; }
   if (tipo === "limite_resposta") { return { caracteres: Number(q("rCaracteres").value) }; }
   if (tipo === "bloquear" || tipo === "permitir") {
-    const lista = q("rFerramentas").value.split(",").map((item) => item.trim());
-    return { ferramentas: lista.filter((item) => item.length) };
+    const marcadas = [];
+    q("rFerramentas").querySelectorAll("input").forEach((caixa) => {
+      if (caixa.checked) { marcadas.push(caixa.value); }
+    });
+    return { ferramentas: marcadas };
   }
   return {};
 }
@@ -540,6 +555,7 @@ async function carregarRegras() {
   try {
     const dados = await Atenas.pedir("/api/regras");
     catalogoRegras = dados.tipos || [];
+    catalogoFerramentas = dados.ferramentas || [];
     listaRegras = dados.regras || [];
     if (editandoReg && !listaRegras.some((item) => item.id === editandoReg)) {
       editandoReg = "";

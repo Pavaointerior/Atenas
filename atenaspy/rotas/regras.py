@@ -11,6 +11,7 @@ from atenaspy.nucleo import agentes, caminhos, regras
 def catalogo(consulta):
     """O que a tela precisa para desenhar a aba: tipos, regras e agentes."""
     return {"tipos": regras.tipos(),
+            "ferramentas": regras.ferramentas_disponiveis(),
             "regras": regras.listar(caminhos.dados()),
             "agentes": agentes.listar(caminhos.dados())}
 

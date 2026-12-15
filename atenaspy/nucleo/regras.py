@@ -22,7 +22,23 @@ import re
 import time
 
 PADRAO_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+# Só usado se o catálogo do agente não puder ser lido (import tardio falhando).
 FERRAMENTAS = ("listar", "ler", "ver_imagem", "gravar", "executar")
+
+
+def ferramentas_disponiveis():
+    """As ferramentas que existem no código do agente, com a descrição delas.
+
+    A lista é derivada de `agente.FERRAMENTAS`, não escrita aqui: ferramenta
+    nova no código aparece sozinha na tela de regras.
+    """
+    try:
+        from atenaspy.nucleo import agente
+        return [{"nome": item["function"]["name"],
+                 "descricao": item["function"].get("description", "")}
+                for item in agente.FERRAMENTAS]
+    except Exception:  # borda: sem agente importável, o fallback mantém a tela viva
+        return [{"nome": nome, "descricao": ""} for nome in FERRAMENTAS]
 FAIXA_PASSOS = (2, 40)
 FAIXA_CHAMADAS = (1, 200)
 FAIXA_CARACTERES = (80, 20000)
@@ -39,13 +55,13 @@ def tipos():
         {"tipo": "limite_chamadas", "rotulo": "Limitar chamadas de ferramenta",
          "params": {"chamadas": 40},
          "ajuda": "Teto de chamadas de ferramenta em um turno."},
-        {"tipo": "bloquear", "rotulo": "Bloquear ferramentas",
+        {"tipo": "bloquear", "rotulo": "Bloquear ferramentas do agente",
          "params": {"ferramentas": []},
          "ajuda": "O agente não pode usar estas ferramentas."},
-        {"tipo": "permitir", "rotulo": "Deixar só estas ferramentas",
+        {"tipo": "permitir", "rotulo": "Permitir apenas estas ferramentas",
          "params": {"ferramentas": []},
          "ajuda": "Quando preenchido, o agente só usa as ferramentas listadas."},
-        {"tipo": "limite_resposta", "rotulo": "Instruir tamanho da resposta",
+        {"tipo": "limite_resposta", "rotulo": "Instruir o tamanho da resposta",
          "params": {"caracteres": 300},
          "ajuda": "Entra no prompt como instrução; não trunca a resposta."},
     ]
@@ -75,10 +91,11 @@ def _inteiro(valor, padrao, faixa):
 def _lista_ferramentas(valor):
     if isinstance(valor, str):
         valor = re.split(r"[,\n]+", valor)
+    validas = {item["nome"] for item in ferramentas_disponiveis()}
     limpas = []
     for item in valor or []:
         item = str(item).strip().lower()
-        if item in FERRAMENTAS and item not in limpas:
+        if item in validas and item not in limpas:
             limpas.append(item)
     return limpas
 

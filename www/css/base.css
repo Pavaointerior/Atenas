@@ -428,6 +428,8 @@ pre {
 /* Os dois blocos grandes do formulário: Modelos e Identidade. */
 #pModelos { height: 100px; }
 #aIdentidade { height: 200px; }
+#prTexto { height: 320px; }
+#rTexto { height: 90px; }
 /* Duas colunas dentro do formulário: longos à esquerda, curtos à direita.
    auto-fit em vez de breakpoint: só empilha quando realmente não couber
    (~340px), e nunca em tablet, retrato ou paisagem. */
