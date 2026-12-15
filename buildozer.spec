@@ -25,6 +25,12 @@ p4a.bootstrap = webview
 # apagava os .pyc no aparelho ficava sem codigo e o boot travava na primeira
 # tela (ninguem responde na porta do p4a). Fixado aqui para o APK levar os .py.
 p4a.branch = master
+# Os .py vao para o APK como .py, nao como .pyc. Sem esta chave o p4a chama
+# make_tar(byte_compile_python=True) do bootstrap e o private.tar sai so com
+# bytecode: no aparelho nao existe atenaspy/nucleo/*.py (o editor lista .pyc,
+# "Limpar .pyc"/"Reiniciar app" apaga o proprio codigo e o boot morre).
+# Com ela o p4a recebe --no-byte-compile-python (buildozer 1.6.0).
+android.no-byte-compile-python = 1
 # Porta em que o bootstrap `webview` do p4a procura o servidor e troca a
 # `_load.html` pela pagina de verdade. O default do p4a é 5000: sem esta
 # linha a WebView nunca acha o servidor. Quem escuta aqui é o servidor de
