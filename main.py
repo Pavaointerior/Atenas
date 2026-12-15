@@ -115,21 +115,23 @@ def rodar_boot():
     try:
         from atenaspy.nucleo import barras
 
-        # Antes de qualquer página: a WebView nasce branca e é isso que
-        # aparece entre a presplash e a tela de boot.
+        # A WebView nasce branca; a tela de boot tem o mesmo fundo aplicado
+        # aqui. Pintar e já abrir a página, antes de mexer nas barras do
+        # sistema, evita que o branco e o verde fiquem visíveis no meio do
+        # boot: a página entra em cima da pintura.
         barras.pintar_webview(0xFF0E1214)
     except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
         print(f"[atenas] fundo da WebView: {erro}", flush=True)
-    try:
-        preparar_barras()
-    except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
-        print(f"[atenas] barras do sistema: {erro}", flush=True)
     try:
         abrir_webview(endereco)
     except Exception as erro:  # jnius ausente ou WebView indisponível  # noqa: BLE001
         print(f"[atenas] nao consegui abrir a WebView: {erro}", flush=True)
         print("Abra manualmente:", flush=True)
         print(endereco, flush=True)
+    try:
+        preparar_barras()
+    except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
+        print(f"[atenas] barras do sistema: {erro}", flush=True)
     try:
         threading.Event().wait()
     except KeyboardInterrupt:
