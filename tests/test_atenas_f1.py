@@ -260,13 +260,29 @@ class TestServidorF1(BaseComRaiz):
         self.assertEqual(codigo, 405)
 
     def test_limpar_pyc(self):
-        os.makedirs(os.path.join(self.tmp, "__pycache__"), exist_ok=True)
-        aberto = os.path.join(self.tmp, "__pycache__", "x.pyc")
+        # .py presente: o bytecode pode sair (o Python recria)
+        open(os.path.join(self.tmp, "mod.py"), "w").close()
+        aberto = os.path.join(self.tmp, "mod.pyc")
         open(aberto, "wb").close()
+        pasta = os.path.join(self.tmp, "__pycache__")
+        os.makedirs(pasta, exist_ok=True)
+        dentro = os.path.join(pasta, "mod.cpython-311.pyc")
+        open(dentro, "wb").close()
         codigo, bruto = self.pedir("POST", "/api/limpar-pyc", {})
         self.assertEqual(codigo, 200)
-        self.assertGreaterEqual(json.loads(bruto)["removidos"], 1)
+        self.assertGreaterEqual(json.loads(bruto)["removidos"], 2)
         self.assertFalse(os.path.exists(aberto))
+        self.assertFalse(os.path.exists(dentro))
+
+    def test_limpar_pyc_sem_fonte_nao_apaga(self):
+        # .pyc sem .py ao lado E o codigo: apagar quebra o boot do APK
+        pasta = os.path.join(self.tmp, "orfaos", "__pycache__")
+        os.makedirs(pasta, exist_ok=True)
+        dentro = os.path.join(pasta, "so_bytecode.pyc")
+        open(dentro, "wb").close()
+        codigo, bruto = self.pedir("POST", "/api/limpar-pyc", {})
+        self.assertEqual(codigo, 200)
+        self.assertTrue(os.path.exists(dentro))
 
 
 if __name__ == "__main__":

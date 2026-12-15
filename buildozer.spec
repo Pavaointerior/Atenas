@@ -20,7 +20,11 @@ android.numeric_version = 1
 # F0 não precisa de nada além da stdlib.
 requirements = python3
 p4a.bootstrap = webview
-p4a.branch = develop
+# Branch estavel do python-for-android (o default do buildozer). No `develop`
+# o p4a compila os modulos do app para .pyc e o APK sai sem os fontes: quem
+# apagava os .pyc no aparelho ficava sem codigo e o boot travava na primeira
+# tela (ninguem responde na porta do p4a). Fixado aqui para o APK levar os .py.
+p4a.branch = master
 # Porta em que o bootstrap `webview` do p4a procura o servidor e troca a
 # `_load.html` pela pagina de verdade. O default do p4a é 5000: sem esta
 # linha a WebView nunca acha o servidor. Quem escuta aqui é o servidor de

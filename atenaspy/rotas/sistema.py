@@ -109,21 +109,34 @@ def log(consulta):
 
 
 def limpar_pyc(consulta, corpo):
+    """Apaga bytecode só onde o .py correspondente existe.
+
+    Um `.pyc` sem o `.py` ao lado é o próprio código do modulo: apagar deixa
+    o import falhar e o boot do APK morre na primeira tela (ninguem responde
+    na porta do p4a). Por isso a limpeza e conservadora: pasta sem fonte
+    nenhum e ignorada e, dentro de `__pycache__`, so sai o bytecode de
+    modulos que tem `.py` na pasta.
+    """
     removidos = 0
     raiz = caminhos.raiz()
     for pasta, subpastas, arquivos in os.walk(raiz):
         if ".buildozer" in subpastas:
             subpastas.remove(".buildozer")
+        fontes = {nome[:-3] for nome in arquivos if nome.endswith(".py")}
         for nome in list(subpastas):
             if nome == "__pycache__":
-                alvo = os.path.join(pasta, nome)
-                for interno in os.listdir(alvo):
-                    os.remove(os.path.join(alvo, interno))
-                    removidos += 1
-                os.rmdir(alvo)
                 subpastas.remove(nome)
+                alvo = os.path.join(pasta, nome)
+                if not fontes:
+                    continue  # sem .py na pasta, o bytecode e o codigo
+                for interno in os.listdir(alvo):
+                    if interno.split(".")[0] in fontes:
+                        os.remove(os.path.join(alvo, interno))
+                        removidos += 1
+                if not os.listdir(alvo):
+                    os.rmdir(alvo)
         for nome in arquivos:
-            if nome.endswith(".pyc"):
+            if nome.endswith(".pyc") and nome[:-4] in fontes:
                 os.remove(os.path.join(pasta, nome))
                 removidos += 1
     return {"removidos": removidos}
