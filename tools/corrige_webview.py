@@ -12,6 +12,10 @@ O retorno da janela do Android usa os ganchos que o próprio PythonActivity já
 tem (`registerActivityResultListener` e `addPermissionsCallback`). Só roda no
 CI, numa cópia do p4a; o repositório do p4a não é alterado.
 
+Tambem deixa a janela pronta antes do primeiro quadro (barras transparentes,
+conteudo de ponta a ponta) e a WebView na cor do app (#0e1214), para nao
+piscar branco nem reencaixar a tela no boot.
+
 Uso:
     python tools/corrige_webview.py CAMINHO_DO_P4A
 """
@@ -183,11 +187,45 @@ MEMBROS = MEMBROS_ANCORA + """
                     });
         }
     }
+
+    // Janela pronta antes do primeiro quadro: barras transparentes e conteudo
+    // de ponta a ponta. Os icones das barras ficam por conta do Python.
+    private void atenasPrepararJanela() {
+        try {
+            android.view.Window janela = getWindow();
+            janela.addFlags(
+                    android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            janela.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            janela.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                janela.setNavigationBarContrastEnforced(false);
+                janela.setStatusBarContrastEnforced(false);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                janela.setDecorFitsSystemWindows(false);
+            } else {
+                janela.getDecorView().setSystemUiVisibility(
+                        android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            }
+        } catch (Exception erro) {
+            android.util.Log.e("ATENAS-JANELA", "nao consegui preparar a janela: " + erro);
+        }
+    }
     // ---- fim do trecho do Atenas ----
 """
 
 USO_ANCORA = "            mLayout = new AbsoluteLayout(PythonActivity.mActivity);\n"
 USO = "            mWebView.setWebChromeClient(new AtenasChromeClient());\n" + USO_ANCORA
+
+# A janela nasce pronta (antes de mostrar a presplash) e a WebView nasce na cor do
+# app: sem isto ela desenha branco ate a primeira pagina pintar.
+CRIAR_ANCORA = "        this.showLoadingScreen();\n"
+CRIAR = "        atenasPrepararJanela();\n" + CRIAR_ANCORA
+FUNDO_ANCORA = "            mWebView = new WebView(PythonActivity.mActivity);\n"
+FUNDO = FUNDO_ANCORA + "            mWebView.setBackgroundColor(0xFF0E1214);\n"
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Dá seletor de arquivos e mídia à WebView do p4a.")
@@ -210,7 +248,7 @@ def main(argv=None):
         if gancho not in fonte:
             print(f"o p4a mudou: o PythonActivity.java não tem mais {gancho}", file=sys.stderr)
             return 1
-    for ancora in (IMPORTS_ANCORA, MEMBROS_ANCORA, USO_ANCORA):
+    for ancora in (IMPORTS_ANCORA, MEMBROS_ANCORA, USO_ANCORA, CRIAR_ANCORA, FUNDO_ANCORA):
         if fonte.count(ancora) != 1:
             print("ponto de ancoragem não encontrado (ou repetido):", ancora.strip(), file=sys.stderr)
             return 1
@@ -218,6 +256,8 @@ def main(argv=None):
     fonte = fonte.replace(IMPORTS_ANCORA, IMPORTS, 1)
     fonte = fonte.replace(MEMBROS_ANCORA, MEMBROS, 1)
     fonte = fonte.replace(USO_ANCORA, USO, 1)
+    fonte = fonte.replace(CRIAR_ANCORA, CRIAR, 1)
+    fonte = fonte.replace(FUNDO_ANCORA, FUNDO, 1)
     with open(caminho, "w", encoding="utf-8") as f:
         f.write(fonte)
     print("corrigido:", caminho)

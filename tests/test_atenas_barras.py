@@ -280,3 +280,18 @@ def test_acompanhar_pinta_ao_ligar(monkeypatch):
     janela = montar(monkeypatch)
     assert barras.acompanhar(intervalo=0.05) is True
     assert (janela.status, janela.nav) == (0, 0)
+
+
+def test_fundo_da_url_boot_e_escuro_e_cards_sao_claros():
+    assert barras.fundo_da_url(None) == barras.FUNDO_CHAT
+    assert barras.fundo_da_url("file:///android_asset/_load.html") == barras.FUNDO_CHAT
+    assert barras.fundo_da_url("http://127.0.0.1:5002/") == barras.FUNDO_CHAT
+    assert barras.fundo_da_url("http://127.0.0.1:41873/?token=x") == barras.FUNDO_CLARO
+    assert barras.fundo_da_url("http://127.0.0.1:41873/chat?token=x") == barras.FUNDO_CHAT
+
+
+def test_janela_ja_ajustada_pelo_java_nao_reencaixa(monkeypatch):
+    janela = montar(monkeypatch)
+    barras._APLICADO["encaixa"] = True
+    barras.pintar(barras.FUNDO_CHAT)
+    assert janela.nao_encaixa is None

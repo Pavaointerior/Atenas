@@ -32,12 +32,26 @@
 const botao = document.getElementById("subir");
 const estado = document.getElementById("estado");
 
-// A janela do Android reencaixa as barras ao abrir: a logo so aparece
-// depois disso, uma vez, ja no lugar final.
-setTimeout(() => { document.body.classList.add("visivel"); }, 350);
-
-// Tres segundos com a logo, depois o botao entra sem trocar de tela.
-setTimeout(() => { botao.classList.add("pronto"); }, 3000);
+// A janela e a WebView ja nascem prontas (tema + Java): a logo so precisa
+// estar decodificada. Aparece uma vez, no lugar final, e o botao entra logo
+// depois, no espaco que ja esta reservado.
+const imagem = document.getElementById("logo");
+let visto = false;
+try {
+  // Se a pagina for recarregada, nao repete o fade: mostra tudo de uma vez.
+  visto = sessionStorage.getItem("atenas-boot") === "1";
+  sessionStorage.setItem("atenas-boot", "1");
+} catch (erro) { /* sem storage: so perde o atalho */ }
+if (visto) {
+  document.body.style.transition = "none";
+  botao.style.transition = "none";
+}
+const mostrar = () => requestAnimationFrame(() => {
+  document.body.classList.add("visivel");
+  if (visto) { botao.classList.add("pronto"); return; }
+  setTimeout(() => { botao.classList.add("pronto"); }, 500);
+});
+(imagem.decode ? imagem.decode() : Promise.resolve()).then(mostrar, mostrar);
 
 botao.addEventListener("click", async () => {
   botao.disabled = true;

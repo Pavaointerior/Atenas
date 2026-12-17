@@ -17,6 +17,7 @@ import logging
 logger = logging.getLogger(__name__)
 import os
 import threading
+import time
 
 from atenaspy.servidor import HOST, PORTA_PADRAO, subir
 
@@ -85,6 +86,26 @@ def caminho_da_pagina_boot():
     return os.path.join(caminhos.www(), "icones", "_boot.html")
 
 
+def garantir_boot_na_webview(endereco, espera=2.0):
+    """Abre a tela de boot so se a WebView ainda nao a carregou.
+
+    O Java do p4a ja carrega esta mesma URL assim que a porta responde; abrir
+    de novo recarregava a pagina e a logo sumia e voltava. A carga manual fica
+    so de reserva (ex.: app reaberto com o processo ainda vivo).
+    """
+    from atenaspy.nucleo import barras
+
+    base = endereco.rstrip("/")
+    limite = time.monotonic() + espera
+    while time.monotonic() < limite:
+        url = barras.url_atual()
+        if url and url.rstrip("/").startswith(base):
+            return False
+        time.sleep(0.15)
+    abrir_webview(endereco)
+    return True
+
+
 def subir_servidor_principal():
     """Chamado pelo botão da tela de boot: sobe o HTTP e abre a WebView.
 
@@ -122,7 +143,7 @@ def rodar_boot():
     except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
         print(f"[atenas] barras do sistema: {erro}", flush=True)
     try:
-        abrir_webview(endereco)
+        garantir_boot_na_webview(endereco)
     except Exception as erro:  # jnius ausente ou WebView indisponível  # noqa: BLE001
         print(f"[atenas] nao consegui abrir a WebView: {erro}", flush=True)
         print("Abra manualmente:", flush=True)

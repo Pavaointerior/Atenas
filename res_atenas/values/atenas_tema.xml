@@ -2,7 +2,11 @@
 <resources>
     <style name="AtenasTema" parent="@android:style/Theme.NoTitleBar">
         <item name="android:windowBackground">#0e1214</item>
-        <item name="android:statusBarColor">#0e1214</item>
-        <item name="android:navigationBarColor">#0e1214</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Android 12+: splash do sistema lisa, sem o icone do app no meio. -->
+        <item name="android:windowSplashScreenBackground">#0e1214</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>

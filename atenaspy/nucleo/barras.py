@@ -44,7 +44,9 @@ TRANSPARENTE = 0
 APARENCIA_ESCURA = 8 | 16  # LIGHT_STATUS_BARS | LIGHT_NAVIGATION_BARS
 
 # O que já foi aplicado, para não repetir chamadas que reencaixam a janela.
-_APLICADO = {"cor": None, "encaixa": False}
+# "encaixa": o Java do APK (tools/corrige_webview.py) ja deixou a janela de ponta
+# a ponta em onCreate; refazer isto aqui reencaixaria a tela no meio do boot.
+_APLICADO = {"cor": None, "encaixa": True}
 
 
 def no_android():
@@ -77,6 +79,27 @@ def caminho_da_url(url):
         limpa = limpa.split("://", 1)[1]
         limpa = limpa[limpa.find("/"):] if "/" in limpa else "/"
     return limpa or "/"
+
+
+def fundo_da_url(url):
+    """Fundo da tela que a WebView mostra agora.
+
+    O boot (asset do APK e a tela da porta de boot) e o chat sao escuros; so as
+    telas dos cards sao claras. Sem URL, vale o escuro do boot.
+    """
+    if not url or url.startswith("file:"):
+        return FUNDO_CHAT
+    from urllib.parse import urlsplit
+
+    from atenaspy.boot import PORTA_BOOT
+
+    try:
+        porta = urlsplit(url).port
+    except ValueError:
+        porta = None
+    if porta == PORTA_BOOT:
+        return FUNDO_CHAT
+    return fundo_da_tela(caminho_da_url(url))
 
 
 def _na_ui_thread(funcao):
@@ -130,6 +153,7 @@ def _aplicar(cor):
 
     if api >= 30:
         # Só na primeira vez: repetir isto reencaixa a janela e a tela pisca.
+        # (No APK o Java ja fez isto em onCreate; aqui so roda sem o conserto.)
         if not _APLICADO["encaixa"]:
             janela.setDecorFitsSystemWindows(False)
             _APLICADO["encaixa"] = True
@@ -256,10 +280,14 @@ def _seguir(intervalo):
     """Repinta só quando a cor de fundo da tela muda."""
     cor = None
     while True:
-        nova = fundo_da_tela(caminho_da_url(url_atual()))
-        if nova != cor:
-            cor = nova
-            pintar(cor)
+        url = url_atual()
+        # A thread de UI pode demorar a responder: sem URL, mantem a cor atual
+        # (trocar para o escuro por engano faria os icones piscarem).
+        if url is not None or cor is None:
+            nova = fundo_da_url(url)
+            if nova != cor:
+                cor = nova
+                pintar(cor)
         time.sleep(intervalo)
 
 
@@ -267,6 +295,6 @@ def acompanhar(intervalo=1.0):
     """Pinta agora e segue as navegações. True no APK, False fora dele."""
     if not no_android():
         return False
-    pintar()
+    pintar(FUNDO_CHAT)
     threading.Thread(target=_seguir, args=(intervalo,), daemon=True).start()
     return True
