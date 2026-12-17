@@ -48,9 +48,13 @@ icon.filename = %(source.dir)s/www/icones/ic_launcher.png
 # Primeira tela do app: a logo do Atenas sobre o verde do tema. Sem esta
 # linha o p4a usa o presplash padrao dele (logo do python-for-android), que
 # era a "logo errada" exibida antes da tela de boot.
-presplash.filename = %(source.dir)s/www/icones/presplash.png
+# Presplash liso (sem logo): a logo existe so na _boot.html, sem troca.
+presplash.filename = %(source.dir)s/www/icones/presplash_liso.png
 # Fundo da tela de entrada: o verde do chat, para nao piscar outra cor no boot.
 android.presplash_color = #0e1214
+# Tema nativo escuro: janela e barras abrem no verde do app.
+android.apptheme = @style/AtenasTema
+android.add_resources = res_atenas
 # Pagina de carregamento da WebView (substitui a _load.html do p4a,
 # que mostrava barras roxas): fundo do tema e o logo.
 android.add_assets = www/icones/_load.html:_load.html, www/icones/_boot.html:_boot.html

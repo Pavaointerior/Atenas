@@ -10,6 +10,8 @@
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   body{display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:clamp(18px,4vh,40px);padding:24px;box-sizing:border-box}
+  body{opacity:0;transition:opacity .5s ease}
+  body.visivel{opacity:1}
   #logo{width:min(58vmin,340px);height:auto;display:block}
   /* O espaco do botao ja existe: nada se desloca quando ele aparece. */
   .vaga{height:52px;display:flex;align-items:center}
@@ -29,6 +31,10 @@
 "use strict";
 const botao = document.getElementById("subir");
 const estado = document.getElementById("estado");
+
+// A janela do Android reencaixa as barras ao abrir: a logo so aparece
+// depois disso, uma vez, ja no lugar final.
+setTimeout(() => { document.body.classList.add("visivel"); }, 350);
 
 // Tres segundos com a logo, depois o botao entra sem trocar de tela.
 setTimeout(() => { botao.classList.add("pronto"); }, 3000);

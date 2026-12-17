@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurações · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Configurações</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+
+  <main class="coluna">
+    <div class="cfg-abas">
+      <button class="cfg-aba ativo" data-aba="provedores">Provedores</button>
+      <button class="cfg-aba" data-aba="agentes">Agentes</button>
+      <button class="cfg-aba" data-aba="regras">Regras</button>
+    </div>
+
+    <!-- ---------- PROVEDORES ---------- -->
+    <section id="painel-provedores" class="cfg-corpo">
+      <div class="cfg-lista">
+        <div class="cfg-lista-cab">
+          <span>Seus provedores</span>
+          <button id="provNovo" class="cfg-mais" title="Adicionar provedor">+</button>
+        </div>
+        <div id="provItens" class="cfg-itens"></div>
+      </div>
+
+      <div class="cfg-form">
+        <div id="provCampos" class="cfg-campos" hidden>
+          <div class="cfg-duas">
+
+            <div class="cfg-pilha">
+              <label class="cfg-lin">Nome<input id="pNome" autocomplete="off"></label>
+              <label class="cfg-lin">Tipo de API
+                <select id="pTipo">
+                  <option value="openai">Compatível com OpenAI</option>
+                  <option value="anthropic">Anthropic (Claude)</option>
+                </select>
+              </label>
+              <label class="cfg-lin">Endereço da API<input id="pUrl" autocomplete="off"></label>
+              <label class="cfg-lin">Chave da API
+                <input id="pChave" type="password" autocomplete="new-password" title="A chave nunca volta para a tela. Deixe vazio para manter a guardada.">
+                <span class="cfg-dica">Vazio mantém a guardada.</span>
+              </label>
+              <label class="cfg-lin">Modelos
+                <textarea id="pModelos" rows="3" spellcheck="false" title="Um por linha, ou separados por vírgula."></textarea>
+              </label>
+            </div>
+
+            <div class="cfg-pilha">
+              <label class="cfg-lin">Máximo de tokens<input id="pMaxTokens" type="number" min="0"></label>
+              <label class="cfg-lin">Janela de contexto
+                <input id="pContexto" type="number" min="1000" title="Serve só para o medidor de uso.">
+              </label>
+              <label class="cfg-lin" id="linPensamento">Raciocínio
+                <select id="pPensamento"><option value="1">Ligado</option><option value="0">Desligado</option></select>
+              </label>
+              <label class="cfg-lin" id="linFormato" hidden>Formato do raciocínio
+                <select id="pFormato">
+                  <option value="nenhum">Não enviar (padrão)</option>
+                  <option value="deepseek">DeepSeek (thinking)</option>
+                  <option value="openrouter">OpenRouter (reasoning)</option>
+                </select>
+              </label>
+              <label class="cfg-lin" id="linTemperatura" hidden>Temperatura
+                <input id="pTemperatura" type="number" min="0" max="2" step="0.1" placeholder="Padrão da API">
+              </label>
+              <label class="cfg-lin">Fluxo (stream)
+                <select id="pStream">
+                  <option value="">Padrão do sistema</option>
+                  <option value="1">Ligado</option>
+                  <option value="0">Desligado</option>
+                </select>
+              </label>
+              <div class="cfg-acoes">
+                <button id="pSalvar" class="primario">Salvar</button>
+                <button id="pDescobrir">Descobrir</button>
+                <button id="pTestar">Testar</button>
+                <button id="pRemover" class="perigo" hidden>Remover</button>
+                <span id="pStatus" class="status"></span>
+              </div>
+              <details id="pTeste" class="cfg-teste" hidden>
+                <summary>Resultado do teste</summary>
+                <div id="pTesteCorpo" class="cfg-teste-corpo"></div>
+              </details>
+            </div>
+
+          </div>
+        </div>
+
+        <div id="provVazio" class="cfg-vazio">Escolha um provedor à esquerda ou toque em + para adicionar.</div>
+      </div>
+    </section>
+
+    <!-- ---------- AGENTES ---------- -->
+    <section id="painel-agentes" class="cfg-corpo" hidden>
+      <div class="cfg-lista">
+        <div class="cfg-lista-cab">
+          <span>Seus agentes</span>
+          <button id="agNovo" class="cfg-mais" title="Novo agente">+</button>
+        </div>
+        <div id="agItens" class="cfg-itens"></div>
+      </div>
+
+      <div class="cfg-form">
+        <div id="agCampos" class="cfg-campos" hidden>
+          <div class="cfg-duas">
+
+            <div class="cfg-pilha">
+              <label class="cfg-lin">Nome<input id="aNome" autocomplete="off"></label>
+              <label class="cfg-lin">Identidade
+                <textarea id="aIdentidade" rows="5" spellcheck="false"></textarea>
+                <span class="cfg-dica">Entra em toda mensagem e gasta token. <b id="aContagem"></b></span>
+              </label>
+              <div class="cfg-lin">Projetos vinculados
+                <div id="aProjetos" class="cfg-ag-projs"></div>
+              </div>
+              <div class="cfg-lin">Regras vinculadas
+                <div id="aRegras" class="cfg-ag-projs"></div>
+                <span class="cfg-dica">A regra estreita o que o agente pode fazer.</span>
+              </div>
+            </div>
+
+            <div class="cfg-pilha">
+              <label class="cfg-lin">Modelo<select id="aModelo"></select></label>
+              <label class="cfg-lin">Modo
+                <select id="aModo">
+                  <option value="minimo">Mínimo</option>
+                  <option value="medio">Médio (só navegar e responder)</option>
+                  <option value="total">Total (executa tudo)</option>
+                </select>
+              </label>
+              <div class="cfg-acoes">
+                <button id="aSalvar" class="primario">Salvar</button>
+                <button id="aRemover" class="perigo" hidden>Remover</button>
+                <span id="aStatus" class="status"></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div id="agVazio" class="cfg-vazio">Escolha um agente à esquerda ou toque em + para criar.</div>
+      </div>
+    </section>
+
+    <!-- ---------- REGRAS ---------- -->
+    <section id="painel-regras" class="cfg-corpo" hidden>
+      <div class="cfg-lista">
+        <div class="cfg-lista-cab">
+          <span>Suas regras</span>
+          <button id="rgNovo" class="cfg-mais" title="Nova regra">+</button>
+        </div>
+        <div id="rgItens" class="cfg-itens"></div>
+      </div>
+
+      <div class="cfg-form">
+        <div id="rgCampos" class="cfg-campos" hidden>
+          <div class="cfg-duas">
+
+            <div class="cfg-pilha">
+              <label class="cfg-lin">Nome<input id="rNome" autocomplete="off"></label>
+              <label class="cfg-lin">Tipo<select id="rTipo"></select></label>
+              <div id="rParams"></div>
+              <span class="cfg-dica" id="rAjuda"></span>
+            </div>
+
+            <div class="cfg-pilha">
+              <label class="cfg-lin">Observação (opcional)
+                <textarea id="rTexto" rows="3" spellcheck="false"></textarea>
+                <span class="cfg-dica">Não muda o comportamento: só explica a regra.</span>
+              </label>
+              <div class="cfg-lin">Aplicar nos agentes
+                <div id="rAgentes" class="cfg-ag-projs"></div>
+              </div>
+              <label class="cfg-lin"><input id="rAtiva" type="checkbox"> Ativa</label>
+              <div class="cfg-acoes">
+                <button id="rSalvar" class="primario">Salvar</button>
+                <button id="rRemover" class="perigo" hidden>Remover</button>
+                <span id="rStatus" class="status"></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div id="rgVazio" class="cfg-vazio">Escolha uma regra à esquerda ou toque em + para criar.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/icones.js"></script>
+  <script src="/js/config.js"></script>
+</body>
+</html>
