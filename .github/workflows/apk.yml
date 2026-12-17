@@ -52,6 +52,18 @@ jobs:
           restore-keys: |
             buildozer-${{ runner.os }}-
 
+      # O bootstrap `webview` do p4a não tem WebChromeClient: sem ele a WebView
+      # ignora <input type="file"> e o getUserMedia. Clona o p4a, aplica o
+      # conserto e faz o buildozer usar essa cópia (só no CI: o buildozer.spec
+      # do repositório não muda).
+      - name: Prepara o python-for-android (seletor de arquivos e mídia)
+        run: |
+          git clone -b master --single-branch https://github.com/kivy/python-for-android.git "$RUNNER_TEMP/p4a"
+          python tools/corrige_webview.py "$RUNNER_TEMP/p4a"
+          sed -i "/^\[app\]/a p4a.source_dir = $RUNNER_TEMP/p4a" buildozer.spec
+          # a distribuição guardada no cache já tem o Java antigo dentro
+          rm -rf .buildozer/android/platform/build-*/dists
+
       - name: Build (debug)
         run: buildozer -v android debug
 
