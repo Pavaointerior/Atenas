@@ -113,8 +113,17 @@ const AtenasAnexos = (() => {
     if (!campo) { return; }
     try {
       campo.click();
+      // DIAGNOSTICO: se o WebChromeClient falhar, o click() nao avisa nada.
+      setTimeout(() => {
+        const total = (campo.files || []).length;
+        console.log("[ATENAS-ANEXO] 1.5s apos o click: " + total + " arquivo(s)");
+        if (!total) {
+          console.log("[ATENAS-ANEXO] seletor sem retorno (ainda aberto, cancelado ou falha no Java)");
+        }
+      }, 1500);
     } catch (erro) {
-      avisar("Não consegui abrir o seletor de arquivos.");
+      console.log("[ATENAS-ANEXO] erro no click: " + erro.message);
+      avisar("Não consegui abrir o seletor de arquivos: " + erro.message);
     }
   }
 
@@ -131,8 +140,16 @@ const AtenasAnexos = (() => {
     if (!campo) { continue; }
     campo.addEventListener("change", async () => {
       const arquivos = Array.from(campo.files || []);
+      // DIAGNOSTICO: mostra o que o WebView devolveu no retorno do seletor.
+      console.log("[ATENAS-ANEXO] change: " + arquivos.length + " arquivo(s)");
+      if (!arquivos.length) {
+        avisar("O seletor voltou sem arquivo (cancelado ou bloqueado pelo WebView).");
+      }
       campo.value = "";
-      for (const arquivo of arquivos) { await adicionar(arquivo); }
+      for (const arquivo of arquivos) {
+        console.log("[ATENAS-ANEXO] recebido: " + arquivo.name + " | " + arquivo.type + " | " + arquivo.size);
+        await adicionar(arquivo);
+      }
     });
   }
 

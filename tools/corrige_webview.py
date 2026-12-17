@@ -50,12 +50,20 @@ MEMBROS = MEMBROS_ANCORA + """
                     new ActivityResultListener() {
                         @Override
                         public void onActivityResult(int codigo, int resultado, Intent dados) {
+                            android.util.Log.e("ATENAS-ANEXO", "onActivityResult codigo=" + codigo
+                                    + " resultado=" + resultado
+                                    + " dados=" + (dados == null ? "null" : dados.toString())
+                                    + " callback=" + (atenasArquivo == null ? "null" : "vivo"));
                             if (codigo != ATENAS_PEDIDO_ARQUIVO || atenasArquivo == null) {
+                                android.util.Log.e("ATENAS-ANEXO", "ignorado: codigo ou callback invalido");
                                 return;
                             }
-                            atenasArquivo.onReceiveValue(
+                            Uri[] escolhidos =
                                     WebChromeClient.FileChooserParams.parseResult(
-                                            resultado, dados));
+                                            resultado, dados);
+                            android.util.Log.e("ATENAS-ANEXO", "parseResult -> "
+                                    + (escolhidos == null ? "null" : escolhidos.length + " uri(s)"));
+                            atenasArquivo.onReceiveValue(escolhidos);
                             atenasArquivo = null;
                         }
                     });
@@ -96,8 +104,13 @@ MEMBROS = MEMBROS_ANCORA + """
             }
             atenasArquivo = retorno;
             try {
-                startActivityForResult(params.createIntent(), ATENAS_PEDIDO_ARQUIVO);
+                Intent pedido = params.createIntent();
+                android.util.Log.e("ATENAS-ANEXO", "onShowFileChooser: " + pedido
+                        + " acao=" + (pedido == null ? "null" : pedido.getAction())
+                        + " tipo=" + (pedido == null ? "null" : pedido.getType()));
+                startActivityForResult(pedido, ATENAS_PEDIDO_ARQUIVO);
             } catch (Exception erro) {
+                android.util.Log.e("ATENAS-ANEXO", "falhou ao abrir o seletor: " + erro);
                 atenasArquivo = null;
                 return false;
             }
