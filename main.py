@@ -134,6 +134,14 @@ def rodar_boot():
     except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
         print(f"[atenas] barras do sistema: {erro}", flush=True)
     try:
+        from atenaspy.nucleo import permissoes
+
+        faltam = permissoes.pedir_basicas()
+        permissoes.abrir_pendentes(adiar=bool(faltam))
+    except Exception as erro:  # borda do sistema: sem permissao o app abre mesmo assim  # noqa: BLE001
+        logger.exception("permissoes")
+        print(f"[atenas] permissoes: {erro}", flush=True)
+    try:
         threading.Event().wait()
     except KeyboardInterrupt:
         print("\nAtenas encerrado.", flush=True)

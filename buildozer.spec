@@ -67,8 +67,9 @@ android.accept_sdk_license = True
 # a "última" da lista e, com a 38.0.0-rc1, monta um nome inválido. Quem trata
 # isso é tools/corrige_buildozer.py, rodado antes do build no CI.
 
-# O servidor é local: só a INTERNET (para as APIs dos provedores, no F2).
-android.permissions = INTERNET
+# Permissões declaradas na casca: rede, servidor vivo em segundo plano,
+# notificações, arquivos/mídia, microfone e câmera.
+android.permissions = INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK, FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS, VIBRATE, READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE, MANAGE_EXTERNAL_STORAGE, READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_AUDIO, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS, CAMERA
 
 # Deixar o app ser copiado/backup pelo sistema não é necessário no F0.
 android.allow_backup = False
