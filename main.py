@@ -123,16 +123,19 @@ def rodar_boot():
         barras.pintar_webview(0xFF0E1214)
     except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
         print(f"[atenas] fundo da WebView: {erro}", flush=True)
+    # As barras entram antes da primeira pagina: assim nenhuma tela do boot
+    # aparece com a barra do Android. Antes elas eram ajustadas depois de
+    # abrir a WebView, e por isso a barra surgia e so sumia depois.
+    try:
+        preparar_barras()
+    except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
+        print(f"[atenas] barras do sistema: {erro}", flush=True)
     try:
         abrir_webview(endereco)
     except Exception as erro:  # jnius ausente ou WebView indisponível  # noqa: BLE001
         print(f"[atenas] nao consegui abrir a WebView: {erro}", flush=True)
         print("Abra manualmente:", flush=True)
         print(endereco, flush=True)
-    try:
-        preparar_barras()
-    except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
-        print(f"[atenas] barras do sistema: {erro}", flush=True)
     try:
         from atenaspy.nucleo import permissoes
 

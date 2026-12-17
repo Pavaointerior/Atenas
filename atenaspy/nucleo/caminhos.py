@@ -11,15 +11,17 @@ import os
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-# ---- Atenas: raiz persistente dentro do APK ----
+# ---- Atenas: dados persistentes dentro do APK ----
 # Reinstalar o APK apaga o diretório privado do app, e com ele os provedores,
-# as chaves e os agentes cadastrados. Para o cadastro sobreviver ao build, no
-# Android a raiz passa a ser uma pasta do armazenamento compartilhado.
-# Reverter = apagar este bloco (a raiz volta a ser a pasta do projeto).
-PERSISTENTE = os.environ.get("ATENAS_RAIZ_PERSISTENTE", "").strip()
+# as chaves e os agentes cadastrados. Só a pasta `dados/` passa a morar no
+# armazenamento compartilhado, para o cadastro sobreviver ao build.
+# A raiz continua sendo a pasta do projeto: a navegação e a edição de arquivos
+# seguem exatamente como antes.
+# Reverter = apagar este bloco (dados/ volta para dentro do projeto).
+PERSISTENTE = os.environ.get("ATENAS_DADOS_PERSISTENTES", "").strip()
 
 if not PERSISTENTE and os.environ.get("ANDROID_ARGUMENT"):
-    PERSISTENTE = "/storage/emulated/0/Atenas"
+    PERSISTENTE = "/storage/emulated/0/Atenas/dados"
 
 
 def _gravarel(caminho):
@@ -38,12 +40,8 @@ def _gravarel(caminho):
 # A pasta externa só é adotada se estiver realmente gravável: sem a permissão
 # de armazenamento concedida, o app precisa abrir mesmo assim, no diretório
 # privado. Assim o build nunca deixa o app numa tela branca.
-if PERSISTENTE and _gravarel(os.path.abspath(PERSISTENTE)):
-    # www/ vem do APK e não é gravável: continua na pasta do código.
-    WWW = os.path.join(RAIZ, "www")
-    RAIZ = os.path.abspath(PERSISTENTE)
-else:
-    WWW = None
+DADOS_FORA = os.path.abspath(PERSISTENTE) if PERSISTENTE and _gravarel(
+    os.path.abspath(PERSISTENTE)) else None
 
 # Nada aqui dentro pode ser lido ou gravado pela interface.
 # Segredos do app: a aba raiz mostra estes arquivos, mas ninguém os abre
@@ -64,11 +62,11 @@ def sub(nome):
 
 
 def www():
-    return WWW if WWW else sub("www")
+    return sub("www")
 
 
 def dados():
-    return sub("dados")
+    return DADOS_FORA if DADOS_FORA else sub("dados")
 
 
 def workspace():
@@ -76,7 +74,7 @@ def workspace():
 
 
 def backups():
-    return sub("dados/backups")
+    return os.path.join(dados(), "backups")
 
 
 def garantir():

@@ -189,6 +189,32 @@ MEMBROS = MEMBROS_ANCORA + """
 USO_ANCORA = "            mLayout = new AbsoluteLayout(PythonActivity.mActivity);\n"
 USO = "            mWebView.setWebChromeClient(new AtenasChromeClient());\n" + USO_ANCORA
 
+# ---- Tela cheia: sem barra de status e sem barra de navegacao ----
+# O bootstrap do p4a deixa as barras do Android visiveis durante o boot, e
+# elas so sumiam quando a pagina pedia. Aqui a janela entra em modo imersivo
+# antes de qualquer pagina carregar, entao o app abre limpo como os outros.
+TELA_ANCORA = "        super.onCreate(savedInstanceState);\n"
+TELA = TELA_ANCORA + """
+        // ---- Atenas: abre em tela cheia, sem barras do sistema ----
+        try {
+            getWindow().addFlags(
+                    android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            getWindow().setStatusBarColor(0xFF0E1214);
+            getWindow().setNavigationBarColor(0xFF0E1214);
+            getWindow()
+                    .getDecorView()
+                    .setSystemUiVisibility(
+                            android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                    | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                                    | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                    | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        } catch (Exception erro) {
+            android.util.Log.e("ATENAS-TELA", "tela cheia falhou: " + erro);
+        }
+"""
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Dá seletor de arquivos e mídia à WebView do p4a.")
@@ -211,7 +237,7 @@ def main(argv=None):
         if gancho not in fonte:
             print(f"o p4a mudou: o PythonActivity.java não tem mais {gancho}", file=sys.stderr)
             return 1
-    for ancora in (IMPORTS_ANCORA, MEMBROS_ANCORA, USO_ANCORA):
+    for ancora in (IMPORTS_ANCORA, MEMBROS_ANCORA, USO_ANCORA, TELA_ANCORA):
         if fonte.count(ancora) != 1:
             print("ponto de ancoragem não encontrado (ou repetido):", ancora.strip(), file=sys.stderr)
             return 1
@@ -219,6 +245,7 @@ def main(argv=None):
     fonte = fonte.replace(IMPORTS_ANCORA, IMPORTS, 1)
     fonte = fonte.replace(MEMBROS_ANCORA, MEMBROS, 1)
     fonte = fonte.replace(USO_ANCORA, USO, 1)
+    fonte = fonte.replace(TELA_ANCORA, TELA, 1)
     with open(caminho, "w", encoding="utf-8") as f:
         f.write(fonte)
     print("corrigido:", caminho)
