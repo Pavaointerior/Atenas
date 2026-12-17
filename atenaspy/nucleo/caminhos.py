@@ -10,6 +10,24 @@ import os
 # <raiz>/atenaspy/nucleo/caminhos.py
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+
+# ---- Atenas: raiz persistente dentro do APK ----
+# Reinstalar o APK apaga o diretório privado do app, e com ele os provedores,
+# as chaves e os agentes cadastrados. Para o cadastro sobreviver ao build, no
+# Android a raiz passa a ser uma pasta do armazenamento compartilhado.
+# Reverter = apagar este bloco (a raiz volta a ser a pasta do projeto).
+PERSISTENTE = os.environ.get("ATENAS_RAIZ_PERSISTENTE", "").strip()
+
+if not PERSISTENTE and os.environ.get("ANDROID_ARGUMENT"):
+    PERSISTENTE = "/storage/emulated/0/Atenas"
+
+if PERSISTENTE:
+    # www/ vem do APK e não é gravável: continua na pasta do código.
+    WWW = os.path.join(RAIZ, "www")
+    RAIZ = os.path.abspath(PERSISTENTE)
+else:
+    WWW = None
+
 # Nada aqui dentro pode ser lido ou gravado pela interface.
 # Segredos do app: a aba raiz mostra estes arquivos, mas ninguém os abre
 # nem os regrava pela interface ou pelas ferramentas.
@@ -29,7 +47,7 @@ def sub(nome):
 
 
 def www():
-    return sub("www")
+    return WWW if WWW else sub("www")
 
 
 def dados():

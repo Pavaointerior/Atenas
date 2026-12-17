@@ -30,6 +30,9 @@ IMPORTS_ANCORA = "import android.webkit.WebViewClient;\n"
 IMPORTS = (
     IMPORTS_ANCORA
     + "import android.Manifest;\n"
+    + "import android.app.Activity;\n"
+    + "import android.content.ClipData;\n"
+    + "import android.net.Uri;\n"
     + "import android.webkit.PermissionRequest;\n"
     + "import android.webkit.ValueCallback;\n"
     + "import android.webkit.WebChromeClient;\n"
@@ -42,6 +45,27 @@ MEMBROS = MEMBROS_ANCORA + """
     private static final int ATENAS_PEDIDO_MIDIA = 4243;
     private ValueCallback<Uri[]> atenasArquivo = null;
     private PermissionRequest atenasMidia = null;
+
+    // Le o que o usuario escolheu, cobrindo os dois formatos de retorno:
+    // ClipData (Google Fotos, multipla escolha) e getData() (arquivos comuns).
+    private Uri[] atenasLerEscolha(int resultado, Intent dados) {
+        if (resultado != Activity.RESULT_OK || dados == null) {
+            return null;
+        }
+        ClipData varias = dados.getClipData();
+        if (varias != null && varias.getItemCount() > 0) {
+            Uri[] lidas = new Uri[varias.getItemCount()];
+            for (int i = 0; i < varias.getItemCount(); i++) {
+                lidas[i] = varias.getItemAt(i).getUri();
+            }
+            return lidas;
+        }
+        Uri uma = dados.getData();
+        if (uma != null) {
+            return new Uri[] {uma};
+        }
+        return null;
+    }
 
     private class AtenasChromeClient extends WebChromeClient {
         AtenasChromeClient() {
@@ -58,10 +82,11 @@ MEMBROS = MEMBROS_ANCORA + """
                                 android.util.Log.e("ATENAS-ANEXO", "ignorado: codigo ou callback invalido");
                                 return;
                             }
-                            Uri[] escolhidos =
-                                    WebChromeClient.FileChooserParams.parseResult(
-                                            resultado, dados);
-                            android.util.Log.e("ATENAS-ANEXO", "parseResult -> "
+                            // O Google Fotos devolve a escolha em getClipData(), nao em
+                            // getData(). O parseResult do AOSP so olha getData() quando
+                            // ha uma unica imagem, e por isso a foto "sumia".
+                            Uri[] escolhidos = atenasLerEscolha(resultado, dados);
+                            android.util.Log.e("ATENAS-ANEXO", "escolha -> "
                                     + (escolhidos == null ? "null" : escolhidos.length + " uri(s)"));
                             atenasArquivo.onReceiveValue(escolhidos);
                             atenasArquivo = null;
