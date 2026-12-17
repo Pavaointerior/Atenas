@@ -113,19 +113,10 @@ def rodar_boot():
     boot.subir_em_thread(servidor)
     print(f"[atenas] tela de boot em {endereco}", flush=True)
     logger.info("tela de boot em %s", endereco)
-    try:
-        from atenaspy.nucleo import barras
-
-        # A WebView nasce branca; a tela de boot tem o mesmo fundo aplicado
-        # aqui. Pintar e já abrir a página, antes de mexer nas barras do
-        # sistema, evita que o branco e o verde fiquem visíveis no meio do
-        # boot: a página entra em cima da pintura.
-        barras.pintar_webview(0xFF0E1214)
-    except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
-        print(f"[atenas] fundo da WebView: {erro}", flush=True)
-    # As barras entram antes da primeira pagina: assim nenhuma tela do boot
-    # aparece com a barra do Android. Antes elas eram ajustadas depois de
-    # abrir a WebView, e por isso a barra surgia e so sumia depois.
+    # Barras transparentes desde a primeira pagina, antes de qualquer coisa
+    # aparecer na tela. A pintura da WebView saiu daqui: ela rodava depois de
+    # a janela existir e era justamente o branco que piscava no boot. O fundo
+    # agora vem do tema (@android:style/Theme.NoTitleBar + presplash_color).
     try:
         preparar_barras()
     except Exception as erro:  # borda do sistema: só a janela do Android falha aqui  # noqa: BLE001
