@@ -21,7 +21,24 @@ PERSISTENTE = os.environ.get("ATENAS_RAIZ_PERSISTENTE", "").strip()
 if not PERSISTENTE and os.environ.get("ANDROID_ARGUMENT"):
     PERSISTENTE = "/storage/emulated/0/Atenas"
 
-if PERSISTENTE:
+
+def _gravarel(caminho):
+    """True se dá para criar e apagar um arquivo em `caminho`."""
+    try:
+        os.makedirs(caminho, exist_ok=True)
+        teste = os.path.join(caminho, ".atenas-teste")
+        with open(teste, "w", encoding="utf-8") as arquivo:
+            arquivo.write("ok")
+        os.remove(teste)
+        return True
+    except OSError:
+        return False
+
+
+# A pasta externa só é adotada se estiver realmente gravável: sem a permissão
+# de armazenamento concedida, o app precisa abrir mesmo assim, no diretório
+# privado. Assim o build nunca deixa o app numa tela branca.
+if PERSISTENTE and _gravarel(os.path.abspath(PERSISTENTE)):
     # www/ vem do APK e não é gravável: continua na pasta do código.
     WWW = os.path.join(RAIZ, "www")
     RAIZ = os.path.abspath(PERSISTENTE)
