@@ -1,10 +1,11 @@
 """Descobrir os modelos de um provedor (GET {url}/models, tipo OpenAI)."""
 
 import json
+import socket
 import urllib.error
 import urllib.request
 
-from atenaspy.nucleo import config, tls
+from atenaspy.nucleo import config, conexao, tls
 
 PRAZO = 15
 
@@ -41,10 +42,13 @@ def modelos(pasta_dados, ident):
         if erro.code in (401, 403):
             return False, [], f"chave recusada (HTTP {erro.code}): {detalhe}"
         return False, [], f"HTTP {erro.code}: {detalhe}"
-    except urllib.error.URLError as erro:
-        return False, [], f"nao consegui conectar: {erro.reason}"
-    except (TimeoutError, OSError) as erro:
-        return False, [], f"falha de rede: {erro}"
+    except (urllib.error.URLError, socket.gaierror, ConnectionError,
+            TimeoutError, OSError) as erro:
+        falha = conexao.classificar(erro)
+        if falha is None:
+            return False, [], f"falha de rede: {erro}"
+        falha.host = conexao.host_de(provedor["url"])
+        return False, [], str(falha)
     except ValueError:
         return False, [], "a resposta nao e JSON valido"
     itens = dados.get("data") if isinstance(dados, dict) else None

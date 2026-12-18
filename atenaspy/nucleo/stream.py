@@ -14,7 +14,7 @@ import json
 import urllib.error
 import urllib.request
 
-from atenaspy.nucleo import tls
+from atenaspy.nucleo import conexao, tls
 
 PRAZO = 180
 
@@ -74,9 +74,15 @@ def _raciocinio(bloco):
     return pedaco if isinstance(pedaco, str) else ""
 
 
-def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto"):
-    """Gerador de eventos. `alvo` vem de config.resolver_modelo()."""
+def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
+              ao_evento=None, cancelado=None):
+    """Gerador de eventos. `alvo` vem de config.resolver_modelo().
+
+    Falha de conexao nao encerra o turno: emite eventos de reconexao para a
+    tela (ver conexao.abrir) e so levanta ErroDeConexao depois das tentativas.
+    """
     provedor = alvo["provedor"]
+    host = conexao.host_de(provedor.get("url", ""))
     if provedor.get("tipo") == "anthropic":
         raise ValueError("conversa com a Anthropic ainda nao implementada neste app")
     corpo = _corpo(alvo, mensagens, ferramentas, escolha)
@@ -92,12 +98,14 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto"):
             "Accept": "text/event-stream",
         },
     )
+    # Falha de rede aqui abre a janela de reconexao na tela: 20 tentativas,
+    # uma a cada 10s, com o host do provedor deste turno. HTTPError nao entra
+    # (e resposta do servidor, nao falta de conexao).
     try:
-        resposta = urllib.request.urlopen(pedido, timeout=prazo, context=tls.contexto())
+        resposta = conexao.abrir(pedido, host, prazo,
+                                 ao_evento=ao_evento, cancelado=cancelado)
     except urllib.error.HTTPError as erro:
         raise ValueError(_erro_http(erro))
-    except urllib.error.URLError as erro:
-        raise ValueError(f"nao consegui conectar: {erro.reason}")
 
     conteudo = ""
     uso = {}

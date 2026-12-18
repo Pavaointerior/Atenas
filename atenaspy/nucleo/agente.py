@@ -288,7 +288,7 @@ def _corpo_usuario(texto, anexos):
 
 
 def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
-              modelo="", anexos=(), parar=None, fila=None):
+              modelo="", anexos=(), parar=None, fila=None, ao_evento_rede=None):
     """Roda um turno completo e devolve o texto final.
 
     ao_evento recebe os eventos da conversa (raciocinio, delta, chamada,
@@ -349,7 +349,8 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
         # que cada chamada ao modelo tenha o seu.
         ao_evento({"tipo": "rodada"})
         for evento in stream.conversar(alvo, para_chamar, esquemas,
-                                       escolha="none" if sem_ferramentas else "auto"):
+                                       escolha="none" if sem_ferramentas else "auto",
+                                       ao_evento=ao_evento_rede, cancelado=parar):
             if parar and parar():
                 return ""
             if evento["tipo"] in ("delta", "raciocinio"):

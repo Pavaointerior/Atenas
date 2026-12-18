@@ -361,11 +361,15 @@ const AtenasChat = (() => {
         AtenasTempo.primeiro();
       }
       AtenasMensagens.vivos(job);
+      // Falha de conexão com o provedor: janela discreta enquanto o job
+      // espera a rede voltar. O botão encerra o turno de verdade.
+      AtenasReconexao.ver(job.reconexao, () => { parar(); });
       AtenasUso.contagem(historico.concat(transcricao));
       AtenasUso.job(job);
       if (seguir) { descer(); }
 
       if (job.estado === "concluido" || job.estado === "erro" || job.estado === "parado") {
+        AtenasReconexao.esconder();
         AtenasMensagens.vivoLimpar();
         return { estado: job.estado, transcricao };
       }

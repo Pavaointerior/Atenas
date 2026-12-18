@@ -143,6 +143,8 @@ def _novo_job(jid, sessao, agente_id, modelo, base):
         "uso_ok": False, "entrada": 0, "saida": 0, "tokens": 0,
         "cache_hit": 0, "cache_miss": 0, "cache_gravado": 0,
         "ultimo_prompt": 0, "janela": 0,
+        # Estado da janela de reconexao (None = sem falha de conexao no turno).
+        "reconexao": None,
         "criado": agora, "atualizado": agora, "salvo_em": 0.0,
     }
 
@@ -242,7 +244,8 @@ def _rodar(pasta_dados, jid, sessao, texto, agente_id, modelo, anexos):
     try:
         agente.responder(pasta_dados, sessao, texto, ao_evento, agente_id,
                          modelo=modelo, anexos=anexos,
-                         parar=parada.is_set, fila=proxima)
+                         parar=parada.is_set, fila=proxima,
+                         ao_evento_rede=ao_evento)
         _fechar(pasta_dados, jid, "parado" if parada.is_set() else "concluido")
     except Exception as erro:
         logger.exception("job %s falhou: %s")
@@ -292,6 +295,21 @@ def _aplicar(pasta_dados, jid, evento):
             _somar_uso(job, evento.get("uso") or {})
             if evento.get("janela"):
                 job["janela"] = int(evento["janela"] or 0)
+            gravar = True
+        elif tipo in ("reconectando", "reconectado", "reconexao_esgotada"):
+            # Falha de conexao: a tela abre a janela e o turno fica esperando
+            # aqui. Nada entra na transcricao — nao e fala do modelo.
+            if tipo == "reconectado":
+                job["reconexao"] = None
+            else:
+                job["reconexao"] = {
+                    "estado": tipo,
+                    "tentativa": int(evento.get("tentativa") or 0),
+                    "total": int(evento.get("total") or 0),
+                    "espera": evento.get("espera") or 0,
+                    "host": evento.get("host") or "",
+                    "motivo": evento.get("motivo") or "",
+                }
             gravar = True
         elif tipo == "erro":
             _fechar_texto(job)

@@ -1,0 +1,95 @@
+/* Janela discreta de falha de conexão com o provedor (folha inferior). */
+.reconexao {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: var(--e2, 12px) var(--e3, 16px) var(--e4, 18px);
+  background: var(--fundo-painel, #161b22);
+  color: var(--texto, #e6edf3);
+  border-top: 1px solid var(--borda, #30363d);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .5);
+  animation: reconexao-entrar .22s ease;
+}
+.reconexao[hidden] { display: none; }
+
+@keyframes reconexao-entrar {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
+
+.reconexao-alca {
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--borda, #3d444d);
+  margin: 0 auto 12px;
+}
+.reconexao-topo { display: flex; gap: 12px; align-items: flex-start; }
+.reconexao-icone {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--acento-suave, rgba(240, 136, 62, .14));
+  border: 1px solid var(--acento, rgba(240, 136, 62, .35));
+  color: var(--acento, #f0883e);
+}
+.reconexao--fim .reconexao-icone {
+  background: var(--erro-suave, rgba(248, 81, 73, .14));
+  border-color: var(--erro, rgba(248, 81, 73, .4));
+  color: var(--erro, #f85149);
+}
+.reconexao-titulo { margin: 0 0 3px; font-size: 14px; font-weight: 600; }
+.reconexao-detalhe {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--texto-fraco, #8b949e);
+}
+.reconexao-contador {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 14px 2px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.reconexao-num { font-size: 13px; font-weight: 600; }
+.reconexao-num b { color: var(--acento, #f0883e); }
+.reconexao-barra {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--borda, #21262d);
+  overflow: hidden;
+}
+.reconexao-barra i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--acento, #f0883e);
+  transition: width 1s linear;
+}
+.reconexao-prox { font-size: 12px; color: var(--texto-fraco, #8b949e); }
+.reconexao-rodape { display: flex; gap: 10px; margin-top: 14px; }
+.reconexao-botao {
+  flex: 1;
+  padding: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-fraco, #8b949e);
+  background: transparent;
+  border: 1px solid var(--borda, #30363d);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.reconexao-botao:active { transform: scale(.99); }
