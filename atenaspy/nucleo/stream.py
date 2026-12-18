@@ -46,13 +46,15 @@ def _corpo(alvo, mensagens, ferramentas, escolha="auto"):
     temperatura = provedor.get("temperatura")
     if temperatura is not None:
         corpo["temperature"] = temperatura
-    # Desligado em Configurações, o pedido pede o raciocínio desligado ao
-    # provedor: na DeepSeek basta omitir `thinking`; na OpenRouter o campo
-    # `enabled: false` desliga o modo de raciocínio do modelo.
+    # O botão Raciocínio das Configurações vale para a requisição, nos dois
+    # sentidos. Na DeepSeek, omitir `thinking` não desliga um modelo que pensa
+    # por padrão, então o desligado vai explícito. Sem formato no cartão,
+    # nada é enviado: ali o botão só esconde o raciocínio na tela.
     quer_pensamento = provedor.get("pensamento") is not False
-    if provedor.get("formato_pensamento") == "deepseek" and quer_pensamento:
-        corpo["thinking"] = {"type": "enabled"}
-    if provedor.get("formato_pensamento") == "openrouter":
+    formato = provedor.get("formato_pensamento")
+    if formato == "deepseek":
+        corpo["thinking"] = {"type": "enabled" if quer_pensamento else "disabled"}
+    elif formato == "openrouter":
         corpo["reasoning"] = {"enabled": quer_pensamento}
     if ferramentas:
         corpo["tools"] = ferramentas
