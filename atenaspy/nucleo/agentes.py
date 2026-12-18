@@ -19,7 +19,7 @@ from atenaspy.nucleo import config, projetos
 
 MODOS = ("minimo", "medio", "total")
 FERRAMENTAS_POR_MODO = {
-    "minimo": (),
+    "minimo": ("ler", "ver_imagem"),
     "medio": ("listar", "ler", "ver_imagem"),
     "total": ("listar", "ler", "ver_imagem", "gravar", "executar",
               "nav_abrir", "nav_ver", "nav_clicar", "nav_digitar",

@@ -24,12 +24,12 @@ from atenaspy.nucleo import backup, caminhos
 OCULTOS = frozenset()
 SEGREDOS = ("token", "segredos.json")
 LIMITE_LISTA = 500
-LIMITE_LEITURA = 400_000
-LIMITE_ENVIO = 8 * 1024 * 1024
+LIMITE_LEITURA = 12 * 1024 * 1024
+LIMITE_ENVIO = 12 * 1024 * 1024
 LIMITE_LEITURA_BIN = 40 * 1024 * 1024
 LIMITE_ZIP = 200 * 1024 * 1024
 LIMITE_BAIXA = 50
-LIMITE_ESCRITA = 400_000
+LIMITE_ESCRITA = 12 * 1024 * 1024
 
 BASES = {
     "atenas": lambda: caminhos.raiz(),
@@ -221,7 +221,7 @@ def gravar(consulta, corpo):
         return {"erro": "campo 'conteudo' deve ser texto"}
     bruto = conteudo.encode("utf-8")
     if len(bruto) > LIMITE_ESCRITA:
-        return {f"erroConteúdo grande demais (limite {LIMITE_ESCRITA // 1024} KB)."}
+        return {"erro": f"Conteúdo grande demais (limite {LIMITE_ESCRITA // 1024} KB)."}
 
     alvo, erro = _resolver(nome, rel)
     if erro:
@@ -291,7 +291,7 @@ def enviar(consulta, corpo):
     except (ValueError, base64.binascii.Error):
         return {"erro": "dados_base64 inválido."}
     if len(bruto) > LIMITE_ENVIO:
-        return {f"erroArquivo grande demais (limite {LIMITE_ENVIO // 1024 // 1024} MB)."}
+        return {"erro": f"Arquivo grande demais (limite {LIMITE_ENVIO // 1024 // 1024} MB)."}
 
     alvo, erro = _resolver(nome, rel_pasta)
     if erro:

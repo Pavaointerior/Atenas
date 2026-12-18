@@ -26,6 +26,7 @@ from atenaspy.nucleo import caminhos
 from atenaspy.nucleo.seguranca import token_confere
 from atenaspy.rotas import (
     agentes,
+    anexos,
     arquivos,
     arvore,
     chat,
@@ -40,7 +41,8 @@ from atenaspy.rotas import (
 )
 
 NOME_COOKIE = "atenas_token"
-LIMITE_CORPO = 2 * 1024 * 1024
+# 12 MB de arquivo em base64 viram ~16 MB de texto; 17 MB deixa folga.
+LIMITE_CORPO = 17 * 1024 * 1024
 TIPOS = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -85,6 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/jobs/ativos": chat.jobs_ativos,
         "/api/modelos": provedores.modelos,
         "/api/nav/estado": navegador.estado,
+        "/api/anexo/ver": anexos.ver,
     }
     ROTAS_POST: ClassVar[dict] = {
         "/api/arquivo": arquivos.gravar,
@@ -241,6 +244,22 @@ class Handler(BaseHTTPRequestHandler):
             raise TypeError("JSON deve ser um objeto")
         return dados
 
+    def _anexo(self, consulta, extras):
+        """Upload cru (sem JSON): o corpo são os bytes do arquivo."""
+        try:
+            tamanho = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            tamanho = 0
+        if tamanho <= 0:
+            self._json(400, {"erro": "arquivo vazio"}, extras)
+            return
+        if tamanho > anexos.LIMITE_ANEXO:
+            self.close_connection = True
+            self._json(413, {"erro": "arquivo grande demais (máx. 12 MB)"}, extras)
+            return
+        bruto = self.rfile.read(tamanho)
+        self._api(lambda: anexos.salvar(consulta, bruto), extras)
+
     # ---------- métodos ----------
 
     def do_HEAD(self):
@@ -287,6 +306,9 @@ class Handler(BaseHTTPRequestHandler):
         extras = self._extras(por_query)
         rota = partes.path
 
+        if rota == "/api/anexo":
+            self._anexo(consulta, extras)
+            return
         if rota not in self.ROTAS_POST:
             self._texto(405, "405 metodo nao permitido")
             return

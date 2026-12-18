@@ -11,9 +11,9 @@ import os
 
 from atenaspy.nucleo import backup, caminhos
 
-LIMITE_LEITURA = 512 * 1024
-LIMITE_GRAVACAO = 1024 * 1024
-LIMITE_ENVIO = 8 * 1024 * 1024
+LIMITE_LEITURA = 12 * 1024 * 1024
+LIMITE_GRAVACAO = 12 * 1024 * 1024
+LIMITE_ENVIO = 12 * 1024 * 1024
 # Nada é escondido: a árvore do app é a árvore real. Só o temporário de
 # gravação (usado por milissegundos) não aparece.
 OCULTAR = {".atenas-tmp"}

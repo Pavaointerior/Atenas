@@ -76,7 +76,7 @@ class TestPromptEmArquivo(unittest.TestCase):
                     "modo": "minimo", "projetos": []}
         texto = agente._sistema(self.pasta, registro)
         self.assertNotIn("Sua identidade", texto)
-        self.assertIn("Modo: minimo. Ferramentas: nenhuma.", texto)
+        self.assertIn("Modo: minimo. Ferramentas: ler, ver_imagem.", texto)
 
 
 if __name__ == "__main__":

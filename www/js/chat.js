@@ -330,8 +330,10 @@ const AtenasChat = (() => {
     const parando = Boolean(ocupado && jobAtual && !campo.value.trim());
     botaoEnviar.textContent = parando ? "Parar" : "Enviar";
     botaoEnviar.classList.toggle("parar", parando);
-    botaoEnviar.disabled = false;
+    // Trava o envio enquanto algum anexo ainda sobe; "Parar" nunca trava.
+    botaoEnviar.disabled = !parando && AtenasAnexos.ocupado();
   }
+  document.addEventListener("anexos:estado", pintarBotao);
 
   async function esperar(jid, minha) {
     let vistos = 0;
@@ -447,6 +449,10 @@ const AtenasChat = (() => {
     const texto = campo.value.trim();
     const anexos = AtenasAnexos.getPendentes();
     if (!texto && !anexos.length) { return; }
+    if (AtenasAnexos.ocupado()) {
+      avisar("Aguarde: o anexo ainda está sendo enviado.", "erro");
+      return;
+    }
     if (ocupado) { await falarDuranteTurno(texto, anexos); return; }
     // Sem sessão o turno não tem onde ser gravado: avisa e devolve o texto,
     // em vez de criar uma sessão e enviar a mesma mensagem duas vezes.
@@ -473,6 +479,7 @@ const AtenasChat = (() => {
         modelo,
         anexos: anexos.map((anexo) => ({
           nome: anexo.nome, tipo: anexo.tipo, dataUrl: anexo.dataUrl,
+          caminho: anexo.caminho, tamanho: anexo.tamanho,
         })),
       });
       jid = criado.job;

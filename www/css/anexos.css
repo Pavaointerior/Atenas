@@ -1,0 +1,23 @@
+/* Anexos: círculo girando na prévia enquanto o arquivo sobe. */
+.anexo-item.carregando::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.anexo-item.carregando::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 23px;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid #fff;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: anexo-gira 0.8s linear infinite;
+}
+@keyframes anexo-gira { to { transform: rotate(360deg); } }

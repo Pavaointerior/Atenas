@@ -96,7 +96,7 @@ class TestAgentes(BaseCfg):
 
 class TestModos(BaseCfg):
     def test_ferramentas_por_modo(self):
-        self.assertEqual(agentes.ferramentas_do_modo("minimo"), ())
+        self.assertEqual(agentes.ferramentas_do_modo("minimo"), ("ler", "ver_imagem"))
         self.assertEqual(agentes.ferramentas_do_modo("medio"),
                          ("listar", "ler", "ver_imagem"))
         self.assertEqual(agentes.ferramentas_do_modo("total"),

@@ -16,7 +16,7 @@ import time
 
 from atenaspy.nucleo import caminhos
 
-LIMITE_CODIGO = 400_000
+LIMITE_CODIGO = 12 * 1024 * 1024
 
 # CSP da prévia: nada de rede, nada de acessar o app. Só o próprio documento.
 CSP = ("default-src 'none'; img-src data: blob:; media-src data: blob:; "

@@ -23,8 +23,8 @@ NOME = "Editor de texto"
 _CANDIDATOS_SDCARD = ("/sdcard", "/storage/emulated/0")
 
 LIMITE_LISTA = 500
-LIMITE_LEITURA = 400_000
-LIMITE_ESCRITA = 400_000
+LIMITE_LEITURA = 12 * 1024 * 1024
+LIMITE_ESCRITA = 12 * 1024 * 1024
 
 OCULTOS = {".git", "node_modules", "__pycache__", ".thumbnails", ".thumbdata"}
 
@@ -159,7 +159,7 @@ def ler(consulta):
     if not _eh_texto(nome):
         return {"erro": "Este arquivo não é texto. O editor não abre."}
     if tamanho > LIMITE_LEITURA:
-        return {f"erroGrande demais ({tamanho // 1024} KB). O limite é {LIMITE_LEITURA // 1024} KB."}
+        return {"erro": f"Grande demais ({tamanho // 1024} KB). O limite é {LIMITE_LEITURA // 1024} KB."}
 
     try:
         with open(alvo, encoding="utf-8", errors="replace") as arquivo:
@@ -202,7 +202,7 @@ def gravar(consulta, corpo):
     conteudo = corpo.get("conteudo")
     texto = "" if conteudo is None else str(conteudo)
     if len(texto.encode("utf-8")) > LIMITE_ESCRITA:
-        return {f"erroTexto grande demais. O limite é {LIMITE_ESCRITA // 1024} KB."}
+        return {"erro": f"Texto grande demais. O limite é {LIMITE_ESCRITA // 1024} KB."}
 
     os.makedirs(os.path.dirname(alvo), exist_ok=True)
     if os.path.exists(alvo):

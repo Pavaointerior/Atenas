@@ -12,7 +12,7 @@ import json
 import time
 
 from atenaspy import ferramentas
-from atenaspy.nucleo import agentes, config, prompts, regras, sessoes, stream
+from atenaspy.nucleo import agentes, anexos_agente, config, prompts, regras, sessoes, stream
 
 LIMITE_RESULTADO = 8000
 RODADAS = 8
@@ -24,8 +24,12 @@ CAMPOS_DA_API = ("role", "content", "tool_calls", "tool_call_id", "name")
 
 def _para_api(mensagens):
     """Cópia das mensagens só com o que a API conhece (tira `raciocinio`)."""
-    return [{chave: valor for chave, valor in mensagem.items() if chave in CAMPOS_DA_API}
-            for mensagem in mensagens]
+    saida = []
+    for mensagem in mensagens:
+        item = {chave: valor for chave, valor in mensagem.items() if chave in CAMPOS_DA_API}
+        anexos_agente.acrescentar_historico(item, mensagem.get("anexos"))
+        saida.append(item)
+    return saida
 
 # O texto do prompt geral (sistema + economia) mora em `dados/prompts/*.md`,
 # semeado de `atenaspy/prompts_padrao.py` e lido a cada turno por
@@ -40,9 +44,14 @@ FERRAMENTAS = [
             "required": []}}},
     {"type": "function", "function": {
         "name": "ler",
-        "description": "Lê um arquivo de texto do app.",
+        "description": "Lê um arquivo de texto do app. Arquivo grande vem em partes: "
+                       "se o resultado trouxer `proximo`, chame de novo com "
+                       "inicio=<proximo> para continuar.",
         "parameters": {"type": "object", "properties": {
-            "caminho": {"type": "string"}}, "required": ["caminho"]}}},
+            "caminho": {"type": "string"},
+            "inicio": {"type": "integer",
+                       "description": "posição (em caracteres) onde começar; padrão 0"}},
+            "required": ["caminho"]}}},
     {"type": "function", "function": {
         "name": "ver_imagem",
         "description": "Abre uma imagem do app (jpg, png, webp, gif) e a entrega ao modelo na chamada seguinte.",
@@ -126,7 +135,7 @@ def _navegar(nome, dados):
     raise ValueError("ferramenta desconhecida: " + nome)
 
 
-def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
+def executar_ferramenta(nome, argumentos, permitidas=(), projetos=(), so_anexos=False):
     """Executa uma ferramenta respeitando o modo e os projetos do agente."""
     if nome not in permitidas:
         raise ValueError("ferramenta nao permitida neste modo: " + str(nome))
@@ -139,17 +148,18 @@ def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
 
     if nome == "listar":
         alvo = str(dados.get("dir") or "")
-        if not _dentro_de_projetos(alvo, projetos):
+        if not anexos_agente.liberado(alvo, so_anexos, _dentro_de_projetos(alvo, projetos)):
             raise ValueError("fora dos projetos do agente: " + alvo)
         resultado = ferramentas.listar({"dir": [alvo]})
     elif nome == "ler":
         alvo = str(dados.get("caminho") or "")
-        if not _dentro_de_projetos(alvo, projetos):
+        if not anexos_agente.liberado(alvo, so_anexos, _dentro_de_projetos(alvo, projetos)):
             raise ValueError("fora dos projetos do agente: " + alvo)
-        resultado = ferramentas.ler({"caminho": [alvo]})
+        resultado = anexos_agente.trecho(ferramentas.ler({"caminho": [alvo]}),
+                                         dados.get("inicio"), LIMITE_RESULTADO)
     elif nome == "ver_imagem":
         alvo = str(dados.get("caminho") or "")
-        if not _dentro_de_projetos(alvo, projetos):
+        if not anexos_agente.liberado(alvo, so_anexos, _dentro_de_projetos(alvo, projetos)):
             raise ValueError("fora dos projetos do agente: " + alvo)
         resultado = _ver_imagem(alvo)
     elif nome == "gravar":
@@ -264,10 +274,9 @@ def _corpo_usuario(texto, anexos):
     legível (só texto, nome e tipo).
     """
     limpo = str(texto or "").strip()
-    arquivos = [str(a.get("nome") or "") for a in anexos if not _imagem(a)]
-    arquivos = [nome for nome in arquivos if nome]
-    if arquivos:
-        limpo = (limpo + "\n" if limpo else "") + "📌 Anexo: " + ", ".join(arquivos)
+    linhas = anexos_agente.linhas_do_turno(anexos, _imagem)
+    if linhas:
+        limpo = (limpo + "\n" if limpo else "") + "\n".join(linhas)
     imagens = [a for a in anexos if _imagem(a)]
     if not imagens:
         return {"role": "user", "content": limpo}
@@ -299,6 +308,7 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
     efeito = regras.efetivo(pasta_dados, (registro_agente or {}).get("regras") or [])
     permitidas = permitidas_do_agente(registro_agente, efeito)
     projetos_agente = registro_agente["projetos"] if registro_agente else []
+    so_anexos = bool(registro_agente) and registro_agente["modo"] == "minimo"
     esquemas = [f for f in FERRAMENTAS if f["function"]["name"] in permitidas] or None
     janela = int(alvo["provedor"].get("contexto") or 0)
 
@@ -314,8 +324,7 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
 
     nova = {"role": "user", "content": str(texto or "").strip()}
     if anexos:
-        nova["anexos"] = [{"nome": str(a.get("nome") or ""), "tipo": str(a.get("tipo") or "")}
-                          for a in anexos]
+        nova["anexos"] = [anexos_agente.registro(a) for a in anexos]
     sessoes.anexar(pasta_dados, ident_sessao, nova)
     mensagens.append(_corpo_usuario(nova["content"], anexos))
     if registro_agente:
@@ -390,7 +399,7 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
                        "id": chamada.get("id") or ""})
             try:
                 resultado = executar_ferramenta(nome, argumentos, permitidas,
-                                                projetos_agente)
+                                                projetos_agente, so_anexos)
             except Exception as erro:  # noqa: BLE001 - borda do sistema: falha isolada nao deve derrubar o processo
                 resultado = json.dumps({"erro": str(erro)}, ensure_ascii=False)
             pendente = ""
