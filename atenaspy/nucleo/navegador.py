@@ -83,10 +83,11 @@ def _aplicar_modo():
         view.setOnTouchListener(_bloqueio() if _g["modo"] == "agente" else None)
 
 
-def _parametros(pai, x, y, largura, altura):
-    """Posição absoluta dentro do pai da WebView principal (um AbsoluteLayout)."""
-    from jnius import autoclass
+def _parametros(view, x, y, largura, altura):
+    """Posição absoluta dentro do pai dessa view (um AbsoluteLayout)."""
+    from jnius import autoclass, cast
 
+    pai = cast("android.view.ViewGroup", view.getParent())
     if pai.getClass().getName().endswith("AbsoluteLayout"):
         Parametros = autoclass("android.widget.AbsoluteLayout$LayoutParams")
         return Parametros(largura, altura, x, y)
@@ -101,14 +102,14 @@ def _estacionar(view):
     """Tira a WebView de cima da tela sem escondê-la de verdade."""
     largura = view.getWidth() or 1080
     altura = view.getHeight() or 1920
-    view.setLayoutParams(_parametros(view.getParent(), -largura, 0, largura, altura))
+    view.setLayoutParams(_parametros(view, -largura, 0, largura, altura))
 
 
 def _garantir():
     """Na thread de UI: cria a WebView escondida, ao lado da principal."""
     if _g["view"] is not None:
         return _g["view"]
-    from jnius import autoclass
+    from jnius import autoclass, cast
 
     atividade = autoclass("org.kivy.android.PythonActivity").mActivity
     WebView = autoclass("android.webkit.WebView")
@@ -137,8 +138,8 @@ def _garantir():
     principal = atividade.mWebView
     largura = principal.getWidth() or 1080
     altura = principal.getHeight() or 1920
-    pai = principal.getParent()
-    pai.addView(view, _parametros(pai, -largura, 0, largura, altura))
+    pai = cast("android.view.ViewGroup", principal.getParent())
+    pai.addView(view, _parametros(principal, -largura, 0, largura, altura))
     _g["view"] = view
     _aplicar_modo()
     logger.info("navegador: WebView nativa criada")
@@ -151,7 +152,7 @@ def mostrar(x, y, largura, altura):
         from jnius import autoclass
 
         view = _garantir()
-        view.setLayoutParams(_parametros(view.getParent(), x, y, largura, altura))
+        view.setLayoutParams(_parametros(view, x, y, largura, altura))
         view.setVisibility(autoclass("android.view.View").VISIBLE)
         view.bringToFront()
         caixa["ok"] = True
