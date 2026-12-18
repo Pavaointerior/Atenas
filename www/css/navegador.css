@@ -1,0 +1,103 @@
+/* Navegador · barra sem bordas: só fundo, forma e uma sombra leve. */
+
+.nav-barra {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: var(--e1);
+  padding: var(--e2);
+  border-bottom: 0;
+  box-shadow: var(--sombra);
+}
+.nav-barra svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-icone {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto);
+}
+.nav-icone:hover:not(:disabled) { background: var(--acento-suave); color: var(--acento); }
+.nav-icone:disabled { background: transparent; opacity: .35; }
+
+.nav-endereco {
+  flex: 1 1 auto;
+  width: auto;
+  height: 36px;
+  padding: 0 var(--e3);
+  border: 0;
+  border-radius: 18px;
+  background: var(--fundo);
+  font-size: 15px;
+}
+
+.nav-modo {
+  flex: 0 0 auto;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--e3) 0 10px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-weight: 600;
+}
+.nav-modo:hover:not(:disabled) { background: var(--acento-suave); filter: brightness(.96); }
+.nav-modo[data-modo="agente"] { background: var(--acento); color: var(--acento-texto); }
+.nav-modo[data-modo="usuario"] .i-agente,
+.nav-modo[data-modo="agente"] .i-usuario { display: none; }
+
+.nav-progresso { flex: 0 0 auto; height: 2px; }
+.nav-progresso::after {
+  content: "";
+  display: block;
+  width: var(--p, 0%);
+  height: 100%;
+  background: var(--acento);
+  opacity: 0;
+  transition: width .25s ease, opacity .25s ease;
+}
+.nav-progresso.ativo::after { opacity: 1; }
+
+.nav-faixa {
+  flex: 0 0 auto;
+  padding: 6px var(--e3);
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-size: 13px;
+}
+.nav-faixa.erro { background: var(--erro-suave); color: var(--erro); }
+.nav-faixa[hidden] { display: none; }
+
+/* O quadro branco: é aqui, por cima, que a WebView do Android aparece. */
+.nav-palco {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #fff;
+}
+.nav-dica { margin: 0; padding: var(--e4); color: var(--fraco); text-align: center; }
+.nav-dica[hidden] { display: none; }
+.nav-palco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.nav-palco iframe[hidden] { display: none; }
+
+@media (max-width: 460px) {
+  .nav-modo span { display: none; }
+  .nav-modo { padding: 0 10px; }
+}

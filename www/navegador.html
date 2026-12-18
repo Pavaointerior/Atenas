@@ -5,22 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Navegador · Atenas</title>
   <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/navegador.css">
 </head>
-<body>
-  <header>
-    <a class="voltar" href="/">← Início</a><h1>Navegador</h1>
-    <div class="direita"><span id="status" class="status"></span></div>
+<body class="tela-navegador">
+  <header class="nav-barra">
+    <button id="fechar" class="nav-icone" type="button" aria-label="Fechar o navegador" title="Fechar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <button id="voltar" class="nav-icone" type="button" aria-label="Voltar" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button id="avancar" class="nav-icone" type="button" aria-label="Avançar" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button id="recarregar" class="nav-icone" type="button" aria-label="Recarregar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+    </button>
+    <input id="endereco" class="nav-endereco" type="url" value="https://" inputmode="url"
+           enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false"
+           aria-label="Endereço do site">
+    <button id="modo" class="nav-modo" type="button" data-modo="usuario">
+      <svg class="i-usuario" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
+      <svg class="i-agente" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M9.5 13h.01M14.5 13h.01"/></svg>
+      <span id="rotuloModo">Você</span>
+    </button>
   </header>
-  <main class="coluna">
-    <div class="campo">
-      <input id="interno" placeholder="/index.html" autocomplete="off" spellcheck="false">
-      <button id="abrirInterno">Abrir</button>
-    </div>
-    <div class="campo">
-      <input id="externo" placeholder="https://exemplo.com" autocomplete="off" spellcheck="false">
-      <button id="abrirExterno">Abrir no app</button>
-    </div>
-    <iframe id="quadro" class="quadro" src="/" title="Navegador"></iframe>
+  <div id="progresso" class="nav-progresso"></div>
+  <div id="faixa" class="nav-faixa" role="status" hidden></div>
+  <main id="palco" class="nav-palco">
+    <p id="dica" class="nav-dica">Digite o endereço de um site, por exemplo youtube.com</p>
   </main>
   <script src="/js/api.js"></script>
   <script src="/js/navegador.js"></script>

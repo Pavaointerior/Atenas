@@ -1,6 +1,6 @@
-"""Rotas de sistema: estado, log, reiniciar o app, limpar .pyc e navegar.
+"""Rotas de sistema: estado, log, reiniciar o app, limpar .pyc e subir o servidor.
 
-`reiniciar` e `navegar` dependem do Android (pyjnius). Fora do APK devolvem
+`reiniciar` e `subir` dependem do Android (pyjnius). Fora do APK devolvem
 erro explicando, em vez de fingir que funcionaram.
 """
 
@@ -183,19 +183,6 @@ def subir(consulta, corpo):
     servidor, url = srv.subir()
     srv.guardar(servidor, url)
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
-    from jnius import autoclass
-    autoclass("org.kivy.android.PythonActivity").loadUrl(url)
-    return {"ok": True, "url": url}
-
-
-def navegar(consulta, corpo):
-    url = str(corpo.get("url") or "").strip()
-    if not url:
-        raise ValueError("informe a url")
-    if not url.startswith(("http://", "https://")):
-        raise ValueError("so http:// ou https://")
-    if not _android():
-        raise ValueError("navegar pela WebView so existe dentro do APK")
     from jnius import autoclass
     autoclass("org.kivy.android.PythonActivity").loadUrl(url)
     return {"ok": True, "url": url}

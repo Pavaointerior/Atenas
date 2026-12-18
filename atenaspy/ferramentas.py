@@ -5,7 +5,7 @@ execução, provedores, agentes e projetos. Cada item é implementado no módulo
 específico; aqui só se reexporta, para não duplicar regra.
 """
 
-from atenaspy.nucleo import agentes, config, projetos, provedor, runtime
+from atenaspy.nucleo import agentes, config, navegacao, projetos, provedor, runtime
 from atenaspy.rotas import arquivos as _arquivos
 
 # arquivos
@@ -41,3 +41,12 @@ salvar_agente = agentes.salvar
 apagar_agente = agentes.apagar
 ferramentas_do_modo = agentes.ferramentas_do_modo
 listar_projetos = projetos.listar
+
+# navegador do agente
+nav_abrir = navegacao.abrir
+nav_ver = navegacao.ver
+nav_clicar = navegacao.clicar
+nav_digitar = navegacao.digitar
+nav_rolar = navegacao.rolar
+nav_voltar = navegacao.voltar
+nav_print = navegacao.captura

@@ -30,6 +30,7 @@ from atenaspy.rotas import (
     arvore,
     chat,
     editortexto,
+    navegador,
     previa,
     prompt,
     provedores,
@@ -83,6 +84,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/job": chat.ler_job,
         "/api/jobs/ativos": chat.jobs_ativos,
         "/api/modelos": provedores.modelos,
+        "/api/nav/estado": navegador.estado,
     }
     ROTAS_POST: ClassVar[dict] = {
         "/api/arquivo": arquivos.gravar,
@@ -102,7 +104,11 @@ class Handler(BaseHTTPRequestHandler):
         "/api/python": terminal.executar_python_http,
         "/api/reiniciar": sistema.reiniciar,
         "/api/limpar-pyc": sistema.limpar_pyc,
-        "/api/navegar": sistema.navegar,
+        "/api/nav/abrir": navegador.abrir,
+        "/api/nav/acao": navegador.acao,
+        "/api/nav/modo": navegador.modo,
+        "/api/nav/mostrar": navegador.mostrar,
+        "/api/nav/esconder": navegador.esconder,
         "/api/subir": sistema.subir,
         "/api/provedores": provedores.salvar,
         "/api/prompt/salvar": prompt.salvar,

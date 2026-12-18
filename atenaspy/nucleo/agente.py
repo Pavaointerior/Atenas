@@ -60,6 +60,41 @@ FERRAMENTAS = [
         "parameters": {"type": "object", "properties": {
             "cmd": {"type": "string"}, "prazo": {"type": "integer"}},
             "required": ["cmd"]}}},
+    {"type": "function", "function": {
+        "name": "nav_abrir",
+        "description": "Abre um site no navegador do app e devolve a página: texto e lista numerada do que dá para clicar.",
+        "parameters": {"type": "object", "properties": {
+            "url": {"type": "string", "description": "ex.: youtube.com ou https://exemplo.com"}},
+            "required": ["url"]}}},
+    {"type": "function", "function": {
+        "name": "nav_ver",
+        "description": "Mostra a página atual do navegador (texto e elementos numerados da tela). As outras nav_* já devolvem isso; use só para atualizar.",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "nav_clicar",
+        "description": "Clica no elemento de número n da lista mais recente do navegador.",
+        "parameters": {"type": "object", "properties": {
+            "n": {"type": "integer"}}, "required": ["n"]}}},
+    {"type": "function", "function": {
+        "name": "nav_digitar",
+        "description": "Escreve texto no campo n (ou escolhe a opção de uma lista). enviar=true aperta Enter depois (pesquisar, enviar).",
+        "parameters": {"type": "object", "properties": {
+            "n": {"type": "integer"}, "texto": {"type": "string"},
+            "enviar": {"type": "boolean"}}, "required": ["n", "texto"]}}},
+    {"type": "function", "function": {
+        "name": "nav_rolar",
+        "description": "Rola a página do navegador e devolve a nova tela.",
+        "parameters": {"type": "object", "properties": {
+            "direcao": {"type": "string", "enum": ["baixo", "cima", "topo", "fim"]}},
+            "required": []}}},
+    {"type": "function", "function": {
+        "name": "nav_voltar",
+        "description": "Volta uma página no navegador.",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "nav_print",
+        "description": "Tira um screenshot da tela do navegador e o entrega ao modelo na chamada seguinte.",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
 ]
 
 
@@ -69,6 +104,26 @@ def _dentro_de_projetos(caminho, projetos):
     texto = str(caminho or "").strip().lstrip("/")
     return any(texto == "workspace/" + p or texto.startswith("workspace/" + p + "/")
                for p in projetos)
+
+
+def _navegar(nome, dados):
+    """Ferramentas do navegador do agente (atenaspy/nucleo/navegacao.py)."""
+    if nome == "nav_abrir":
+        return ferramentas.nav_abrir(str(dados.get("url") or ""))
+    if nome == "nav_ver":
+        return ferramentas.nav_ver()
+    if nome == "nav_clicar":
+        return ferramentas.nav_clicar(dados.get("n"))
+    if nome == "nav_digitar":
+        return ferramentas.nav_digitar(
+            dados.get("n"), str(dados.get("texto") or ""), bool(dados.get("enviar")))
+    if nome == "nav_rolar":
+        return ferramentas.nav_rolar(str(dados.get("direcao") or "baixo"))
+    if nome == "nav_voltar":
+        return ferramentas.nav_voltar()
+    if nome == "nav_print":
+        return ferramentas.nav_print()
+    raise ValueError("ferramenta desconhecida: " + nome)
 
 
 def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
@@ -106,11 +161,16 @@ def executar_ferramenta(nome, argumentos, permitidas=(), projetos=()):
     elif nome == "executar":
         resultado = ferramentas.executar_shell(dados.get("cmd"),
                                               prazo=dados.get("prazo") or 20)
+    elif nome.startswith("nav_"):
+        resultado = _navegar(nome, dados)
     else:
         raise ValueError("ferramenta desconhecida: " + str(nome))
 
     texto = json.dumps(resultado, ensure_ascii=False)
-    if len(texto) > LIMITE_RESULTADO:
+    # Imagem (ver_imagem, nav_print) viaja no campo `_dataUrl`, que o laço tira
+    # do texto: cortar aqui quebraria o JSON e a imagem se perderia.
+    leva_imagem = isinstance(resultado, dict) and "_dataUrl" in resultado
+    if len(texto) > LIMITE_RESULTADO and not leva_imagem:
         texto = texto[:LIMITE_RESULTADO] + "...(truncado)"
     return texto
 

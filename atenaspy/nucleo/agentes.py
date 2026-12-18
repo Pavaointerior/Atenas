@@ -6,7 +6,7 @@ agente pode usar:
 
     minimo → nenhuma (só conversa)
     medio  → listar, ler
-    total  → listar, ler, gravar, executar
+    total  → listar, ler, gravar, executar e o navegador (nav_*)
 """
 
 import json
@@ -21,7 +21,9 @@ MODOS = ("minimo", "medio", "total")
 FERRAMENTAS_POR_MODO = {
     "minimo": (),
     "medio": ("listar", "ler", "ver_imagem"),
-    "total": ("listar", "ler", "ver_imagem", "gravar", "executar"),
+    "total": ("listar", "ler", "ver_imagem", "gravar", "executar",
+              "nav_abrir", "nav_ver", "nav_clicar", "nav_digitar",
+              "nav_rolar", "nav_voltar", "nav_print"),
 }
 PADRAO_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,29}$")
 LIMITE_IDENTIDADE = 8000
