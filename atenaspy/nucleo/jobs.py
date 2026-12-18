@@ -31,7 +31,7 @@ import re
 import threading
 import time
 
-from atenaspy.nucleo import agente, sessoes
+from atenaspy.nucleo import agente, segundoplano, sessoes
 
 PADRAO_ID = re.compile(r"^j_[0-9]{10,20}$")
 VIVOS = ("rodando", "parando")
@@ -238,6 +238,7 @@ def _rodar(pasta_dados, jid, sessao, texto, agente_id, modelo, anexos):
             fila = controle["fila"]
             return fila.pop(0) if fila else None
 
+    segundoplano.entrar()
     try:
         agente.responder(pasta_dados, sessao, texto, ao_evento, agente_id,
                          modelo=modelo, anexos=anexos,
@@ -249,6 +250,7 @@ def _rodar(pasta_dados, jid, sessao, texto, agente_id, modelo, anexos):
     finally:
         with _LOCK:
             _CONTROLE.pop(jid, None)
+        segundoplano.sair()
 
 
 def _aplicar(pasta_dados, jid, evento):

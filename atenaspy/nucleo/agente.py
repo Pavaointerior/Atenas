@@ -388,9 +388,22 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
                 continue
             return mensagem.get("content") or ""
 
+        recado = None
         for chamada in chamadas:
             if parar and parar():
                 return ""
+            if recado is None and fila:
+                recado = fila()
+            if recado is not None:
+                # Mensagem nova do usuario: esta chamada nao roda. A API exige
+                # uma resposta para cada tool_call, entao ela recebe um aviso.
+                item = {"role": "tool", "tool_call_id": chamada.get("id") or "",
+                        "content": json.dumps(
+                            {"erro": "pulada: o usuario enviou uma mensagem"},
+                            ensure_ascii=False)}
+                mensagens.append(item)
+                sessoes.anexar(pasta_dados, ident_sessao, item)
+                continue
             n_chamadas += 1
             funcao = chamada.get("function") or {}
             nome = funcao.get("name") or ""
@@ -423,6 +436,15 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="",
                     {"type": "text", "text": "[imagem aberta: {}]".format(bruto.get("caminho", ""))},
                     {"type": "image_url", "image_url": {"url": pendente}}]}
                 mensagens.append(aviso)
+        if recado is None and fila:
+            recado = fila()
+        if recado is not None:
+            # Mensagem digitada durante o passo: entra agora, antes da
+            # proxima chamada ao modelo, e nao so no fim do turno.
+            ao_evento({"tipo": "usuario", "texto": recado})
+            item = {"role": "user", "content": recado}
+            mensagens.append(item)
+            sessoes.anexar(pasta_dados, ident_sessao, item)
 
     ao_evento({"tipo": "fim", "uso": {}, "janela": janela})
     return ""

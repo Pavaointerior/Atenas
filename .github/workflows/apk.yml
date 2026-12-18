@@ -60,6 +60,7 @@ jobs:
         run: |
           git clone -b master --single-branch https://github.com/kivy/python-for-android.git "$RUNNER_TEMP/p4a"
           python tools/corrige_webview.py "$RUNNER_TEMP/p4a"
+          python tools/corrige_servico.py "$RUNNER_TEMP/p4a"
           sed -i "/^\[app\]/a p4a.source_dir = $RUNNER_TEMP/p4a" buildozer.spec
           # a distribuição guardada no cache já tem o Java antigo dentro
           rm -rf .buildozer/android/platform/build-*/dists
