@@ -88,7 +88,16 @@ jobs:
       # A impressão digital tem que ser a mesma em todo build: é isso que deixa
       # instalar por cima. (É informação pública do certificado.)
       - name: Assinatura do APK
-        run: keytool -printcert -jarfile "$(ls bin/*.apk | head -1)" | grep -E "Owner|SHA256"
+        run: |
+          apk="$(ls bin/*.apk 2>/dev/null | head -1)"
+          if [ -z "$apk" ]; then
+            echo "::error::nenhum APK em bin/ — o build nao gerou o arquivo"
+            exit 1
+          fi
+          echo "APK: $apk ($(wc -c < "$apk") bytes)"
+          # So informacao para o log: nao gate. A chave e a mesma quando a
+          # impressao digital (SHA256) bate com o build anterior — compare a mao.
+          keytool -printcert -jarfile "$apk" || true
 
       - uses: actions/upload-artifact@v4
         with:
