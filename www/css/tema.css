@@ -57,29 +57,13 @@ body.tela-chat {
   background: var(--fundo); border-top: 0;
   padding: var(--e2) max(var(--e4), calc((100% - var(--coluna)) / 2)) var(--e3);
 }
-.caixa { padding: var(--e3) var(--e3) var(--e2) var(--e4); border-radius: 24px; }
+.caixa { border-radius: 24px; }
 .enviar { border-radius: 999px; }
 
 /* ---------- painéis: trilho com ícones ---------- */
 .lateral { --largura-trilho: 40px; }
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .lateral-corpo.pd {
-  display: flex; padding-top: 40px;
-}
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-corpo,
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-fechar,
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba span { display: none; }
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-cab {
-  flex-direction: column; padding: 0; border-bottom: 0;
-}
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-abas {
-  flex: 0 0 auto; flex-direction: column; align-items: center; overflow: visible; gap: var(--e1);
-}
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba {
-  width: 32px; height: 32px; padding: 0; justify-content: center;
-  border: 0; border-radius: 12px;
-}
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba.ativa { background: var(--acento-suave); }
-html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba svg { width: 18px; height: 18px; }
+/* recolhido, o painel direito não tem trilho: some e deixa só o botão de
+   ajustes flutuando (ver painel-direito.css). */
 
 /* ---------- painel esquerdo: cartões mais quietos ---------- */
 .pe-brilho { display: none; }
@@ -104,11 +88,55 @@ html:not(.pd-janela) .lateral[data-lado="direita"].recolhido .pd-aba svg { width
 .lateral-recolher, .lateral.recolhido .lateral-recolher { top: 9px; }
 .lateral-corpo, .lateral-corpo.pd { padding-top: 40px; }
 
-.escrever { padding-top: var(--e3); padding-bottom: var(--e5); }
-.caixa { gap: var(--e2); padding: var(--e4) var(--e4) var(--e3) var(--e5); }
+/* recuo curto entre o fim da faixa de uso e a barra do Android */
+.escrever { padding-top: var(--e3); padding-bottom: 5px; }
+/* base das pílulas (anexo, Modelo, Agente, Enviar) a 4px da borda de baixo */
+.caixa { gap: var(--e2); padding: var(--e4) var(--e4) 4px var(--e5); }
 .caixa textarea { min-height: 56px; }
 .caixa-barra { gap: var(--e2); }
-.chip { padding: 5px 12px; }
+/* pílulas da barra: mesma altura e mesma linha de base (o Enviar, por ser
+   primario, herdava fonte e padding maiores e descia ~1px) */
+.chip { padding: 0 12px; }
+.caixa-barra .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 27px;
+}
+/* Enviar: círculo de 36px com o avião dentro; rodando, o quadrado preto.
+   Fica no canto direito, centrado na altura da caixa inteira (não na da
+   barra), então fica no meio mesmo quando o textarea cresce. */
+.caixa { position: relative; }
+.caixa-barra .enviar {
+  position: absolute;
+  right: var(--e4);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-size: 0;
+  line-height: 0;
+}
+/* o botão sai do fluxo: o texto não passa por baixo dele */
+.caixa textarea { padding-right: 44px; }
+.caixa-barra .enviar svg { display: block; width: 21px; height: 21px; flex: none; overflow: visible; }
+/* foco de teclado em anel redondo (o outline global é quadrado) */
+.caixa-barra .enviar:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--acento);
+}
+.caixa-barra .enviar.parar { background: var(--acento); color: #000; }
+.caixa-barra .enviar.parar:hover:not(:disabled) { color: #000; }
 .tempo { margin-bottom: var(--e2); }
 .uso { gap: var(--e5); padding: var(--e3) var(--e3) 0; }
 .uso-i { gap: 6px; }

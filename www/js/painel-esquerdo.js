@@ -19,7 +19,6 @@ const AtenasPainelEsquerdo = (() => {
   const CORES = ["#b8560f", "#2b6aa8", "#8f6c00", "#25714a", "#7a49a8", "#5c5c66"];
   const ESPERA_TOQUE = 500;
   const TOLERANCIA = 8;
-  const MODOS = { minimo: "Acesso mínimo", medio: "Acesso médio", total: "Acesso total" };
 
   const executando = new Set();
   let raiz = null;
@@ -220,6 +219,13 @@ const AtenasPainelEsquerdo = (() => {
     return caixa;
   }
 
+  function resumo(agente) {
+    const ferramentas = (agente.ferramentas || []).length;
+    const regras = Object.keys(agente.regras || {}).length;
+    return ferramentas + (ferramentas === 1 ? " ferramenta" : " ferramentas")
+      + " · " + regras + (regras === 1 ? " regra" : " regras");
+  }
+
   function cartaoAgente(agente, indice, semAgente) {
     const cor = corDe(indice);
     const caixa = cartao(semAgente ? "pe-agente pe-sem-dono" : "pe-agente");
@@ -237,7 +243,7 @@ const AtenasPainelEsquerdo = (() => {
     const texto = el("span", "pe-txt");
     texto.append(
       el("span", "pe-nome", agente.nome || "sem nome"),
-      el("span", "pe-sub", semAgente ? "Conversas antigas" : (MODOS[agente.modo] || "Agente")),
+      el("span", "pe-sub", semAgente ? "Conversas sem agente" : resumo(agente)),
       pilulas([projetos + " projetos", sessoes + " sessões"]));
     alvo.append(el("span", "pe-avatar", semAgente ? "?" : inicial(agente.nome)), texto);
 
@@ -553,7 +559,7 @@ const AtenasPainelEsquerdo = (() => {
 
     trilha = el("span", "pe-trilha");
     botaoNovoAgente = el("a", "pe-novo");
-    botaoNovoAgente.href = "/config.html";
+    botaoNovoAgente.href = "/agentes.html";
     botaoNovoAgente.title = "Cadastrar agente";
     botaoNovoAgente.append(AtenasIcone.criar("agentes"), el("span", "pe-rot", "Novo agente"));
     botaoNovaSessao = botaoAcao("Nova sessão", "nova-sessao", "conversa");

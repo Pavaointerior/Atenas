@@ -16,3 +16,8 @@ bin/
 __pycache__/
 *.pyc
 .venv/
+
+# Backups locais
+*.bak
+*.bak2
+*.bak-*

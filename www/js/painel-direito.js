@@ -35,6 +35,8 @@ const AtenasPainelDireito = (() => {
   let gatilho = null;
   let montado = false;
   let estado = { aba: "raiz", camada: "atenas", dir: "" };
+  // histórico da aba Raiz: pilha de {camada, dir}, como no navegador
+  let hist = { pilha: [], pos: -1 };
   let html = { caminho: "", nomeTocado: false, sujo: false, tSalvar: null, vendo: false };
   let texto = { caminho: "", nomeTocado: false, sujo: false, tSalvar: null };
   let menu = null;
@@ -85,6 +87,51 @@ const AtenasPainelDireito = (() => {
     }
   }
 
+  /* ---------------- histórico da aba Raiz ---------------- */
+
+  function mesmaTrilha(a, b) {
+    return a.camada === b.camada && a.dir === b.dir;
+  }
+
+  function registrar(camada, dir) {
+    if (hist.pos >= 0 && mesmaTrilha(hist.pilha[hist.pos], { camada: camada, dir: dir })) {
+      pintarNavegacao();
+      return;
+    }
+    hist.pilha.length = hist.pos + 1;   // navegar no meio descarta o "avançar"
+    hist.pilha.push({ camada: camada, dir: dir });
+    if (hist.pilha.length > 60) { hist.pilha.shift(); }
+    hist.pos = hist.pilha.length - 1;
+    pintarNavegacao();
+  }
+
+  function pintarNavegacao() {
+    if (!corpo) { return; }
+    const voltar = corpo.querySelector('[data-papel="nav-voltar"]');
+    const avancar = corpo.querySelector('[data-papel="nav-avancar"]');
+    if (voltar) { voltar.disabled = hist.pos <= 0; }
+    if (avancar) { avancar.disabled = hist.pos >= hist.pilha.length - 1; }
+  }
+
+  function aplicarTrilha(passo) {
+    const alvo = hist.pilha[hist.pos + passo];
+    if (!alvo) { return; }
+    hist.pos += passo;
+    estado.camada = alvo.camada;
+    estado.dir = alvo.dir;
+    guardarEstado();
+    pintarNavegacao();
+    carregarLista();
+  }
+
+  function abrirPasta(camada, dir) {
+    estado.camada = camada;
+    estado.dir = dir || "";
+    registrar(estado.camada, estado.dir);
+    guardarEstado();
+    carregarLista();
+  }
+
   function camadaAtual() {
     return CAMADAS.find((c) => c.id === estado.camada) || CAMADAS[0];
   }
@@ -123,10 +170,7 @@ const AtenasPainelDireito = (() => {
     }
 
     if (ehPasta) {
-      opcao("Abrir a pasta", () => {
-        estado.dir = caminho;
-        carregarLista();
-      });
+      opcao("Abrir a pasta", () => abrirPasta(estado.camada, caminho));
     } else {
       opcao("Abrir", () => abrirArquivo(caminho));
       opcao("Baixar", () => baixarArquivo(caminho));
@@ -359,11 +403,8 @@ const AtenasPainelDireito = (() => {
       botao.append(el("b", "", camada.rotulo));
       botao.append(el("small", "", camada.id === "atenas" ? "raiz do app" : camada.rotulo.toLowerCase()));
       botao.addEventListener("click", () => {
-        estado.camada = camada.id;
-        estado.dir = "";
-        guardarEstado();
         fecharGaveta();
-        carregarLista();
+        abrirPasta(camada.id, "");
       });
       gaveta.appendChild(botao);
     }
@@ -373,7 +414,29 @@ const AtenasPainelDireito = (() => {
       caminho.classList.toggle("aberta", !gaveta.hidden);
     });
 
-    topo.append(caminho, gaveta);
+    // voltar / avançar: desabilitados quando não há para onde ir
+    const linhaTopo = el("div", "pd-linha-topo");
+    const nav = el("div", "pd-nav");
+    const bVoltar = el("button", "pd-nav-botao", "");
+    bVoltar.type = "button";
+    bVoltar.dataset.papel = "nav-voltar";
+    bVoltar.title = "Voltar";
+    bVoltar.setAttribute("aria-label", "Voltar");
+    const tracoVolta = icone("seta");
+    tracoVolta.classList.add("volta");
+    bVoltar.append(tracoVolta);
+    bVoltar.addEventListener("click", () => aplicarTrilha(-1));
+    const bAvancar = el("button", "pd-nav-botao", "");
+    bAvancar.type = "button";
+    bAvancar.dataset.papel = "nav-avancar";
+    bAvancar.title = "Avançar";
+    bAvancar.setAttribute("aria-label", "Avançar");
+    bAvancar.append(icone("seta"));
+    bAvancar.addEventListener("click", () => aplicarTrilha(1));
+    nav.append(bVoltar, bAvancar);
+    linhaTopo.append(nav, caminho);
+
+    topo.append(linhaTopo, gaveta);
 
     // barra de envio: vira "Baixar (N)" quando há itens marcados
     const envio = el("div", "pd-envio");
@@ -529,8 +592,7 @@ const AtenasPainelDireito = (() => {
         voltar.addEventListener("click", () => {
           const partes = relativo.split("/").filter(Boolean);
           partes.pop();
-          estado.dir = partes.join("/");
-          carregarLista();
+          abrirPasta(estado.camada, partes.join("/"));
         });
         arvore.appendChild(voltar);
       }
@@ -561,9 +623,8 @@ const AtenasPainelDireito = (() => {
             return;
           }
           if (ehPasta) {
-            estado.dir = entrada.caminho;
             marcados = [];
-            carregarLista();
+            abrirPasta(estado.camada, entrada.caminho);
           } else {
             abrirArquivo(entrada.caminho);
           }
@@ -781,6 +842,19 @@ const AtenasPainelDireito = (() => {
     parar.addEventListener("click", (evento) => { evento.stopPropagation(); pararPrevia(); });
 
     painel._pintar = () => { pintarNumeros(); sincronizar(); };
+
+    // Ao montar a aba, traz o último código guardado da prévia (autosave do
+    // servidor): a tela reabre com o que estava lá, sem precisar colar de novo.
+    if (!campo.value) {
+      Atenas.pedir("/api/previa/atual")
+        .then((dados) => {
+          if (!dados || !dados.codigo || campo.value) { return; }
+          campo.value = dados.codigo;
+          pintarNumeros();
+          sincronizar();
+        })
+        .catch(() => { /* sem prévia guardada */ });
+    }
     return painel;
   }
 
@@ -1434,6 +1508,10 @@ const AtenasPainelDireito = (() => {
 
     document.addEventListener("keydown", (evento) => {
       if (evento.key === "Escape") { fecharJanela(); }
+      if (evento.altKey && estado.aba === "raiz" && !evento.ctrlKey && !evento.metaKey) {
+        if (evento.key === "ArrowLeft") { evento.preventDefault(); aplicarTrilha(-1); }
+        if (evento.key === "ArrowRight") { evento.preventDefault(); aplicarTrilha(1); }
+      }
     });
 
     document.body.appendChild(gatilho);
@@ -1456,6 +1534,8 @@ const AtenasPainelDireito = (() => {
     }
     montado = true;
     lerEstado();
+    hist.pilha = [{ camada: estado.camada, dir: estado.dir }];
+    hist.pos = 0;
 
     corpo = corpoPainel;
     corpo.classList.add("pd");

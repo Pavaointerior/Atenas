@@ -47,6 +47,9 @@
 
 /* ---------- base ---------- */
 * { box-sizing: border-box; }
+/* Sem o quadrado cinza que o Chrome Android pinta ao tocar em botões e
+   links. O foco de teclado continua com o outline do :focus-visible. */
+* { -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
 body {
   margin: 0;

@@ -1,0 +1,285 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 240 280"
+     width="240"
+     height="280"
+     role="img"
+     aria-labelledby="titulo-shimeji">
+  <title id="titulo-shimeji">Shimeji filósofo com óculos escuro redondo e cachimbo</title>
+
+  <defs>
+    <style>
+      .contorno {
+        stroke: #2C2826;
+        stroke-width: 1.45;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .contorno-fino {
+        stroke: #2C2826;
+        stroke-width: 1.15;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .mc-claro { stroke: #A89F92; }
+
+      .detalhe {
+        fill: none;
+        stroke: #6E5846;
+        stroke-width: 1.1;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* Pivôs prontos para animações de shimeji (idle, walk, think, drag) */
+      #corpo-completo { transform-origin: 120px 258px; }
+      #cabeca-grupo   { transform-origin: 120px 172px; }
+      #perna-esquerda { transform-origin: 103px 236px; }
+      #perna-direita  { transform-origin: 137px 236px; }
+      #braco-esquerdo { transform-origin: 83px 189px; }
+      #braco-direito  { transform-origin: 158px 189px; }
+      #cachimbo-grupo { transform-origin: 130px 148px; }
+      #fumaca-grupo   { transform-origin: 195px 136px; }
+    </style>
+
+    <!-- Recortes para os reflexos foscos dentro das lentes redondas -->
+    <clipPath id="clip-lente-esq">
+      <circle cx="97" cy="108" r="16.5"/>
+    </clipPath>
+    <clipPath id="clip-lente-dir">
+      <circle cx="143" cy="108" r="16.5"/>
+    </clipPath>
+  </defs>
+
+  <g id="shimeji-root">
+
+    <!-- Base discreta de apoio (oculte ao escalar paredes) -->
+    <g id="sombra-chao">
+      <ellipse cx="120" cy="259" rx="44" ry="5.5" fill="#2C2826" opacity="0.14"/>
+    </g>
+
+    <g id="corpo-completo">
+
+      <!-- Pernas e sandálias gregas -->
+      <g id="pernas">
+        <g id="perna-esquerda">
+          <rect x="97" y="236" width="12" height="19" rx="4" fill="#E7D2BC" class="contorno"/>
+          <path d="M 92 254 Q 103 251 112 255 Q 113 260 102 260 Q 91 260 92 254 Z"
+                fill="#7A5B43" class="contorno-fino"/>
+          <path d="M 96 250 L 109 253 M 106 249 L 97 255"
+                stroke="#5A402E" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <g id="perna-direita">
+          <rect x="131" y="236" width="12" height="19" rx="4" fill="#E7D2BC" class="contorno"/>
+          <path d="M 128 255 Q 137 251 148 254 Q 149 260 138 260 Q 127 260 128 255 Z"
+                fill="#7A5B43" class="contorno-fino"/>
+          <path d="M 131 253 L 144 250 M 134 249 L 143 255"
+                stroke="#5A402E" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+        </g>
+      </g>
+
+      <!-- Braço esquerdo relaxado -->
+      <g id="braco-esquerdo">
+        <circle cx="71" cy="221" r="6" fill="#E7D2BC" class="contorno"/>
+        <path d="M 85 185 C 72 189, 64 202, 65 216 L 76 218 C 77 207, 81 199, 89 196 Z"
+              fill="#E3DDD3" class="contorno"/>
+        <path d="M 65.5 213.5 L 76 215.5"
+              stroke="#B7AEA2" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      </g>
+
+      <!-- Tronco (túnica clara + manto verde sálvia) -->
+      <g id="tronco">
+        <!-- Chiton -->
+        <path d="M 84 176 L 156 176 C 161 198, 165 220, 167 240 C 148 244, 92 244, 73 240 C 75 220, 79 198, 84 176 Z"
+              fill="#E3DDD3" class="contorno"/>
+        <path d="M 96 208 L 93 239 M 114 212 L 113 241 M 134 210 L 136 241 M 149 212 L 152 239"
+              stroke="#BDB4A7" stroke-width="1.15" stroke-linecap="round" fill="none"/>
+
+        <!-- Cinto de cordão -->
+        <path d="M 79 208 Q 120 214 161 208"
+              stroke="#8C7056" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+        <!-- Himation (manto diagonal em verde sálvia fosco) -->
+        <g id="himation">
+          <path d="M 79 194 C 86 208, 86 226, 81 241 L 72 239 C 73 222, 76 206, 79 194 Z"
+                fill="#5D705C" class="contorno"/>
+          <path d="M 82 176 L 114 176 C 130 190, 146 200, 163 206 L 165 226 C 136 219, 106 207, 79 194 Z"
+                fill="#6D826C" class="contorno"/>
+          <path d="M 81 190 C 107 203, 136 215, 164 221"
+                stroke="#4D5E4C" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <path d="M 90 179 C 110 190, 134 201, 158 209"
+                stroke="#8CA08B" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+        </g>
+      </g>
+
+      <!-- Cabeça estilo Sócrates (testa ampla, nariz curto, barba cheia) -->
+      <g id="cabeca-grupo">
+
+        <!-- Cabelo posterior / laterais recuadas -->
+        <g id="cabelo-fundo">
+          <path d="M 65 92 C 52 94, 48 106, 51 118 C 48 127, 54 137, 65 136 Z"
+                fill="#F4F1EA" class="contorno mc-claro"/>
+          <path d="M 175 92 C 188 94, 192 106, 189 118 C 192 127, 186 137, 175 136 Z"
+                fill="#F4F1EA" class="contorno mc-claro"/>
+        </g>
+
+        <!-- Orelhas -->
+        <g id="orelhas">
+          <ellipse cx="61" cy="113" rx="6.5" ry="10.5" fill="#D8BC9F" class="contorno"/>
+          <path d="M 62 109 Q 58 113 61 118" class="detalhe"/>
+          <ellipse cx="179" cy="113" rx="6.5" ry="10.5" fill="#D8BC9F" class="contorno"/>
+          <path d="M 178 109 Q 182 113 179 118" class="detalhe"/>
+        </g>
+
+        <!-- Formato do rosto e testa calva -->
+        <g id="rosto">
+          <path d="M 64 112 C 61 68, 82 36, 120 36 C 158 36, 179 68, 176 112 C 176 140, 154 166, 120 166 C 86 166, 64 140, 64 112 Z"
+                fill="#E7D2BC" class="contorno"/>
+          <!-- Realce plano suave na testa -->
+          <path d="M 96 48 C 110 42, 130 42, 144 48 C 132 51, 108 51, 96 48 Z"
+                fill="#F2E2D0" opacity="0.65"/>
+          <!-- Sombra lateral simétrica nas têmporas -->
+          <path d="M 67 98 C 68 74, 80 56, 94 49 C 81 62, 74 82, 73 102 Z"
+                fill="#D8BC9F" opacity="0.45"/>
+          <path d="M 173 98 C 172 74, 160 56, 146 49 C 159 62, 166 82, 167 102 Z"
+                fill="#D8BC9F" opacity="0.45"/>
+        </g>
+
+        <!-- Tufos laterais das têmporas -->
+        <g id="cabelo-lateral">
+          <path d="M 64 90 C 68 88, 72 95, 69 102 C 72 106, 69 114, 65 117 L 62 114 C 60 105, 61 95, 64 90 Z"
+                fill="#EDE9E0" class="contorno-fino mc-claro"/>
+          <path d="M 176 90 C 172 88, 168 95, 171 102 C 168 106, 171 114, 175 117 L 178 114 C 180 105, 179 95, 176 90 Z"
+                fill="#EDE9E0" class="contorno-fino mc-claro"/>
+        </g>
+
+        <!-- Linhas leves de expressão na testa -->
+        <g id="testa-detalhes">
+          <path d="M 103 66 Q 120 63 137 66 M 109 73 Q 120 71 131 73"
+                stroke="#9B826A" stroke-width="1.05" stroke-linecap="round" opacity="0.55" fill="none"/>
+        </g>
+
+        <!-- Sobrancelhas -->
+        <g id="sobrancelhas">
+          <path d="M 81 84 C 89 77, 102 77, 112 83 C 103 82, 91 82, 82 87 Z"
+                fill="#F4F1EA" class="contorno-fino mc-claro"/>
+          <path d="M 159 84 C 151 77, 138 77, 128 83 C 137 82, 149 82, 158 87 Z"
+                fill="#F4F1EA" class="contorno-fino mc-claro"/>
+        </g>
+
+        <!-- Olhos horizontais preservados sob os óculos (úteis caso oculte #oculos-escuros) -->
+        <g id="olhos-base">
+          <path d="M 88 101 Q 97 98 106 101" class="detalhe"/>
+          <path d="M 87 109 Q 97 104 107 109 Q 97 113 87 109 Z"
+                fill="#FAF6F0" class="contorno-fino"/>
+          <ellipse cx="97" cy="109" rx="3.2" ry="2.6" fill="#2C2826"/>
+
+          <path d="M 134 101 Q 143 98 152 101" class="detalhe"/>
+          <path d="M 133 109 Q 143 104 153 109 Q 143 113 133 109 Z"
+                fill="#FAF6F0" class="contorno-fino"/>
+          <ellipse cx="143" cy="109" rx="3.2" ry="2.6" fill="#2C2826"/>
+        </g>
+
+        <!-- Nariz curto e largo -->
+        <g id="nariz">
+          <ellipse cx="120" cy="131" rx="9" ry="3.5" fill="#D2B497"/>
+          <path d="M 111 126 C 109 130, 113 133, 120 133 C 127 133, 131 130, 129 126"
+                fill="none" class="contorno"/>
+          <path d="M 114 130 Q 115.5 131.5 117 130 M 123 130 Q 124.5 131.5 126 130"
+                stroke="#7E644E" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Barba cheia em camadas -->
+        <g id="barba-base">
+          <path d="M 64 116 C 60 138, 63 156, 73 166 C 72 175, 81 182, 91 181 C 94 191, 106 194, 114 191 C 117 197, 123 197, 126 191 C 134 194, 146 191, 149 181 C 159 182, 168 175, 167 166 C 177 156, 180 138, 176 116 C 170 128, 160 139, 148 142 C 140 139, 130 138, 120 139 C 110 138, 100 139, 92 142 C 80 139, 70 128, 64 116 Z"
+                fill="#EDE9E0" class="contorno mc-claro"/>
+          <path d="M 78 156 C 85 168, 100 179, 120 183 C 140 179, 155 168, 162 156 C 158 170, 145 186, 120 190 C 95 186, 82 170, 78 156 Z"
+                fill="#F4F1EA" opacity="0.55"/>
+          <path d="M 79 144 C 78 156, 85 167, 94 172 M 101 158 C 102 169, 108 179, 115 184 M 139 158 C 138 169, 132 179, 125 184 M 161 144 C 162 156, 155 167, 146 172"
+                stroke="#B9B3A8" stroke-width="1.15" stroke-linecap="round" opacity="0.55" fill="none"/>
+        </g>
+
+        <!-- Boca -->
+        <g id="boca">
+          <path d="M 111 149 Q 120 153 130 148"
+                stroke="#5A3E32" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Bigode -->
+        <g id="bigode">
+          <path d="M 120 137 C 112 134, 96 138, 88 149 C 87 152, 91 155, 96 153 C 104 150, 113 148, 120 144 C 127 148, 136 150, 144 153 C 149 155, 153 152, 152 149 C 144 138, 128 134, 120 137 Z"
+                fill="#F4F1EA" class="contorno-fino mc-claro"/>
+          <path d="M 110 140 Q 120 138 130 140"
+                stroke="#CFC9BE" stroke-width="1.1" stroke-linecap="round" opacity="0.7" fill="none"/>
+        </g>
+
+        <!-- Camada opcional: óculos escuro redondo -->
+        <g id="oculos-escuros">
+          <!-- Hastes e ponte -->
+          <path d="M 79 106 L 61 107 M 161 106 L 179 107"
+                stroke="#573623" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M 115 106 Q 120 101 125 106"
+                stroke="#573623" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+
+          <!-- Lente esquerda -->
+          <circle cx="97" cy="108" r="18" fill="#784D33" stroke="#573623" stroke-width="2.4"/>
+          <g clip-path="url(#clip-lente-esq)">
+            <path d="M 80 124 L 106 86 L 113 86 L 87 124 Z" fill="#DCE2E5" opacity="0.16"/>
+            <path d="M 93 128 L 116 94 L 119 94 L 96 128 Z" fill="#DCE2E5" opacity="0.10"/>
+          </g>
+
+          <!-- Lente direita -->
+          <circle cx="143" cy="108" r="18" fill="#784D33" stroke="#573623" stroke-width="2.4"/>
+          <g clip-path="url(#clip-lente-dir)">
+            <path d="M 126 124 L 152 86 L 159 86 L 133 124 Z" fill="#DCE2E5" opacity="0.16"/>
+            <path d="M 139 128 L 162 94 L 165 94 L 142 128 Z" fill="#DCE2E5" opacity="0.10"/>
+          </g>
+
+          <!-- Rebites discretos -->
+          <circle cx="81" cy="106" r="1.1" fill="#B59B6D"/>
+          <circle cx="159" cy="106" r="1.1" fill="#B59B6D"/>
+        </g>
+
+      </g>
+
+      <!-- Camada opcional: cachimbo e fumaça -->
+      <g id="cachimbo-grupo">
+        <!-- Piteira -->
+        <path d="M 128 148 C 142 152, 155 159, 166 163 L 168 159 C 156 155, 143 149, 129 146 Z"
+              fill="#2A2827" class="contorno-fino"/>
+        <!-- Haste e fornilho em madeira -->
+        <path d="M 166 163 C 175 166, 185 168, 194 166 C 201 164, 204 156, 205 142 L 185 142 C 185 150, 185 155, 182 158 C 178 160, 173 160, 168 159 Z"
+              fill="#784D33" class="contorno-fino"/>
+        <path d="M 186 158 C 193 162, 199 160, 203 151 L 201 162 C 195 167, 186 166, 179 164 Z"
+              fill="#573623" opacity="0.5"/>
+        <!-- Anel metálico -->
+        <path d="M 166 158.5 L 168.5 164" stroke="#B59B6D" stroke-width="2.2"/>
+        <!-- Borda superior e brasa -->
+        <ellipse cx="195" cy="142" rx="10" ry="3.3" fill="#462C1E" class="contorno-fino"/>
+        <ellipse cx="195" cy="142.2" rx="6.2" ry="1.8" fill="#C86432"/>
+
+        <!-- Fumaça fosca e leve -->
+        <g id="fumaca-grupo">
+          <path id="fumaca-1" d="M 195 135 C 191 129, 200 124, 196 117"
+                stroke="#C8CDD0" stroke-width="2.2" stroke-linecap="round" opacity="0.7" fill="none"/>
+          <circle id="fumaca-2" cx="192" cy="107" r="4.5" fill="#D4D8DB" opacity="0.5"/>
+          <circle id="fumaca-3" cx="201" cy="94" r="6" fill="#DCE0E2" opacity="0.38"/>
+          <circle id="fumaca-4" cx="193" cy="79" r="7.5" fill="#E4E7E9" opacity="0.24"/>
+        </g>
+      </g>
+
+      <!-- Braço direito apoiando a haste do cachimbo -->
+      <g id="braco-direito">
+        <path d="M 157 184 L 166 192 L 167 172 L 177 172 L 182 199 C 183 206, 180 211, 173 211 C 166 211, 161 205, 157 200 Z"
+              fill="#E3DDD3" class="contorno"/>
+        <path d="M 167 177 L 177 177"
+              stroke="#B7AEA2" stroke-width="1.15" stroke-linecap="round" fill="none"/>
+        <path d="M 166 172 C 164 166, 167 161.5, 172 162.5 C 178 161.5, 180 166, 177 172 Z"
+              fill="#E7D2BC" class="contorno"/>
+        <path d="M 169 164.5 L 169 167 M 172.5 164 L 172.5 167 M 175.5 164.5 L 175.5 167"
+              stroke="#A38469" stroke-width="1.0" stroke-linecap="round" fill="none"/>
+      </g>
+
+    </g>
+  </g>
+</svg>

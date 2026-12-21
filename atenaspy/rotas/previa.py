@@ -10,6 +10,7 @@ Rotas:
     POST /api/previa/guardar grava o código (autosave da tela)
 """
 
+import base64
 import json
 import os
 import time
@@ -50,6 +51,55 @@ def _gravar(codigo):
     return carimbo
 
 
+_FONTES = None
+_FONTES_CSS = {
+    "literata-normal-latin.woff2": ("Literata", "normal", "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"),
+    "literata-normal-latin-ext.woff2": ("Literata", "normal", "U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF"),
+    "literata-italic-latin.woff2": ("Literata", "italic", "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"),
+    "literata-italic-latin-ext.woff2": ("Literata", "italic", "U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF"),
+    "instrument-sans-normal-latin.woff2": ("Instrument Sans", "normal", "U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD"),
+    "instrument-sans-normal-latin-ext.woff2": ("Instrument Sans", "normal", "U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF"),
+    "jetbrains-mono-normal-latin.woff2": ("JetBrains Mono", "normal", "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"),
+    "jetbrains-mono-normal-latin-ext.woff2": ("JetBrains Mono", "normal", "U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF"),
+}
+
+
+def _estilo_fontes():
+    """As fontes locais viram data URI: a CSP da previa so aceita data:."""
+    global _FONTES
+    if _FONTES is not None:
+        return _FONTES
+    pasta = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__)))), "www", "fontes")
+    regras = []
+    for arq, (familia, estilo, faixa) in sorted(_FONTES_CSS.items()):
+        caminho = os.path.join(pasta, arq)
+        try:
+            with open(caminho, "rb") as fonte:
+                cru = fonte.read()
+        except OSError:
+            continue
+        texto = base64.b64encode(cru).decode("ascii")
+        regras.append(
+            "@font-face{font-family:'%s';font-style:%s;font-weight:400 700;"
+            "font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2');"
+            "unicode-range:%s}" % (familia, estilo, texto, faixa))
+    _FONTES = "<style data-atenas-fontes>" + "".join(regras) + "</style>"
+    return _FONTES
+
+
+def _com_fontes(corpo):
+    """Encaixa o estilo das fontes logo depois de <head>, sem quebrar o doctype."""
+    estilo = _estilo_fontes()
+    baixo = corpo.lower()
+    for marca in ("<head>", "<head "):
+        pos = baixo.find(marca)
+        if pos >= 0:
+            fim = corpo.find(">", pos)
+            if fim >= 0:
+                return corpo[:fim + 1] + estilo + corpo[fim + 1:]
+    return estilo + corpo
+
 def atual(consulta):
     """GET /api/previa/atual — o código guardado, para a tela reabrir igual."""
     dados = _ler()
@@ -81,4 +131,5 @@ def pagina():
     """HTML da prévia, com a CSP junto. Devolve (codigo, bytes, tipo)."""
     dados = _ler()
     corpo = dados["codigo"] or "<!doctype html><p>Nada para mostrar.</p>"
+    corpo = _com_fontes(corpo)
     return 200, corpo.encode("utf-8"), "text/html; charset=utf-8"

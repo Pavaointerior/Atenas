@@ -1,0 +1,60 @@
+"""Cadastro do agente na tela: catálogo de ferramentas e regras, e o CRUD dos agentes.
+
+O catálogo vem do código (um arquivo por ferramenta e por tipo de regra) e
+nunca é copiado para dados: a tela desenha o que existe agora.
+"""
+
+from atenaspy.modulos import agentes, catalogo
+
+
+def _campo(campo):
+    saida = {chave: campo[chave] for chave in ("nome", "rotulo", "tipo")}
+    for chave in ("min", "max", "opcoes", "rotulos"):
+        if chave in campo:
+            saida[chave] = campo[chave]
+    return saida
+
+
+def ver_catalogo(consulta):
+    ferramentas = sorted(
+        ({"nome": m.NOME, "categoria": m.CATEGORIA, "descricao": m.DESCRICAO,
+          "risco": m.RISCO, "paralela": m.PARALELA}
+         for m in catalogo.catalogo_ferramentas().values()),
+        key=lambda item: (item["categoria"], item["nome"]))
+    regras = [{"tipo": m.TIPO, "rotulo": m.ROTULO, "ajuda": m.AJUDA,
+               "campos": [_campo(c) for c in m.CAMPOS]}
+              for m in sorted(catalogo.catalogo_regras().values(), key=lambda m: m.ROTULO)]
+    return {"ferramentas": ferramentas, "regras": regras,
+            "identidade_max": agentes.LIMITE_IDENTIDADE}
+
+
+def listar(consulta):
+    return {"agentes": agentes.listar()}
+
+
+def obter(consulta):
+    ident = (consulta.get("id") or [""])[0]
+    if not ident:
+        raise ValueError("id ausente")
+    return agentes.obter(ident)
+
+
+def salvar(consulta, corpo):
+    return {"ok": True, "agente": agentes.salvar(corpo)}
+
+
+def apagar(consulta, corpo):
+    return agentes.apagar(corpo.get("id"))
+
+
+def vincular(consulta, corpo):
+    return {"ok": True, "agente": agentes.vincular_projeto(corpo.get("id"), corpo.get("projeto"))}
+
+
+def desvincular(consulta, corpo):
+    return {"ok": True, "agente": agentes.desvincular_projeto(
+        corpo.get("id"), corpo.get("projeto"), corpo.get("para"))}
+
+
+def avisos(consulta, corpo):
+    return {"avisos": agentes.avisos(corpo)}

@@ -1,0 +1,56 @@
+/* Mascote (Socrates) — motor do shimeji do Atenas */
+/* ======= www/css/mascote.css ======= */
+.mascote {
+  --mc-tam: 62px;
+  position: absolute; left: 0; top: 0;
+  width: var(--mc-tam);
+  transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+  z-index: 20; pointer-events: none; will-change: transform;
+  user-select: none; -webkit-user-select: none;
+}
+.mascote-giro { transform-origin: 50% 50%; will-change: transform; }
+.mascote-esc  { transform-origin: 50% 88%; }
+.mascote-pend { transform-origin: 50% 92%; animation: mc-sway 4.6s ease-in-out infinite; }
+.mascote[data-pausa="1"] .mascote-pend { animation: none; }
+
+
+.mascote-svg { display: block; width: 100%; height: auto; pointer-events: auto;
+  touch-action: none; cursor: grab; filter: drop-shadow(0 4px 5px rgba(0,0,0,.55)); }
+
+.mascote[data-cara="dor"] .mascote-svg { filter: drop-shadow(0 4px 5px rgba(0,0,0,.55)) hue-rotate(-14deg) saturate(1.3) brightness(.94); }
+.mascote[data-cara="tonto"] .mascote-svg { filter: drop-shadow(0 4px 5px rgba(0,0,0,.55)) grayscale(.6) contrast(1.2); }
+.mascote[data-cara="sono"] .mascote-svg { filter: drop-shadow(0 4px 5px rgba(0,0,0,.55)) brightness(.68) saturate(.6) blur(.4px); }
+.mascote[data-cara="susto"] .mascote-svg { filter: drop-shadow(0 4px 5px rgba(0,0,0,.55)) brightness(1.15) contrast(1.15); }
+
+.mascote-esc.bateu { animation: mc-squash .24s ease-out; }
+.mascote[data-lado="esquerda"] .mascote-esc.bateu { --mc-rot: -8deg; }
+.mascote[data-lado="direita"]  .mascote-esc.bateu { --mc-rot:  8deg; }
+
+.mascote-estrelas { position: absolute; inset: 0; pointer-events: none; }
+.mascote-estrelas[hidden] { display: none; }
+.mc-estrela { position: absolute; left: 50%; top: 18%; font-size: 8px; line-height: 1;
+  color: #ffd76a; text-shadow: 0 0 4px rgba(255,215,106,.9);
+  animation: mc-orbita 1.7s linear infinite, mc-cintila 1.7s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.34s), calc(var(--i) * -0.34s); }
+.mascote-zzz { position: absolute; left: 64%; top: -5px; pointer-events: none; }
+.mascote-zzz[hidden] { display: none; }
+.mascote-zzz span { position: absolute; font: 700 9px/1 ui-monospace, monospace;
+  color: #cdd6e4; animation: mc-sobe 2.4s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.8s); }
+.mascote-balao { position: absolute; right: 50%; bottom: calc(100% + 2px);
+  transform: translate(50%, 4px); padding: 5px 9px; border-radius: 11px;
+  background: #1c1f26; border: 1px solid #2a2f38; color: #e6e8ec;
+  font-size: 11.5px; line-height: 1.3; white-space: nowrap; opacity: 0;
+  transition: opacity .16s ease, transform .16s ease; pointer-events: none; }
+.mascote-balao[data-visivel="1"] { opacity: 1; transform: translate(50%, 0); }
+
+@keyframes mc-sway   { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes mc-squash { 0% { transform: rotate(var(--mc-rot,0deg)) scale(1,1); }
+  38% { transform: rotate(var(--mc-rot,0deg)) scale(1.16,.82); }
+  70% { transform: rotate(var(--mc-rot,0deg)) scale(.94,1.08); }
+  100% { transform: rotate(var(--mc-rot,0deg)) scale(1,1); } }
+@keyframes mc-orbita { from { transform: rotate(0deg) translateX(26px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(26px) rotate(-360deg); } }
+@keyframes mc-cintila { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes mc-sobe { 0% { opacity: 0; transform: translate(0,0) scale(.6); }
+  25% { opacity: .9; } 100% { opacity: 0; transform: translate(7px,-15px) scale(1.1); } }

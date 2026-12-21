@@ -6,6 +6,7 @@ tentativas, uma a cada 10 segundos, enquanto a interface mostra a janela de
 reconexão. Se reconectar, o fluxo continua de onde parou.
 """
 
+import http.client
 import logging
 import socket
 import time
@@ -65,9 +66,60 @@ def classificar(erro):
     if isinstance(erro, (urllib.error.URLError, socket.gaierror, ConnectionError,
                          socket.timeout, TimeoutError)):
         return ErroDeConexao("", _motivo(erro))
-    if isinstance(erro, OSError) and erro.errno in (7, 101, 110, 111, 113):
+    if isinstance(erro, OSError) and erro.errno in (7, 101, 104, 110, 111, 113):
         return ErroDeConexao("", _motivo(erro))
     return None
+
+
+import http.client
+
+
+class _ConexaoV4(http.client.HTTPSConnection):
+    """HTTPS que conecta por IPv4 antes do padrao do sistema.
+
+    Nesta rede o IPv6 do openrouter.ai (Cloudflare) derruba a conexao com
+    "Connection reset by peer" e o IPv4 responde normal.
+    """
+
+    def connect(self):
+        ultimo = None
+        try:
+            infos = socket.getaddrinfo(self.host, self.port, socket.AF_INET,
+                                       socket.SOCK_STREAM)
+        except OSError as erro:
+            infos, ultimo = [], erro
+        for info in infos:
+            sock = socket.socket(info[0], info[1], info[2])
+            if self.timeout is not None:
+                sock.settimeout(self.timeout)
+            try:
+                sock.connect(info[4])
+                self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+                return
+            except OSError as erro:
+                ultimo = erro
+                sock.close()
+        logger.info("IPv4 falhou para %s (%s); tentando o padrao", self.host, ultimo)
+        return super().connect()
+
+
+class _HandlerV4(urllib.request.HTTPSHandler):
+    """Entrega o pedido ao _ConexaoV4 com o TLS do app."""
+
+    def __init__(self, contexto=None):
+        super().__init__(context=contexto)
+        self._ctx = contexto
+
+    def https_open(self, req):
+        return self.do_open(_ConexaoV4, req, context=self._ctx)
+
+
+def urlopen(pedido, prazo, contexto=None):
+    """urlopen com IPv4 primeiro e o TLS do app."""
+    if contexto is None:
+        from atenaspy.nucleo import tls
+        contexto = tls.contexto()
+    return urllib.request.build_opener(_HandlerV4(contexto)).open(pedido, timeout=prazo)
 
 
 def abrir(pedido, host, prazo, ao_evento=None, cancelado=None,
@@ -88,7 +140,7 @@ def abrir(pedido, host, prazo, ao_evento=None, cancelado=None,
         if cancelado and cancelado():
             raise ErroDeConexao(host, "interrompido pelo usuario")
         try:
-            return urllib.request.urlopen(pedido, timeout=prazo, context=tls.contexto())
+            return urlopen(pedido, prazo, tls.contexto())
         except urllib.error.HTTPError:
             raise
         except Exception as erro:  # noqa: BLE001 - borda de rede: classifica e decide

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentes · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/dialogo.css">
+  <link rel="stylesheet" href="/css/agentes.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/chat.html">← Chat</a><h1>Agentes</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+
+  <main class="coluna">
+    <section class="cfg-corpo">
+      <div class="cfg-lista">
+        <div class="cfg-lista-cab">
+          <span>Seus agentes</span>
+          <button id="agNovo" class="cfg-mais" title="Novo agente">+</button>
+        </div>
+        <div id="agItens" class="cfg-itens"></div>
+      </div>
+
+      <div class="cfg-form">
+        <div id="agForm" class="ag-form" hidden></div>
+        <div id="agVazio" class="cfg-vazio">Escolha um agente à esquerda ou toque em + para criar o primeiro.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/icones.js"></script>
+  <script src="/js/dialogo.js"></script>
+  <script src="/js/agentes.js"></script>
+</body>
+</html>

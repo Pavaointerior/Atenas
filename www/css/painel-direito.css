@@ -68,8 +68,32 @@
 
 /* ---------- gaveta de camadas (aba Raiz) ---------- */
 .pd-topo { position: relative; border-bottom: 1px solid var(--borda); flex: 0 0 auto; }
+.pd-linha-topo { display: flex; align-items: center; }
+
+/* voltar / avançar: alvo de 44px, desabilitado quando não há para onde ir */
+.pd-nav { display: flex; flex: 0 0 auto; padding-left: var(--e1); }
+.pd-nav-botao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--fraco);
+  cursor: pointer;
+}
+.pd-nav-botao:hover:not(:disabled) { color: var(--texto); }
+.pd-nav-botao:disabled { opacity: .32; cursor: default; }
+.pd-nav-botao:focus-visible { outline: 2px solid var(--acento); outline-offset: -6px; border-radius: 6px; }
+.pd-nav-botao svg { width: 16px; height: 16px; flex: none; }
+.pd-nav-botao .volta { transform: rotate(180deg); }
+
 .pd-caminho {
   display: flex;
+  min-width: 0;
+  flex: 1;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -82,6 +106,7 @@
   text-align: left;
   cursor: pointer;
 }
+.pd-linha-topo .pd-caminho { padding-left: var(--e1); }
 .pd-caminho:hover { color: var(--texto); }
 .pd-caminho span {
   flex: 1;
@@ -729,6 +754,26 @@ html.pd-janela #painel-direita .lateral-corpo.pd {
   height: 100%;
 }
 html.pd-janela .lateral-corpo.pd { padding-top: 0; }
+/* recolhido: sem trilho e sem borda — o painel some e fica só o botão de
+   ajustes flutuando no alto, colado à direita da tela. */
+html:not(.pd-janela) #painel-direita.recolhido { width: 0; border-left: 0; }
+html:not(.pd-janela) #painel-direita.recolhido .lateral-corpo { display: none; }
+html:not(.pd-janela) #painel-direita.recolhido .lateral-recolher {
+  position: fixed;
+  top: 4px;
+  right: 8px;
+  left: auto;
+  z-index: 20;
+  transform: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+}
+html:not(.pd-janela) #painel-direita.recolhido .lateral-recolher svg {
+  width: 20px; height: 20px; transform: none;
+}
+
 /* o painel pode estar recolhido (trilho) quando a cápsula o chama: em tela
    cheia o corpo aparece de qualquer jeito e o trilho não vale */
 html.pd-janela #painel-direita.recolhido { width: 100%; }

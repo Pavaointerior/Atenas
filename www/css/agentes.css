@@ -1,0 +1,36 @@
+/* Cadastro do agente (agentes.html): seções em cartões, categorias de ferramentas e regras. */
+.ag-form { display: flex; flex-direction: column; gap: var(--e4, 16px); padding: var(--e3, 12px); }
+.ag-form[hidden] { display: none; }
+.ag-secao { display: flex; flex-direction: column; gap: var(--e3, 12px); padding: var(--e4, 16px); border-radius: var(--r2, 12px); background: var(--painel, #11171a); }
+.ag-secao h2 { margin: 0; font-size: 15px; }
+.ag-corpo { display: flex; flex-direction: column; gap: var(--e2, 8px); }
+
+.ag-cat { border-radius: var(--r2, 12px); background: var(--campo, #151b1e); }
+.ag-cat-cab { display: flex; align-items: center; gap: var(--e2, 8px); padding: var(--e2, 8px) var(--e3, 12px); }
+.ag-cat-nome { flex: 1; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ag-cat-cont { font-size: 12px; color: var(--fraco, #8c9a95); }
+.ag-cat-corpo { display: flex; flex-direction: column; gap: var(--e3, 12px); padding: 0 var(--e3, 12px) var(--e3, 12px) 36px; }
+.ag-cat-corpo[hidden] { display: none; }
+
+.ag-ferr { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e2, 8px); row-gap: 2px; align-items: center; cursor: pointer; }
+.ag-ferr input { grid-row: 1 / span 2; align-self: start; margin-top: 3px; }
+.ag-ferr-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1, 4px) var(--e2, 8px); }
+.ag-ferr-nome { font-family: monospace; font-size: 13px; }
+.ag-ferr-desc { grid-column: 2; font-size: 12px; line-height: 1.4; color: var(--fraco, #8c9a95); }
+.ag-selo { padding: 1px 8px; border-radius: 999px; font-size: 11px; background: var(--painel, #11171a); color: var(--fraco, #8c9a95); }
+.ag-risco-escrita { background: var(--acento-suave, #16211f); color: var(--acento, #8fd0b0); }
+.ag-risco-acao { background: var(--erro-suave, #2a1816); color: var(--erro, #f08a7e); }
+
+.ag-regra { display: flex; flex-direction: column; gap: var(--e2, 8px); padding: var(--e3, 12px); border-radius: var(--r2, 12px); background: var(--campo, #151b1e); }
+.ag-regra-topo { display: flex; align-items: center; gap: var(--e2, 8px); font-weight: 600; cursor: pointer; }
+.ag-regra-campos { display: flex; flex-direction: column; gap: var(--e2, 8px); padding-left: 28px; }
+.ag-regra-campos[hidden] { display: none; }
+
+.ag-avisos { display: flex; flex-direction: column; gap: var(--e2, 8px); }
+.ag-aviso { padding: var(--e2, 8px) var(--e3, 12px); border: 1px solid var(--erro-borda, #5a2c27); border-radius: var(--r2, 12px); background: var(--erro-suave, #2a1816); font-size: 13px; line-height: 1.5; }
+
+@media (max-width: 700px) {
+  .ag-form { padding: var(--e2, 8px); }
+  .ag-secao { padding: var(--e3, 12px); }
+  .ag-cat-corpo { padding-left: var(--e3, 12px); }
+}

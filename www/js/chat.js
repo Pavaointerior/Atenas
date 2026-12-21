@@ -17,7 +17,6 @@ const AtenasChat = (() => {
   const CHAVE_SESSAO = "atenas_sessao";
   const CHAVE_AGENTE = "atenas_agente";
   const FIM = 40;
-  const ROTULO_MODO = { minimo: "Mínimo", medio: "Médio", total: "Total" };
 
   let sessao = "";
   let agente = "";
@@ -28,6 +27,8 @@ const AtenasChat = (() => {
   let historico = [];
   let ocupado = false;
   let jobAtual = null;
+  let vistosDoJob = 0;
+  let jobRetomado = "";
   let vez = 0;
   let seguir = true;
   let topoAnterior = 0;
@@ -126,6 +127,13 @@ const AtenasChat = (() => {
     }
   }
 
+  function resumo(registro) {
+    const ferramentas = (registro.ferramentas || []).length;
+    const regras = Object.keys(registro.regras || {}).length;
+    return ferramentas + (ferramentas === 1 ? " ferramenta" : " ferramentas")
+      + " · " + regras + (regras === 1 ? " regra" : " regras");
+  }
+
   function pintarChips() {
     if (chipModelo) {
       chipModelo.textContent = modelo ? nomeCurto(modelo) : "Modelo";
@@ -135,9 +143,7 @@ const AtenasChat = (() => {
     if (chipAgente) {
       const dono = agentes.find((item) => item.id === agente);
       chipAgente.textContent = dono ? (dono.nome || dono.id) : "Agente";
-      chipAgente.title = dono
-        ? (dono.nome || dono.id) + " · modo " + (ROTULO_MODO[dono.modo] || dono.modo)
-        : "Escolher o agente";
+      chipAgente.title = dono ? resumo(dono) : "Escolher o agente";
     }
   }
 
@@ -154,6 +160,10 @@ const AtenasChat = (() => {
       avisar(erro.message, "erro");
     }
     if (!agente) { agente = lembrado(CHAVE_AGENTE); }
+    if (agente && !agentes.some((item) => item.id === agente)) {
+      agente = "";
+      lembrar(CHAVE_AGENTE, "");
+    }
     pintarChips();
   }
 
@@ -202,51 +212,37 @@ const AtenasChat = (() => {
     }
   }
 
-  async function trocarModo(registro, modo) {
-    if (registro.modo === modo) {
-      await escolherAgente(registro.id);
-      return;
-    }
-    try {
-      const dados = await Atenas.enviar("/api/agentes/salvar", {
-        id: registro.id,
-        nome: registro.nome,
-        identidade: registro.identidade || "",
-        modelo: registro.modelo || "",
-        modo,
-        projetos: registro.projetos || [],
-      });
-      const salvo = dados.agente || {
-        id: registro.id, nome: registro.nome, identidade: registro.identidade,
-        modelo: registro.modelo, modo, projetos: registro.projetos,
-      };
-      agentes = agentes.map((item) => (item.id === salvo.id ? salvo : item));
-      await escolherAgente(salvo.id);
-      avisar("Modo do agente: " + (ROTULO_MODO[modo] || modo), "ok");
-    } catch (erro) {
-      avisar(erro.message, "erro");
-    }
-  }
-
   function abrirAgentes() {
-    const itens = agentes.map((registro) => ({
-      nome: registro.nome || registro.id,
-      ativo: registro.id === agente,
-      dica: ROTULO_MODO[registro.modo] || "",
-      sub: ["minimo", "medio", "total"].map((modo) => ({
-        nome: ROTULO_MODO[modo],
-        ativo: registro.modo === modo,
-        ao: () => trocarModo(registro, modo),
-      })),
-      ao: () => escolherAgente(registro.id),
-    }));
-    if (!itens.length) {
-      itens.push({ grupo: "Nenhum agente cadastrado" });
+    const itens = [{ nome: "Sem agente", dica: "conversa pura", ativo: !agente,
+                     ao: () => escolherAgente("") }];
+    for (const registro of agentes) {
+      itens.push({ nome: registro.nome || registro.id, dica: resumo(registro),
+                   ativo: registro.id === agente, ao: () => escolherAgente(registro.id) });
     }
+    itens.push({ nome: "Gerenciar agentes…", ao: () => { window.location.href = "/agentes.html"; } });
     AtenasMenus.abrir(chipAgente, itens);
   }
 
   // ---------- sessões ----------
+
+  // Quantas mensagens da transcrição do job já aparecem no histórico (o job
+  // grava o usuário no início e a resposta no fim; nada é gravado duas vezes).
+  function quantasJaEstao(lista, tarefa) {
+    const jid = tarefa && tarefa.id;
+    let n = 0;
+    for (let i = lista.length - 1; i >= 0 && n < 1; i -= 1) {
+      if ((lista[i] || {}).job === jid) { n += 1; }
+    }
+    return n > 0 ? contarTranscricao(lista, jid) : 0;
+  }
+
+  function contarTranscricao(lista, jid) {
+    let n = 0;
+    for (const item of lista) {
+      if ((item || {}).job === jid) { n += 1; }
+    }
+    return n;
+  }
 
   async function tarefaDaSessao(id) {
     try {
@@ -278,8 +274,12 @@ const AtenasChat = (() => {
       pintarCaminho(dados.meta && dados.meta.titulo);
       const tarefa = await tarefaDaSessao(id);
       const todas = dados.mensagens || [];
-      historico = tarefa ? todas.slice(0, tarefa.base) : todas;
+      historico = todas;
       AtenasMensagens.desenhar(historico);
+      // O que o usuário já viu precisa continuar na tela, mesmo que o job em
+      // curso ainda não tenha gravado a resposta: o acompanhamento só acrescenta
+      // a transcrição que ainda não está no histórico.
+      if (tarefa) { vistosDoJob = quantasJaEstao(historico, tarefa); }
       AtenasUso.limpar();
       AtenasUso.contagem(historico);
       descer();
@@ -324,19 +324,23 @@ const AtenasChat = (() => {
 
   // ---------- turno ----------
 
-  // Com o turno rodando e o campo vazio o botão vira "Parar". Com texto
-  // digitado ele continua "Enviar" e a mensagem entra no turno em curso.
+  // Com o turno rodando e o campo vazio o botão vira "Parar" (o avião dá lugar
+  // ao quadrado). Com texto digitado ele continua "Enviar" e a mensagem entra
+  // no turno em curso.
   function pintarBotao() {
     const parando = Boolean(ocupado && jobAtual && !campo.value.trim());
-    botaoEnviar.textContent = parando ? "Parar" : "Enviar";
+    botaoEnviar.replaceChildren(AtenasIcone.criar(parando ? "parar" : "aviao"));
+    botaoEnviar.title = parando ? "Parar" : "Enviar";
+    botaoEnviar.setAttribute("aria-label", botaoEnviar.title);
     botaoEnviar.classList.toggle("parar", parando);
     // Trava o envio enquanto algum anexo ainda sobe; "Parar" nunca trava.
     botaoEnviar.disabled = !parando && AtenasAnexos.ocupado();
   }
   document.addEventListener("anexos:estado", pintarBotao);
 
+
   async function esperar(jid, minha) {
-    let vistos = 0;
+    let vistos = jid === jobRetomado ? vistosDoJob : 0;
     let falhas = 0;
     for (;;) {
       if (minha !== vez) { return { estado: "saiu", transcricao: [] }; }
@@ -380,6 +384,7 @@ const AtenasChat = (() => {
   async function acompanhar(jid, minha) {
     ocupado = true;
     jobAtual = jid;
+    jobRetomado = vistosDoJob > 0 ? jid : "";
     pintarBotao();
     const resultado = await esperar(jid, minha);
     if (minha !== vez) { return; }
@@ -437,11 +442,11 @@ const AtenasChat = (() => {
 
   async function desenharAteBase(jid) {
     try {
-      const [dados, job] = await Promise.all([
+      const [dados] = await Promise.all([
         Atenas.pedir("/api/sessao?id=" + encodeURIComponent(sessao)),
         Atenas.pedir("/api/job?id=" + encodeURIComponent(jid)),
       ]);
-      historico = (dados.mensagens || []).slice(0, Number(job.base) || 0);
+      historico = dados.mensagens || [];
       AtenasMensagens.desenhar(historico);
       AtenasUso.contagem(historico);
     } catch (erro) {

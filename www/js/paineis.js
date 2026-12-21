@@ -63,7 +63,9 @@ const AtenasPainel = (() => {
     const botao = document.createElement("button");
     botao.type = "button";
     botao.className = "lateral-recolher";
-    botao.append(AtenasIcone.criar("seta"));
+    // o painel direito usa o ícone de ajustes (duas linhas com bolinhas);
+    // o esquerdo continua com a seta.
+    botao.append(AtenasIcone.criar(lado === "direita" ? "ajustes" : "seta"));
 
     const corpo = document.createElement("div");
     corpo.className = "lateral-corpo";

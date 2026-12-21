@@ -225,6 +225,8 @@ details[open] > summary .seta { transform: rotate(90deg); }
   max-height: 50vh;
   padding: 0;
   border: 0;
+  /* o base.css arredonda todo textarea; na caixa o campo é reto */
+  border-radius: 0;
   background: none;
   font-family: var(--fonte);
   font-size: 14.5px;
@@ -272,9 +274,7 @@ details[open] > summary .seta { transform: rotate(90deg); }
   text-overflow: ellipsis;
 }
 .chip:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
-.enviar { min-width: 88px; }
-.enviar.parar { background: var(--erro); border-color: var(--erro); }
-.enviar.parar:hover:not(:disabled) { filter: brightness(1.05); color: var(--acento-texto); }
+
 
 /* ---------- anexos ---------- */
 .anexo-previa { display: flex; flex-wrap: wrap; gap: var(--e1); }

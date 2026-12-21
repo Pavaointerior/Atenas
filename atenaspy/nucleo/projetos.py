@@ -11,6 +11,8 @@ import shutil
 from atenaspy.nucleo import caminhos
 
 IGNORAR = {"__pycache__", ".git"}
+# Pastas do próprio Atenas dentro de workspace/: não são projetos.
+RESERVADOS = {"agentes", "skills"}
 NOME_RAIZ = "raiz"
 NOME_MAX = 60
 
@@ -21,6 +23,8 @@ def _limpo(nome):
     if (not texto or len(texto) > NOME_MAX
             or texto.startswith(".") or "/" in texto or "\\" in texto):
         raise ValueError("nome de projeto invalido: " + str(nome))
+    if texto in RESERVADOS:
+        raise ValueError("nome reservado: " + texto)
     return texto
 
 
@@ -55,7 +59,8 @@ def listar():
     if os.path.isdir(base):
         itens += sorted(
             nome for nome in os.listdir(base)
-            if os.path.isdir(os.path.join(base, nome)) and nome not in IGNORAR
+            if os.path.isdir(os.path.join(base, nome))
+            and nome not in IGNORAR and nome not in RESERVADOS
         )
     return itens
 

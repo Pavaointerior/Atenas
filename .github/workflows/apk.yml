@@ -65,8 +65,30 @@ jobs:
           # a distribuição guardada no cache já tem o Java antigo dentro
           rm -rf .buildozer/android/platform/build-*/dists
 
+      # Chave de assinatura fixa: com ela o APK novo instala por cima do antigo e o
+      # app mantém os dados. A chave vive só no segredo DEBUG_KEYSTORE_B64 do GitHub
+      # (nunca no repositório, que é público). Sem o segredo o build sai com chave
+      # nova, como antes, e avisa.
+      - name: Chave de assinatura fixa
+        env:
+          CHAVE: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$CHAVE" ]; then
+            printf '%s' "$CHAVE" | base64 -d > ~/.android/debug.keystore
+            keytool -list -keystore ~/.android/debug.keystore -storepass android | grep -i androiddebugkey
+            echo "chave fixa instalada"
+          else
+            echo "::warning::DEBUG_KEYSTORE_B64 ausente: este APK sai com chave nova e exigirá desinstalar o antigo"
+          fi
+
       - name: Build (debug)
         run: buildozer -v android debug
+
+      # A impressão digital tem que ser a mesma em todo build: é isso que deixa
+      # instalar por cima. (É informação pública do certificado.)
+      - name: Assinatura do APK
+        run: keytool -printcert -jarfile "$(ls bin/*.apk | head -1)" | grep -E "Owner|SHA256"
 
       - uses: actions/upload-artifact@v4
         with:

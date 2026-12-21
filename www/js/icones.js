@@ -7,6 +7,21 @@ const AtenasIcone = (() => {
   const NS = "http://www.w3.org/2000/svg";
   const DESENHOS = {
     seta: ["M9 6l6 6-6 6"],
+    // avião de papel do botão Enviar: o desenho nasce deslocado (o centro da
+    // caixa não é o centro visual), então o grupo leva um translate próprio.
+    aviao: {
+      tracos: ["M21.6 2.4L10.6 13.4", "M21.6 2.4l-6.9 19.2-4.1-8.2-8.2-4.1z"],
+      transform: "translate(-1.5 2)",
+    },
+    // quadrado do "parar": preenchido, não em traço
+    parar: { quadrado: { x: 4.89, y: 5.33, lado: 15.4, canto: 0.8 } },
+    // duas linhas horizontais com bolinhas, no estilo do menu de ajustes
+    ajustes: [
+      "M4 9h2.8", "M11.2 9h8.8",
+      "M4 15h8.8", "M17.2 15h2.8",
+      "M6.8 9a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0",
+      "M12.8 15a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0",
+    ],
     pensar: [
       "M9.5 18h5",
       "M10.5 21h3",
@@ -37,11 +52,31 @@ const AtenasIcone = (() => {
     desenho.setAttribute("stroke-linejoin", "round");
     desenho.setAttribute("aria-hidden", "true");
     if (classe) { desenho.setAttribute("class", classe); }
-    for (const caminho of DESENHOS[nome] || []) {
+    const desenho_ = DESENHOS[nome];
+    if (desenho_ && desenho_.quadrado) {
+      // ícone cheio: um retângulo com cantos, sem traço
+      const q = desenho_.quadrado;
+      const retangulo = document.createElementNS(NS, "rect");
+      retangulo.setAttribute("x", String(q.x));
+      retangulo.setAttribute("y", String(q.y));
+      retangulo.setAttribute("width", String(q.lado));
+      retangulo.setAttribute("height", String(q.lado));
+      retangulo.setAttribute("rx", String(q.canto));
+      desenho.setAttribute("fill", "currentColor");
+      desenho.setAttribute("stroke", "none");
+      desenho.appendChild(retangulo);
+      return desenho;
+    }
+    const tracos = (desenho_ && desenho_.tracos) || desenho_ || [];
+    const grupo = (desenho_ && desenho_.transform)
+      ? document.createElementNS(NS, "g") : desenho;
+    if (grupo !== desenho) { grupo.setAttribute("transform", desenho_.transform); }
+    for (const caminho of tracos) {
       const traco = document.createElementNS(NS, "path");
       traco.setAttribute("d", caminho);
-      desenho.appendChild(traco);
+      grupo.appendChild(traco);
     }
+    if (grupo !== desenho) { desenho.appendChild(grupo); }
     return desenho;
   }
 

@@ -31,7 +31,8 @@ import re
 import threading
 import time
 
-from atenaspy.nucleo import agente, segundoplano, sessoes
+from atenaspy.modulos import laco
+from atenaspy.nucleo import segundoplano, sessoes
 
 PADRAO_ID = re.compile(r"^j_[0-9]{10,20}$")
 VIVOS = ("rodando", "parando")
@@ -242,10 +243,10 @@ def _rodar(pasta_dados, jid, sessao, texto, agente_id, modelo, anexos):
 
     segundoplano.entrar()
     try:
-        agente.responder(pasta_dados, sessao, texto, ao_evento, agente_id,
-                         modelo=modelo, anexos=anexos,
-                         parar=parada.is_set, fila=proxima,
-                         ao_evento_rede=ao_evento)
+        laco.responder(pasta_dados, sessao, texto, ao_evento, agente_id,
+                       modelo=modelo, anexos=anexos,
+                       parar=parada.is_set, fila=proxima,
+                       ao_evento_rede=ao_evento)
         _fechar(pasta_dados, jid, "parado" if parada.is_set() else "concluido")
     except Exception as erro:
         logger.exception("job %s falhou: %s")
