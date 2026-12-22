@@ -1,12 +1,13 @@
 // Engrenagem do chat: uma tela só de configurações.
-// Cada seção é uma página que já existe, aberta à direita. Para criar uma
-// seção nova (ex.: Memória), basta acrescentar uma linha em SECOES.
+// Cada seção é uma página aberta à direita. Para criar uma seção nova,
+// basta acrescentar uma linha em SECOES.
 (function () {
   'use strict';
 
   var SECOES = [
     { nome: 'Provedores', url: '/config.html' },
-    { nome: 'Agentes', url: '/agentes.html' }
+    { nome: 'Agentes', url: '/agentes.html' },
+    { nome: 'Memória', url: '/memoria.html' }
   ];
   // Dentro da tela, os atalhos de voltar e de trocar de página sobram.
   var ESCONDER = '.voltar, a.botao[href="/agentes.html"], a.botao[href="/config.html"]' +

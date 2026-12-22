@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memória · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/memoria.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Memória</h1>
+    <div class="direita"><span id="status" class="status" role="status"></span></div>
+  </header>
+
+  <main class="mem">
+    <div id="arquivos" class="mem-arquivos"></div>
+    <textarea id="texto" spellcheck="false" aria-label="Conteúdo do arquivo"></textarea>
+    <div class="mem-acoes">
+      <button id="salvar" class="primario" type="button">Salvar</button>
+      <button id="apagar" class="perigo" type="button">Apagar arquivo</button>
+    </div>
+  </main>
+
+  <script src="/js/memoria.js"></script>
+</body>
+</html>
