@@ -9,19 +9,23 @@ import os
 import shutil
 import time
 
+from atenaspy.nucleo import caminhos
+
 LIMITE = 20
 
 
 def _marca():
     agora = time.time()
-    return f"{time.strftime("%Y%m%d-%H%M%S", time.localtime(agora))}-{int(agora * 1000) % 1000}"
+    data = time.strftime("%Y%m%d-%H%M%S", time.localtime(agora))
+    return f"{data}-{int(agora * 1000) % 1000}"
 
 
 def guardar(alvo, raiz, pasta_backups, limite=LIMITE):
     """Copia `alvo` para backups e poda os antigos. Devolve o caminho da cópia."""
     if not os.path.isfile(alvo):
         return None
-    relativo = os.path.relpath(alvo, raiz)
+    # o workspace pode estar fora da raiz: quem sabe o caminho relativo é caminhos
+    relativo = caminhos.relativo(alvo) if raiz == caminhos.raiz() else os.path.relpath(alvo, raiz)
     pasta = os.path.join(pasta_backups, os.path.dirname(relativo))
     os.makedirs(pasta, exist_ok=True)
     nome = f"{_marca()}-{os.path.basename(relativo)}"

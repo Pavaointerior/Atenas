@@ -3,7 +3,7 @@
 São três camadas, cada uma presa a uma base fixa:
 - "atenas": a raiz do app inteira (código, telas, configs), para achar as coisas;
 - "workspace": a Área de Trabalho;
-- "agentes": <raiz>/workspace/agentes, onde ficam as pastas dos agentes.
+- "agentes": workspace/agentes, onde ficam as pastas dos agentes.
 
 Aqui se lista, se lê texto, se envia, se baixa (arquivo solto ou pasta em .zip)
 e se apaga. Tudo preso à base da camada por _resolver(): nem "..", nem link
@@ -33,8 +33,8 @@ LIMITE_ESCRITA = 12 * 1024 * 1024
 
 BASES = {
     "atenas": lambda: caminhos.raiz(),
-    "workspace": lambda: os.path.join(caminhos.raiz(), "workspace"),
-    "agentes": lambda: os.path.join(caminhos.raiz(), "workspace", "agentes"),
+    "workspace": lambda: caminhos.workspace(),
+    "agentes": lambda: os.path.join(caminhos.workspace(), "agentes"),
 }
 
 
@@ -129,7 +129,7 @@ def ler(consulta):
 
     tamanho = os.path.getsize(alvo)
     if tamanho > LIMITE_LEITURA:
-        return {f"erroArquivo grande demais para abrir aqui ({tamanho // 1024} KB)."}
+        return {"erro": f"Arquivo grande demais para abrir aqui ({tamanho // 1024} KB)."}
 
     with open(alvo, "rb") as arquivo:
         bruto = arquivo.read()
