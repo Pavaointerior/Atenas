@@ -6,6 +6,7 @@
   if (!botao) { return; }
   const TAXA_ENVIO = 16000, TAXA_FALA = 24000, PEDACO = 3200;
   let ligado = false, contexto = null, fluxo = null, nó = null, timer = null, lendo = false;
+  let fila = [], fontes = [], cortes = 0, sessao = "", buscando = false;
 
   function pcm16(amostras, taxa) {
     const fator = taxa / TAXA_ENVIO;   // reduzir a taxa pela média simples
@@ -50,7 +51,29 @@
     const agora = contexto.currentTime;
     if (proximo < agora) { proximo = agora + 0.05; }
     fonte.start(proximo);
+    fontes.push(fonte);
+    fonte.onended = () => { fontes = fontes.filter((f) => f !== fonte); };
     proximo += buffer.duration;
+  }
+
+  function calar() {
+    fontes.forEach((f) => { try { f.stop(); } catch (e) {} });
+    fontes = []; proximo = 0;
+  }
+
+  // um envio por vez, em ordem; o que chega enquanto isso espera na fila
+  async function escoar() {
+    if (lendo) { return; }
+    lendo = true;
+    while (ligado && fila.length) {
+      try { await Atenas.enviar("/api/voz/live/audio", { audio: b64(fila.shift()) }); }
+      catch (e) { /* pedaço perdido não derruba a ligação */ }
+    }
+    lendo = false;
+  }
+
+  function lembrado() {
+    try { return localStorage.getItem("atenas_agente") || ""; } catch (e) { return ""; }
   }
 
   async function iniciar() {
@@ -58,41 +81,51 @@
     await contexto.resume();
     fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true,
       noiseSuppression: true, autoGainControl: true } });
-    await Atenas.enviar("/api/voz/live/iniciar", {});
+    fila = []; cortes = 0;
+    sessao = AtenasChat.sessao();
+    await Atenas.enviar("/api/voz/live/iniciar", { sessao, agente: lembrado() });
     const fonte = contexto.createMediaStreamSource(fluxo);
     nó = contexto.createScriptProcessor ? contexto.createScriptProcessor(4096, 1, 1) : null;
     if (nó) {
-      nó.onaudioprocess = async (evento) => {
-        if (!ligado || lendo) { return; }
-        if (proximo > contexto.currentTime + 0.05) { return; }
+      nó.onaudioprocess = (evento) => {
+        if (!ligado) { return; }
         const dados = pcm16(evento.inputBuffer.getChannelData(0), contexto.sampleRate);
         if (dados.length < 2) { return; }
-        lendo = true;
-        try {
-          await Atenas.enviar("/api/voz/live/audio", { audio: b64(dados) });
-        } catch (e) { /* pedaço perdido não derruba a ligação */ }
-        lendo = false;
+        fila.push(dados);
+        if (fila.length > 20) { fila.shift(); }  // rede lenta: não acumula atraso
+        escoar();
       };
       fonte.connect(nó);
       nó.connect(contexto.destination);
     }
     timer = setInterval(async () => {
+      if (buscando) { return; }
+      buscando = true;
       try {
         const dados = await Atenas.pedir("/api/voz/live/estado");
+        if (!ligado) { buscando = false; return; }
+        if (dados.cortes !== cortes) { cortes = dados.cortes; calar(); }
         if (dados.audio) { tocar(deB64(dados.audio)); }
+        if (dados.ferramenta) {
+          Atenas.status(document.getElementById("status"), "Voz usando " + dados.ferramenta, "ok");
+        }
         if (dados.erro) { Atenas.status(document.getElementById("status"), dados.erro, "erro"); encerrar(); }
       } catch (e) { /* próxima volta tenta de novo */ }
+      buscando = false;
     }, 300);
   }
 
   async function encerrar() {
     ligado = false;
     clearInterval(timer);
+    buscando = false; fila = []; calar();
     if (nó) { try { nó.disconnect(); } catch (e) {} nó = null; }
     if (fluxo) { fluxo.getTracks().forEach((t) => t.stop()); fluxo = null; }
     if (contexto) { try { await contexto.close(); } catch (e) {} contexto = null; }
     botao.classList.remove("on");
     try { await Atenas.enviar("/api/voz/live/parar", {}); } catch (e) {}
+    // mostra no chat o que foi falado
+    if (sessao && AtenasChat.sessao() === sessao) { AtenasChat.abrir(sessao); }
   }
 
   botao.addEventListener("click", async () => {

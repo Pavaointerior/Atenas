@@ -12,6 +12,7 @@ import json
 import os
 import socket
 import struct
+import threading
 import urllib.parse
 
 from atenaspy.nucleo import tls
@@ -75,6 +76,8 @@ class Socket:
                 cru.close()
                 raise ErroWs("TLS falhou: %s" % erro)
         self._sock = cru
+        # áudio, ferramentas e pong escrevem de threads diferentes
+        self._escrita = threading.Lock()
         self.motivo_fechamento = ""
         self._sock.settimeout(prazo)
         chave = _chave()
@@ -122,15 +125,26 @@ class Socket:
             dados += pedaco
         return dados
 
+    def _enviar(self, opcao, dados):
+        with self._escrita:
+            self._sock.sendall(_quadro(opcao, dados))
+
+    def prazo(self, segundos):
+        self._sock.settimeout(segundos)
+
     def enviar_texto(self, texto):
-        self._sock.sendall(_quadro(0x1, texto.encode("utf-8")))
+        self._enviar(0x1, texto.encode("utf-8"))
 
     def enviar_json(self, dados):
         self.enviar_texto(json.dumps(dados, ensure_ascii=False))
 
     def fechar(self, codigo=1000):
         try:
-            self._sock.sendall(_quadro(0x8, struct.pack("!H", codigo)))
+            self._enviar(0x8, struct.pack("!H", codigo))
+        except OSError:
+            pass
+        try:
+            self._sock.shutdown(socket.SHUT_RDWR)  # solta quem está lendo
         except OSError:
             pass
         try:
@@ -166,7 +180,7 @@ class Socket:
                 self.motivo_fechamento = dados[2:].decode("utf-8", "replace")
                 return None
             if opcao == 0x9:
-                self._sock.sendall(_quadro(0xA, dados))
+                self._enviar(0xA, dados)
                 continue
             if opcao == 0xA:
                 continue

@@ -46,6 +46,11 @@ class Sessao:
         self.ws.enviar_json({"event_type": "input.audio.append",
                              "data": base64.b64encode(pcm).decode("ascii")})
 
+    def resultado(self, ident, nome, saida, falhou=False):
+        """Devolve ao provedor o resultado de uma ferramenta."""
+        self.ws.enviar_json({"event_type": "function_result", "call_id": ident,
+                             "name": nome, "is_error": bool(falhou), "result": saida})
+
     def texto(self, texto):
         self.ws.enviar_json({"event_type": "input", "content": [{"type": "text", "text": texto}]})
 
@@ -95,7 +100,7 @@ def _cabecalhos(modulo, chave):
     return [("Authorization", "Bearer " + chave)]
 
 
-def abrir(pasta_dados, instrucoes="", prazo=PRAZO):
+def abrir(pasta_dados, instrucoes="", prazo=PRAZO, ferramentas=None):
     """Abre a sessão de voz e devolve a Sessao (já com interaction.create enviado)."""
     cfg = voz_config.ler(pasta_dados)
     tipos = modulos_voz.tipos()
@@ -105,7 +110,7 @@ def abrir(pasta_dados, instrucoes="", prazo=PRAZO):
     chave = voz_config.chave(pasta_dados)
     if not chave:
         raise ValueError("sem chave: salve a chave da voz na tela de Voz")
-    corpo = modulo.abrir(cfg["modelo"], cfg["voz"], instrucoes, chave)
+    corpo = modulo.abrir(cfg["modelo"], cfg["voz"], instrucoes, chave, ferramentas)
     if cfg.get("idioma"):
         fala = (corpo.get("generation_config") or {}).get("speech_config") or []
         if fala:

@@ -1,75 +1,110 @@
 """Sessão do modo live: uma ligação de voz aberta enquanto o botão estiver ligado.
 
-Fluxo (tudo em HTTP local, porque a tela do Atenas fala por fetch):
-
     POST /api/voz/live/iniciar   → abre o socket e manda interaction.create
     POST /api/voz/live/audio     → recebe um pedaço de PCM 16 kHz em base64
-    GET  /api/voz/live/estado    → devolve o áudio que chegou (PCM 24 kHz em
-                                   base64) e as transcrições, e esvazia o buffer
+    GET  /api/voz/live/estado    → devolve o áudio que chegou e esvazia o buffer
     POST /api/voz/live/parar     → encerra a ligação
 
-A leitura do socket roda numa thread: o que o provedor manda fica no buffer
-até a tela puxar. Uma sessão por vez.
+A leitura do socket roda numa thread e cada ferramenta em outra, para o áudio
+não parar. O agente, as regras e o histórico ficam em `voz_agente`.
 """
 
 import base64
-import json
 import logging
 import threading
 import time
 
-from atenaspy.nucleo import voz
+from atenaspy.nucleo import voz, voz_agente
 
 logger = logging.getLogger(__name__)
 
+# silêncio longo é normal numa conversa: o prazo da abertura não serve aqui
+PRAZO_CONVERSA = 600.0
 _LOCK = threading.RLock()
-_G = {"sessao": None, "parar": None, "thread": None, "audio": bytearray(),
-      "texto": "", "erro": "", "eventos": 0, "inicio": 0.0,
-      "ultimo": 0.0, "pedacos": 0}
+_G = {}
 
 
 def _limpar():
     with _LOCK:
-        _G.update({"sessao": None, "parar": None, "thread": None,
-                   "audio": bytearray(), "texto": "", "erro": "",
-                   "eventos": 0, "inicio": 0.0, "ultimo": 0.0, "pedacos": 0})
+        _G.update({"sessao": None, "parar": None, "ponte": None, "audio": bytearray(),
+                   "erro": "", "ferramenta": "", "cortes": 0, "inicio": 0.0})
+
+
+_limpar()
+
+
+def _abrir(ponte):
+    sessao = voz.abrir(ponte.pasta, ponte.instrucoes(), ferramentas=ponte.ferramentas())
+    sessao.ws.prazo(PRAZO_CONVERSA)
+    return sessao
+
+
+def _chamar(sessao, ponte, evento):
+    nome, ident = evento.get("nome") or "", evento.get("id") or ""
+    with _LOCK:
+        _G["ferramenta"] = nome
+    try:
+        saida, falhou = ponte.executar(nome, evento.get("argumentos") or "", ident)
+    except Exception as erro:  # noqa: BLE001 - o modelo precisa de uma resposta
+        logger.exception("voz: falha na ferramenta %s", nome)
+        saida, falhou = {"erro": str(erro)}, True
+    with _LOCK:
+        _G["ferramenta"] = ""
+    try:
+        sessao.resultado(ident, nome, saida, falhou)
+    except (OSError, voz.ws.ErroWs) as erro:
+        logger.warning("voz: nao entreguei o resultado: %s", erro)
 
 
 def _ler(sessao, parar):
     """Lê o socket até fechar ou até alguém pedir para parar."""
+    ponte = _G["ponte"]
+    erro = ""
     while not parar.is_set():
         try:
             evento = sessao.receber()
-        except Exception as erro:  # noqa: BLE001 - a falha vira aviso na tela
-            with _LOCK:
-                _G["erro"] = str(erro)
+            if evento is None:
+                erro = sessao.ws.motivo_fechamento or "a ligação fechou"
+                break
+            tipo = evento.get("tipo")
+            if tipo == "reconectar":
+                # o provedor vai derrubar: abre outra levando a conversa junto
+                ponte.fechar_fala()
+                nova = _abrir(ponte)
+                with _LOCK:
+                    if parar.is_set():
+                        nova.fechar()
+                        break
+                    _G["sessao"] = nova
+                sessao.fechar()
+                sessao = nova
+                continue
+        except Exception as falha:  # noqa: BLE001 - a falha vira aviso na tela
+            erro = str(falha)
             break
-        if evento is None:
+        if tipo == "audio":
             with _LOCK:
-                if not _G["erro"]:
-                    _G["erro"] = "a ligação fechou"
-            break
-        tipo = evento.get("tipo")
-        with _LOCK:
-            _G["eventos"] += 1
-            _G["ultimo"] = time.time()
-            if tipo == "audio":
                 _G["audio"].extend(evento.get("dados") or b"")
-            elif tipo in ("transcricao", "fala"):
-                _G["texto"] += evento.get("texto") or ""
-            elif tipo == "erro":
-                _G["erro"] = evento.get("texto") or "erro do provedor"
-        if tipo == "fim":
+        elif tipo == "transcricao":
+            ponte.ouvir(evento.get("de") or "assistant", evento.get("texto") or "")
+        elif tipo == "interrompido":
+            with _LOCK:
+                _G["audio"] = bytearray()
+                _G["cortes"] += 1
+        elif tipo == "chamada":
+            threading.Thread(target=_chamar, args=(sessao, ponte, evento),
+                             name="atenas-voz-ferramenta", daemon=True).start()
+        elif tipo == "erro":
+            erro = evento.get("texto") or "erro do provedor"
             break
-    _limpar_sessao(sessao)
-
-
-def _limpar_sessao(sessao):
+        elif tipo == "fim":
+            break
+    ponte.fechar_fala()
     with _LOCK:
-        if _G["sessao"] is sessao:
+        if not parar.is_set() and _G["sessao"] is sessao:
             _G["sessao"] = None
-            _G["parar"] = None
-            _G["thread"] = None
+            _G["erro"] = erro or "a ligação encerrou"
+    sessao.fechar()
 
 
 def estado():
@@ -78,37 +113,22 @@ def estado():
         _G["audio"] = bytearray()
         return {"ativo": _G["sessao"] is not None,
                 "audio": base64.b64encode(audio).decode("ascii") if audio else "",
-                "texto": _G["texto"], "erro": _G["erro"],
-                "eventos": _G["eventos"], "pedacos": _G["pedacos"],
-                "segundos": round(time.time() - _G["inicio"], 1) if _G["inicio"] else 0}
+                "erro": _G["erro"], "ferramenta": _G["ferramenta"],
+                "cortes": _G["cortes"]}
 
 
-def iniciar(pasta_dados, instrucoes=""):
+def iniciar(pasta_dados, ident_sessao="", agente_id=""):
     with _LOCK:
         if _G["sessao"] is not None:
-            raise ValueError("a ligação já está aberta")
-    sessao = voz.abrir(pasta_dados, instrucoes or "Você é o Atenas. Responda curto, em português do Brasil.")
-    parar = threading.Event()
-    with _LOCK:
-        _G.update({"sessao": sessao, "parar": parar, "audio": bytearray(),
-                   "texto": "", "erro": "", "eventos": 0, "pedacos": 0,
-                   "inicio": time.time(), "ultimo": time.time()})
-        linha = threading.Thread(target=_ler, args=(sessao, parar),
-                                 name="atenas-voz-live", daemon=True)
-        _G["thread"] = linha
-    linha.start()
-    return {"ok": True}
-
-
-def enviar_audio(pcm):
-    with _LOCK:
-        sessao = _G["sessao"]
-    if sessao is None:
-        raise ValueError("a ligação não está aberta")
-    sessao.enviar_audio(pcm)
-    with _LOCK:
-        _G["pedacos"] += 1
-    return {"ok": True, "bytes": len(pcm)}
+            parar()  # ligação esquecida aberta (tela recarregada)
+        _limpar()
+        ponte = voz_agente.Ponte(pasta_dados, ident_sessao, agente_id)
+        sessao = _abrir(ponte)
+        fim = threading.Event()
+        _G.update({"sessao": sessao, "parar": fim, "ponte": ponte, "inicio": time.time()})
+        threading.Thread(target=_ler, args=(sessao, fim),
+                         name="atenas-voz-live", daemon=True).start()
+    return {"ok": True, "ferramentas": len(ponte.modulos)}
 
 
 def enviar_audio_b64(texto):
@@ -118,18 +138,25 @@ def enviar_audio_b64(texto):
         raise ValueError("áudio em base64 inválido")
     if not pcm:
         raise ValueError("áudio vazio")
-    return enviar_audio(pcm)
+    with _LOCK:
+        sessao = _G["sessao"]
+    if sessao is None:
+        raise ValueError("a ligação não está aberta")
+    sessao.enviar_audio(pcm)
+    return {"ok": True, "bytes": len(pcm)}
 
 
 def parar():
     with _LOCK:
-        sessao = _G["sessao"]
-        evento = _G["parar"]
+        sessao, evento, ponte = _G["sessao"], _G["parar"], _G["ponte"]
+        _G["sessao"] = None
     if evento is not None:
         evento.set()
     if sessao is not None:
         sessao.completar()
         time.sleep(0.2)
         sessao.fechar()
+    if ponte is not None:
+        ponte.fechar_fala()
     _limpar()
     return {"ok": True}

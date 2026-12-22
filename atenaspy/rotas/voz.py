@@ -23,7 +23,8 @@ def live_estado(consulta):
 
 
 def live_iniciar(consulta, corpo):
-    return voz_live.iniciar(caminhos.dados(), str(corpo.get("instrucoes") or ""))
+    return voz_live.iniciar(caminhos.dados(), str(corpo.get("sessao") or ""),
+                            str(corpo.get("agente") or ""))
 
 
 def live_audio(consulta, corpo):

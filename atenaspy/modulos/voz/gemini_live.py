@@ -22,6 +22,7 @@ o `interaction.create` é aceito e o servidor responde
 """
 
 import base64
+import json
 
 NOME = "gemini_live"
 ROTULO = "Gemini Live"
@@ -43,10 +44,10 @@ ENTRADA = "pcm16k_mono"
 SAIDA = "pcm24k_mono"
 
 
-def abrir(modelo, voz, instrucoes, chave=""):
+def abrir(modelo, voz, instrucoes, chave="", ferramentas=None):
     """Mensagem de abertura da sessão (campos como a documentação os nomeia)."""
     fala = {"voice": voz, "language": IDIOMA} if voz else {}
-    return {
+    corpo = {
         "model": modelo,
         "store": False,
         "system_instruction": instrucoes,
@@ -56,6 +57,9 @@ def abrir(modelo, voz, instrucoes, chave=""):
                              "vad_mode": "auto"},
         },
     }
+    if ferramentas:
+        corpo["tools"] = ferramentas
+    return corpo
 
 
 def evento(cru):
@@ -77,10 +81,22 @@ def evento(cru):
     if tipo == "output.transcript.delta":
         if cru.get("transcription_type") == "interim":
             return None
-        return {"tipo": "transcricao", "texto": cru.get("text") or ""}
+        return {"tipo": "transcricao", "texto": cru.get("text") or "",
+                "de": "user" if cru.get("source") == "user" else "assistant"}
     if tipo == "output.interrupted":
         return {"tipo": "interrompido"}
     if tipo == "function_call":
-        return {"tipo": "chamada", "nome": cru.get("name") or "",
-                "argumentos": cru.get("arguments") or "", "id": cru.get("id") or ""}
+        argumentos = cru.get("arguments") or ""
+        if not isinstance(argumentos, str):
+            argumentos = json.dumps(argumentos, ensure_ascii=False)
+        return {"tipo": "chamada", "nome": cru.get("name") or "", "argumentos": argumentos,
+                "id": cru.get("call_id") or cru.get("id") or ""}
+    if tipo == "interaction.requires_reconnection":
+        return {"tipo": "reconectar"}
+    if tipo == "error":
+        falha = cru.get("error") or {}
+        texto = falha.get("message") if isinstance(falha, dict) else str(falha)
+        return {"tipo": "erro", "texto": texto or "erro do provedor"}
+    if tipo == "interaction.status_update" and cru.get("status") == "failed":
+        return {"tipo": "erro", "texto": "o Gemini encerrou a conversa com falha"}
     return None
