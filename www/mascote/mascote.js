@@ -235,7 +235,7 @@ const Mascote = (() => {
     medir();
     x = W - w - 8; y = H - h - 96; dentro(); pinta();
     estado_('parado');
-    addEventListener('resize', () => { medir(); dentro(); pinta(); });
+    const rf=()=>{medir();dentro();pinta();};addEventListener('resize',rf);if(window.visualViewport){visualViewport.onresize=rf;visualViewport.onscroll=rf;}
     tOcio = agora(); tAnt = agora();
     raf = requestAnimationFrame(passo);
     return Mascote;

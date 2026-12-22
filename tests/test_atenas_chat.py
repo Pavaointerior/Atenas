@@ -12,7 +12,8 @@ import threading
 import time
 import unittest
 
-from atenaspy.nucleo import agente, caminhos, config, jobs, sessoes
+from atenaspy.nucleo import caminhos, config, jobs, sessoes
+from atenaspy.modulos import laco as agente
 from atenaspy.rotas import estatico
 
 TOKEN = "token-chat"
@@ -84,6 +85,9 @@ class BaseChat(unittest.TestCase):
         self.sessao = sessoes.criar(caminhos.dados(), "teste")
 
     def tearDown(self):
+        # A thread do job grava no disco depois de mudar o estado; se a pasta
+        # for apagada antes disso, a gravação falha e suja o log do teste.
+        esperar(lambda: not jobs._CONTROLE)
         agente.responder = self.original
         caminhos.RAIZ = self.antiga
         for raiz, pastas, nomes in os.walk(self.tmp, topdown=False):

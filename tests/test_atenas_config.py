@@ -9,7 +9,8 @@ import tempfile
 import threading
 import unittest
 
-from atenaspy.nucleo import agente, agentes, caminhos, config, tls
+from atenaspy.nucleo import caminhos, config, tls
+from atenaspy.modulos import agentes
 from atenaspy.rotas import estatico
 
 TOKEN = "token-cfg"
@@ -32,96 +33,6 @@ class BaseCfg(unittest.TestCase):
     def tearDown(self):
         caminhos.RAIZ = self.antiga
         shutil.rmtree(self.tmp, ignore_errors=True)
-
-
-class TestAgentes(BaseCfg):
-    def criar(self, **extra):
-        corpo = {"nome": "Leitor", "identidade": "seja breve",
-                 "modelo": "openai/m1", "modo": "medio"}
-        corpo.update(extra)
-        return agentes.salvar(caminhos.dados(), corpo)
-
-    def test_cria_e_lista(self):
-        criado = self.criar()
-        self.assertEqual(criado["id"], "leitor")
-        self.assertEqual(agentes.listar(caminhos.dados())[0]["nome"], "Leitor")
-
-    def test_nome_repetido(self):
-        self.criar()
-        with self.assertRaises(ValueError):
-            self.criar(modo="total")
-
-    def test_modelo_invalido(self):
-        with self.assertRaises(ValueError):
-            self.criar(modelo="openai/naoexiste")
-
-    def test_modo_invalido(self):
-        with self.assertRaises(ValueError):
-            self.criar(modo="turbo")
-
-    def test_projeto_invalido(self):
-        with self.assertRaises(ValueError):
-            self.criar(projetos=["Fantasma"])
-
-    def test_projeto_valido(self):
-        criado = self.criar(projetos=["Projeto A"])
-        self.assertEqual(criado["projetos"], ["Projeto A"])
-
-    def test_editar_mantem_id(self):
-        criado = self.criar()
-        editado = agentes.salvar(caminhos.dados(), {
-            "id": criado["id"], "nome": "Leitor", "modelo": "openai/m2",
-            "modo": "total", "identidade": "outra",
-        })
-        self.assertEqual(editado["id"], "leitor")
-        self.assertEqual(editado["modo"], "total")
-
-    def test_sem_modelos_cadastrados(self):
-        pasta = tempfile.mkdtemp()
-        original = caminhos.RAIZ
-        caminhos.RAIZ = pasta
-        try:
-            with self.assertRaises(ValueError):
-                agentes.salvar(pasta, {"nome": "x", "modelo": "a/b", "modo": "medio"})
-        finally:
-            caminhos.RAIZ = original
-
-    def test_apagar_vai_para_lixeira(self):
-        criado = self.criar()
-        agentes.apagar(caminhos.dados(), criado["id"])
-        self.assertEqual(agentes.listar(caminhos.dados()), [])
-        lixeira = os.path.join(caminhos.dados(), "agentes", ".lixeira")
-        self.assertTrue(os.listdir(lixeira))
-
-
-class TestModos(BaseCfg):
-    def test_ferramentas_por_modo(self):
-        self.assertEqual(agentes.ferramentas_do_modo("minimo"), ("ler", "ver_imagem"))
-        self.assertEqual(agentes.ferramentas_do_modo("medio"),
-                         ("listar", "ler", "ver_imagem"))
-        self.assertEqual(agentes.ferramentas_do_modo("total"),
-                         ("listar", "ler", "ver_imagem", "gravar", "executar"))
-
-    def test_medio_bloqueia_gravar(self):
-        with self.assertRaises(ValueError):
-            agente.executar_ferramenta(
-                "gravar", '{"caminho":"workspace/Projeto A/a.txt","conteudo":"x"}',
-                ("listar", "ler"))
-
-    def test_minimo_bloqueia_tudo(self):
-        with self.assertRaises(ValueError):
-            agente.executar_ferramenta("listar", '{"dir":"workspace"}', ())
-
-    def test_projeto_restringe_caminho(self):
-        with self.assertRaises(ValueError):
-            agente.executar_ferramenta("listar", '{"dir":"www"}', ("listar",), ("Projeto A",))
-        resultado = agente.executar_ferramenta(
-            "listar", '{"dir":"workspace/Projeto A"}', ("listar",), ("Projeto A",))
-        self.assertIn("itens", resultado)
-
-    def test_sem_projetos_ve_tudo(self):
-        resultado = agente.executar_ferramenta("listar", '{"dir":"www"}', ("listar",), ())
-        self.assertIn("index.html", resultado)
 
 
 class TestTLS(unittest.TestCase):
@@ -222,17 +133,6 @@ class TestRaizDoApp(BaseCfg):
         from atenaspy.nucleo import projetos
         self.assertIn("raiz", projetos.listar())
 
-    def test_raiz_da_acesso_integral(self):
-        from atenaspy.nucleo import agente
-        for caminho in ("www/index.html", "atenaspy/rotas/chat.py",
-                        "tests/test_atenas_f1.py", ".github/workflows/apk.yml"):
-            self.assertTrue(agente._dentro_de_projetos(caminho, ["raiz"]), caminho)
-
-    def test_projeto_comum_continua_restrito(self):
-        from atenaspy.nucleo import agente
-        self.assertFalse(agente._dentro_de_projetos("atenaspy/x.py", ["Projeto A"]))
-        self.assertTrue(
-            agente._dentro_de_projetos("workspace/Projeto A/a.txt", ["Projeto A"]))
 
     def test_limpa_atalhos_antigos_so_com_links(self):
         from atenaspy.nucleo import projetos

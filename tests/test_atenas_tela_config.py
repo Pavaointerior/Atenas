@@ -21,17 +21,25 @@ class TestTelaConfig(unittest.TestCase):
         self.css = (WWW / "css" / "base.css").read_text(encoding="utf-8")
 
     def test_as_abas_nao_aparecem_juntas(self):
+        # Agentes saiu de config.html e virou tela própria (agentes.html);
+        # config.html guarda só provedores, sem o painel de agentes escondido.
         self.assertIn(".cfg-corpo[hidden]", self.css)
         self.assertIn('id="painel-provedores" class="cfg-corpo"', self.html)
-        self.assertIn('id="painel-agentes" class="cfg-corpo" hidden', self.html)
+        self.assertNotIn('id="painel-agentes"', self.html)
+        self.assertIn('class="cfg-corpo"', (WWW / "agentes.html").read_text(encoding="utf-8"))
 
     def test_o_que_o_js_esconde_esta_coberto_pelo_css(self):
         for regra in (".cfg-campos[hidden]", ".cfg-lin[hidden]", ".cfg-teste[hidden]"):
             self.assertIn(regra, self.css)
 
     def test_lista_fica_a_esquerda_do_formulario(self):
-        for aba in ("painel-provedores", "painel-agentes"):
-            trecho = self.html.split(f'id="{aba}"', 1)[1]
+        # Provedores em config.html, agentes na tela própria (agentes.html).
+        paineis = (
+            ("painel-provedores", self.html),
+            ("painel-agentes", (WWW / "agentes.html").read_text(encoding="utf-8")),
+        )
+        for aba, html in paineis:
+            trecho = html.split(f'id="{aba}"', 1)[1]
             self.assertLess(trecho.index("cfg-lista"), trecho.index("cfg-form"),
                             f"em {aba} a lista precisa vir antes do formulário")
 

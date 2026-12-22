@@ -54,3 +54,4 @@
 @keyframes mc-cintila { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @keyframes mc-sobe { 0% { opacity: 0; transform: translate(0,0) scale(.6); }
   25% { opacity: .9; } 100% { opacity: 0; transform: translate(7px,-15px) scale(1.1); } }
+.tela-chat .coluna{overflow:hidden;}

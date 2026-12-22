@@ -12,7 +12,8 @@ import threading
 import time
 import unittest
 
-from atenaspy.nucleo import agente, caminhos, jobs, sessoes
+from atenaspy.nucleo import caminhos, jobs, sessoes
+from atenaspy.modulos import laco as agente
 
 
 def esperar(condicao, limite=3.0):

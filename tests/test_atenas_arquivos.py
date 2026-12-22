@@ -87,7 +87,9 @@ class TestArquivos(BaseComRaiz):
         self.assertTrue(os.path.isfile(os.path.join(self.www, "sub", "a.txt")))
 
     def test_grava_recusa_conteudo_nao_texto(self):
-        with self.assertRaises(ValueError):
+        # Tipo errado é TypeError (não ValueError): o valor nem chega a ser
+        # validado como texto.
+        with self.assertRaises(TypeError):
             arquivos.gravar({}, {"caminho": "www/a.txt", "conteudo": 123})
 
     def test_ler_recusa_binario(self):

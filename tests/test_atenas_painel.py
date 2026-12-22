@@ -8,7 +8,8 @@ import tempfile
 import threading
 import unittest
 
-from atenaspy.nucleo import agentes, caminhos, config, projetos, sessoes
+from atenaspy.nucleo import caminhos, config, projetos, sessoes
+from atenaspy.modulos import agentes
 from atenaspy.rotas import estatico
 
 TOKEN = "token-painel"
@@ -204,8 +205,8 @@ class TestRotasDoPainel(BasePainel):
                                {"nome": "Fake", "base_url": "http://127.0.0.1:1/v1",
                                 "modelos": "fake-1", "chave": "sk-teste"})
         provedor = config.publico(caminhos.dados())["provedores"][0]
-        agente = agentes.salvar(caminhos.dados(),
-                                {"nome": "vitor", "modo": "total",
+        # agentes.salvar(corpo) usa caminhos.* internamente (sem pasta_dados).
+        agente = agentes.salvar({"nome": "vitor", "modo": "total",
                                  "modelo": provedor["id"] + "/fake-1"})
         codigo, dados = self.pedir("POST", "/api/agentes/vincular",
                                    {"id": agente["id"], "projeto": "Atenas"})

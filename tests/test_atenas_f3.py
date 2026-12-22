@@ -10,7 +10,8 @@ import time
 import unittest
 from typing import ClassVar
 
-from atenaspy.nucleo import agente, caminhos, config, sessoes
+from atenaspy.nucleo import caminhos, config, sessoes
+from atenaspy.modulos import laco as agente
 from atenaspy.rotas import estatico
 
 TOKEN = "token-f3"
