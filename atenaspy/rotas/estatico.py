@@ -38,6 +38,7 @@ from atenaspy.rotas import (
     provedores,
     sistema,
     terminal,
+    ditado,
     voz,
 )
 
@@ -137,6 +138,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/job/mensagem": chat.enviar_mensagem,
         "/api/memoria/salvar": memoria.salvar,
         "/api/voz": voz.salvar,
+        "/api/ditado": ditado.transcrever,
         "/api/voz/testar": voz.testar,
         "/api/voz/live/iniciar": voz.live_iniciar,
         "/api/voz/live/audio": voz.live_audio,

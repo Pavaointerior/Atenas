@@ -1,0 +1,30 @@
+/* Barra da caixa de mensagem: anexo e escolhas à esquerda; ditado, live e
+   enviar no canto direito, lado a lado. */
+.caixa textarea { padding-right: 0; }
+.caixa .caixa-barra { gap: var(--e2); padding-bottom: var(--e2); }
+.caixa-barra .chip { min-width: 0; max-width: 30%; }
+.caixa-barra .ditar,
+.caixa-barra .live,
+.caixa-barra .enviar {
+  position: static;
+  transform: none;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  margin: 0;
+}
+.caixa-barra .ditar,
+.caixa-barra .live { margin-right: var(--e2); }
+.caixa-barra .ditar {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 50%;
+  background: none;
+  color: var(--fraco);
+}
+.ditar svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.caixa-barra .ditar.on { color: #fff; background: #c0392b; border-color: #c0392b; }
+.caixa-barra .ditar.esperando { opacity: .5; }
