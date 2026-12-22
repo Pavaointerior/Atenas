@@ -52,7 +52,7 @@ const Mascote = (() => {
   }
 
   function medir() {
-    W = area.clientWidth; H = area.clientHeight;
+    W = innerWidth; H = innerHeight;
     w = el.offsetWidth || 48; h = el.offsetHeight || 48;
   }
   function pinta() {

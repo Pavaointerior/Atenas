@@ -12,7 +12,7 @@
 // módulo roda no fim do body, antes do primeiro desenho, então não há o
 // painel que abre e fecha sozinho na carga.
 const AtenasPainel = (() => {
-  const CHAVE = "atenas.chat.paineis";
+  const CHAVE = "atenas.chat.paineis.v2";
   const LARGURA_PADRAO = 264;
   const LARGURA_MINIMA = 180;
   const LARGURA_MAXIMA = 460;
@@ -59,7 +59,7 @@ const AtenasPainel = (() => {
     const salvo = lerTudo();
     const doModo = recolhidoGuardado(lado);
     let largura = larguraValida((salvo.largura || {})[lado], LARGURA_PADRAO);
-    let recolhido = doModo === undefined ? ESTREITO.matches : Boolean(doModo);
+    let recolhido = doModo === undefined ? true : Boolean(doModo);
     const botao = document.createElement("button");
     botao.type = "button";
     botao.className = "lateral-recolher";
@@ -115,7 +115,7 @@ const AtenasPainel = (() => {
     // para o que o usuário tinha deixado.
     function ajustarModo() {
       const guardado = recolhidoGuardado(lado);
-      recolhido = ESTREITO.matches || Boolean(guardado);
+      recolhido = guardado === undefined || ESTREITO.matches || Boolean(guardado);
       pintarRecolhido();
     }
 

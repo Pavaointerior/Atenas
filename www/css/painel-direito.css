@@ -760,7 +760,7 @@ html:not(.pd-janela) #painel-direita.recolhido { width: 0; border-left: 0; }
 html:not(.pd-janela) #painel-direita.recolhido .lateral-corpo { display: none; }
 html:not(.pd-janela) #painel-direita.recolhido .lateral-recolher {
   position: fixed;
-  top: 4px;
+  top: calc(4px + env(safe-area-inset-top, 0px));
   right: 8px;
   left: auto;
   z-index: 20;
