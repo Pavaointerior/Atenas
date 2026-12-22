@@ -1,0 +1,84 @@
+// Engrenagem do chat: uma tela só de configurações.
+// Cada seção é uma página que já existe, aberta à direita. Para criar uma
+// seção nova (ex.: Memória), basta acrescentar uma linha em SECOES.
+(function () {
+  'use strict';
+
+  var SECOES = [
+    { nome: 'Provedores', url: '/config.html' },
+    { nome: 'Agentes', url: '/agentes.html' }
+  ];
+  // Dentro da tela, os atalhos de voltar e de trocar de página sobram.
+  var ESCONDER = '.voltar, a.botao[href="/agentes.html"], a.botao[href="/config.html"]' +
+    '{display:none !important}';
+  var tela = null, quadro = null, botoes = [];
+
+  function criar(tag, classe, texto) {
+    var no = document.createElement(tag);
+    if (classe) { no.className = classe; }
+    if (texto) { no.textContent = texto; }
+    return no;
+  }
+
+  function mostrar(indice) {
+    botoes.forEach(function (b, i) { b.classList.toggle('ativo', i === indice); });
+    quadro.src = SECOES[indice].url;
+  }
+
+  function fechar() {
+    tela.hidden = true;
+    quadro.src = 'about:blank';
+  }
+
+  function montar() {
+    tela = criar('div', 'ajustes');
+    var estilo = getComputedStyle(document.body);
+    tela.style.backgroundColor = estilo.backgroundColor;
+    tela.style.color = estilo.color;
+
+    var menu = criar('nav', 'ajustes-menu');
+    var sair = criar('button', 'ajustes-fechar', '← Chat');
+    sair.type = 'button';
+    sair.onclick = fechar;
+    menu.appendChild(sair);
+    SECOES.forEach(function (secao, i) {
+      var b = criar('button', 'ajustes-item', secao.nome);
+      b.type = 'button';
+      b.onclick = function () { mostrar(i); };
+      botoes.push(b);
+      menu.appendChild(b);
+    });
+
+    quadro = criar('iframe', 'ajustes-quadro');
+    quadro.title = 'Configurações';
+    quadro.onload = function () {
+      var doc = quadro.contentDocument;
+      if (!doc || !doc.head) { return; }
+      var regra = doc.createElement('style');
+      regra.textContent = ESCONDER;
+      doc.head.appendChild(regra);
+    };
+
+    tela.appendChild(menu);
+    tela.appendChild(quadro);
+    document.body.appendChild(tela);
+  }
+
+  function abrir() {
+    if (!tela) { montar(); }
+    tela.hidden = false;
+    mostrar(0);
+  }
+
+  var lugar = document.querySelector('.tela-chat header .direita');
+  if (!lugar) { return; }
+  var botao = criar('button', 'ajustes-botao');
+  botao.type = 'button';
+  botao.title = 'Configurações';
+  botao.setAttribute('aria-label', 'Configurações');
+  botao.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/>' +
+    '<circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1' +
+    'M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
+  botao.onclick = abrir;
+  lugar.appendChild(botao);
+})();

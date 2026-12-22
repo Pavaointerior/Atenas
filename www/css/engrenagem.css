@@ -1,0 +1,18 @@
+/* Engrenagem do chat e a tela de configurações. */
+.ajustes-botao { background: none; border: 0; padding: 6px; color: inherit; cursor: pointer; }
+.ajustes-botao svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+.ajustes { position: fixed; inset: 0; z-index: 1000; display: flex;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.ajustes[hidden] { display: none; }
+.ajustes-menu { display: flex; flex-direction: column; gap: 6px; width: 180px; flex: none;
+  padding: 12px; border-right: 1px solid rgba(128, 128, 128, .3); }
+.ajustes-menu button { text-align: left; }
+.ajustes-item.ativo { font-weight: 700; border-color: currentColor; }
+.ajustes-quadro { flex: 1; min-width: 0; border: 0; }
+
+@media (orientation: portrait) {
+  .ajustes { flex-direction: column; }
+  .ajustes-menu { flex-direction: row; width: auto; border-right: 0;
+    border-bottom: 1px solid rgba(128, 128, 128, .3); }
+}
