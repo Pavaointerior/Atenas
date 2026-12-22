@@ -28,7 +28,16 @@
 
             <label class="cfg-lin">Voz
               <select id="vVoz"></select>
-              <span class="cfg-dica">As vozes vêm do tipo escolhido.</span>
+              <span class="cfg-dica">Ao escolher, ela fala uma frase. A primeira vez de cada voz gasta um pedido do live.</span>
+            </label>
+            <div class="cfg-acoes">
+              <button id="vOuvir" type="button">Ouvir</button>
+              <span id="vOuvirStatus" class="status"></span>
+            </div>
+
+            <label class="cfg-lin">Jeito de falar
+              <input id="vJeito" autocomplete="off" placeholder="ex.: devagar, calmo, respostas curtas">
+              <span class="cfg-dica">Vale para o live. Toque em Salvar.</span>
             </label>
 
             <label class="cfg-lin">Idioma
@@ -62,6 +71,7 @@
   </main>
 
   <script src="/js/api.js"></script>
+  <script src="/js/voz-extra.js"></script>
   <script src="/js/voz.js"></script>
 </body>
 </html>

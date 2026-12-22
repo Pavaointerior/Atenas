@@ -100,9 +100,10 @@ def _cabecalhos(modulo, chave):
     return [("Authorization", "Bearer " + chave)]
 
 
-def abrir(pasta_dados, instrucoes="", prazo=PRAZO, ferramentas=None):
+def abrir(pasta_dados, instrucoes="", prazo=PRAZO, ferramentas=None, ajustes=None):
     """Abre a sessão de voz e devolve a Sessao (já com interaction.create enviado)."""
     cfg = voz_config.ler(pasta_dados)
+    cfg.update(ajustes or {})
     tipos = modulos_voz.tipos()
     modulo = tipos.get(cfg["tipo"])
     if modulo is None:

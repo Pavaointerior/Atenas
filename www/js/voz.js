@@ -47,9 +47,13 @@ async function carregar() {
       return;
     }
     preencherSelect(q("vTipo"), tipos.map((t) => t.nome), guardado.tipo);
-    q("vTipo").addEventListener("change", () => ajustarTipo(true));
+    q("vTipo").addEventListener("change", () => {
+      ajustarTipo(true);
+      document.dispatchEvent(new CustomEvent("atenas:voz-carregada"));
+    });
     q("vIdioma").value = guardado.idioma || "";
     ajustarTipo(true);
+    document.dispatchEvent(new CustomEvent("atenas:voz-carregada", { detail: guardado }));
     q("vozVazio").hidden = true;
     q("vozCampos").hidden = false;
     if (!guardado.tem_chave) {
@@ -69,6 +73,7 @@ async function salvar() {
       voz: q("vVoz").value,
       idioma: q("vIdioma").value.trim(),
       chave: q("vChave").value,
+      jeito: q("vJeito").value.trim(),
     });
     guardado = dados.voz || {};
     q("vChave").value = "";

@@ -12,7 +12,7 @@ import os
 from atenaspy.modulos import voz as modulos_voz
 
 CHAVE_SEGREDO = "voz"
-CFG_PADRAO = {"tipo": "", "modelo": "", "voz": "", "idioma": ""}
+CFG_PADRAO = {"tipo": "", "modelo": "", "voz": "", "idioma": "", "jeito": ""}
 
 
 def _mascarar(chave):
@@ -109,7 +109,7 @@ def salvar(pasta_dados, corpo):
         raise ValueError("voz nao existe em %s: %s" % (modulo.ROTULO, voz_escolhida or "(vazia)"))
     idioma = str(corpo.get("idioma") or getattr(modulo, "IDIOMA", "")).strip()
     dados = {"tipo": tipo, "modelo": modelo, "voz": voz_escolhida,
-             "idioma": idioma}
+             "idioma": idioma, "jeito": str(corpo.get("jeito") or "").strip()[:300]}
     _gravar_json(_caminho(pasta_dados), dados)
     nova = str(corpo.get("chave") or "").strip()
     if nova:
