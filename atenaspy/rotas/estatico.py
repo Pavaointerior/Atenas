@@ -38,6 +38,7 @@ from atenaspy.rotas import (
     provedores,
     sistema,
     terminal,
+    voz,
 )
 
 NOME_COOKIE = "atenas_token"
@@ -89,6 +90,8 @@ class Handler(BaseHTTPRequestHandler):
         "/api/nav/estado": navegador.estado,
         "/api/anexo/ver": anexos.ver,
         "/api/memoria": memoria.listar,
+        "/api/voz": voz.listar,
+        "/api/voz/live/estado": voz.live_estado,
     }
     ROTAS_POST: ClassVar[dict] = {
         "/api/arquivo": arquivos.gravar,
@@ -133,6 +136,11 @@ class Handler(BaseHTTPRequestHandler):
         "/api/job/parar": chat.parar_job,
         "/api/job/mensagem": chat.enviar_mensagem,
         "/api/memoria/salvar": memoria.salvar,
+        "/api/voz": voz.salvar,
+        "/api/voz/testar": voz.testar,
+        "/api/voz/live/iniciar": voz.live_iniciar,
+        "/api/voz/live/audio": voz.live_audio,
+        "/api/voz/live/parar": voz.live_parar,
     }
 
     def log_message(self, formato, *args):

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voz · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <header>
+    <h1>Voz</h1>
+    <div class="direita"><span id="status" class="status"></span></div>
+  </header>
+
+  <main class="coluna">
+    <section id="vozPainel" class="cfg-corpo">
+      <div class="cfg-form">
+        <div id="vozCampos" class="cfg-campos" hidden>
+          <div class="cfg-pilha">
+
+            <label class="cfg-lin">Tipo de voz
+              <select id="vTipo"></select>
+            </label>
+
+            <label class="cfg-lin">Modelo
+              <select id="vModelo"></select>
+            </label>
+
+            <label class="cfg-lin">Voz
+              <select id="vVoz"></select>
+              <span class="cfg-dica">As vozes vêm do tipo escolhido.</span>
+            </label>
+
+            <label class="cfg-lin">Idioma
+              <input id="vIdioma" autocomplete="off" spellcheck="false">
+            </label>
+
+            <label class="cfg-lin">Chave da API
+              <input id="vChave" type="password" autocomplete="new-password"
+                     title="A chave nunca volta para a tela. Deixe vazio para manter a guardada.">
+              <span class="cfg-dica">Vazio mantém a guardada.</span>
+            </label>
+
+            <div class="cfg-acoes">
+              <button id="vSalvar" class="primario">Salvar</button>
+              <button id="vTestar">Testar</button>
+              <span id="vStatus" class="status"></span>
+            </div>
+            <details id="vTeste" class="cfg-teste" hidden>
+              <summary>Resultado do teste</summary>
+              <div id="vTesteCorpo" class="cfg-teste-corpo"></div>
+            </details>
+            <div hidden>
+            </div>
+
+          </div>
+        </div>
+
+        <div id="vozVazio" class="cfg-vazio">Carregando o catálogo de voz…</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/voz.js"></script>
+</body>
+</html>

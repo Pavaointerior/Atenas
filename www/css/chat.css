@@ -391,3 +391,18 @@ details[open] > summary .seta { transform: rotate(90deg); }
   .msg .texto { max-width: 94%; }
   .chip { max-width: 34%; }
 }
+.live {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 50%;
+  background: #fff;
+  color: #0e1214;
+}
+.live svg { width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; }
+.live.on { background: #fff; color: #c0392b; border-color: #c0392b; }
