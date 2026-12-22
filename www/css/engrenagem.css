@@ -1,5 +1,8 @@
 /* Engrenagem do chat e a tela de configurações. */
-.ajustes-botao { background: none; border: 0; padding: 6px; color: inherit; cursor: pointer; }
+/* canto inferior esquerdo: pé do painel esquerdo, aberto ou em trilho */
+.ajustes-botao { position: absolute; left: 6px; bottom: 8px; z-index: 2;
+  background: none; border: 0; padding: 6px; color: inherit; cursor: pointer; }
+#painel-esquerda .lateral-corpo { padding-bottom: 48px; }
 .ajustes-botao svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 .ajustes { position: fixed; inset: 0; z-index: 1000; display: flex;

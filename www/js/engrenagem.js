@@ -71,7 +71,7 @@
     mostrar(0);
   }
 
-  var lugar = document.querySelector('.tela-chat header .direita');
+  var lugar = document.getElementById('painel-esquerda');
   if (!lugar) { return; }
   var botao = criar('button', 'ajustes-botao');
   botao.type = 'button';
@@ -80,6 +80,7 @@
   botao.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/>' +
     '<circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1' +
     'M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
-  botao.onclick = abrir;
+  // sem o stopPropagation, o toque no trilho recolhido também abriria o painel
+  botao.onclick = function (evento) { evento.stopPropagation(); abrir(); };
   lugar.appendChild(botao);
 })();
