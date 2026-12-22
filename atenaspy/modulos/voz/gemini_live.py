@@ -44,6 +44,10 @@ ENTRADA = "pcm16k_mono"
 SAIDA = "pcm24k_mono"
 
 
+# o "source" (quem fala) vem no início da transcrição, não em cada pedaço
+_FALANTES = {}
+
+
 def abrir(modelo, voz, instrucoes, chave="", ferramentas=None):
     """Mensagem de abertura da sessão (campos como a documentação os nomeia)."""
     fala = {"voice": voz, "language": IDIOMA} if voz else {}
@@ -78,11 +82,15 @@ def evento(cru):
         return {"tipo": "turno"}
     if tipo in ("interaction.completed", "interaction.cancelled"):
         return {"tipo": "fim"}
+    if tipo == "output.transcript.start":
+        _FALANTES[cru.get("transcript_id")] = cru.get("source")
+        return None
     if tipo == "output.transcript.delta":
         if cru.get("transcription_type") == "interim":
             return None
         return {"tipo": "transcricao", "texto": cru.get("text") or "",
-                "de": "user" if cru.get("source") == "user" else "assistant"}
+                "de": "user" if (cru.get("source") or _FALANTES.get(
+                    cru.get("transcript_id"))) == "user" else "assistant"}
     if tipo == "output.interrupted":
         return {"tipo": "interrompido"}
     if tipo == "function_call":
