@@ -14,7 +14,7 @@ source.include_patterns = .gitignore
 # estado e artefatos de build ficam de fora
 source.exclude_dirs = .git,.buildozer,bin,dados,workspace,__pycache__
 
-version = 0.1.0
+version = 0.1.1
 android.numeric_version = 1
 
 # F0 não precisa de nada além da stdlib.
