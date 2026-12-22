@@ -77,12 +77,16 @@ jobs:
           if [ -n "$CHAVE" ]; then
             printf '%s' "$CHAVE" | base64 -d > ~/.android/debug.keystore
             keytool -list -keystore ~/.android/debug.keystore -storepass android | grep -i androiddebugkey
+            mkdir -p ~/.config/.android
+            cp ~/.android/debug.keystore ~/.config/.android/debug.keystore
             echo "chave fixa instalada"
           else
             echo "::warning::DEBUG_KEYSTORE_B64 ausente: este APK sai com chave nova e exigirá desinstalar o antigo"
           fi
 
       - name: Build (debug)
+        env:
+          ANDROID_USER_HOME: /home/runner/.android
         run: buildozer -v android debug
 
       # A impressão digital tem que ser a mesma em todo build: é isso que deixa
@@ -97,7 +101,17 @@ jobs:
           echo "APK: $apk ($(wc -c < "$apk") bytes)"
           # So informacao para o log: nao gate. A chave e a mesma quando a
           # impressao digital (SHA256) bate com o build anterior — compare a mao.
-          keytool -printcert -jarfile "$apk" || true
+          assinador="$(ls ~/.buildozer/android/platform/android-sdk/build-tools/*/apksigner | sort -V | tail -1)"
+          no_apk="$("$assinador" verify --print-certs "$apk" | grep -m1 'SHA-256' | awk '{print $NF}')"
+          echo "assinatura do APK:   $no_apk"
+          if [ -f ~/.android/debug.keystore ]; then
+            da_chave="$(keytool -exportcert -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+            echo "assinatura da chave: $da_chave"
+            if [ "$no_apk" != "$da_chave" ]; then
+              echo "::error::o APK NAO foi assinado com a chave fixa"
+              exit 1
+            fi
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
