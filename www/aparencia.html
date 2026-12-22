@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aparência · Atenas</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/aparencia.css">
+</head>
+<body>
+  <header>
+    <a class="voltar" href="/">← Início</a><h1>Aparência</h1>
+    <div class="direita"><button id="padrao" type="button">Voltar ao padrão</button></div>
+  </header>
+  <main class="ap">
+    <div id="secoes"></div>
+    <details open>
+      <summary>Meus templates</summary>
+      <div class="ap-opcoes" id="temas"></div>
+      <div class="ap-salvar">
+        <input id="nome" maxlength="30" placeholder="Nome do template">
+        <button id="salvar" class="primario" type="button">Salvar como está</button>
+      </div>
+    </details>
+  </main>
+  <script src="/js/aparencia.js"></script>
+  <script src="/js/aparencia-tela.js"></script>
+</body>
+</html>

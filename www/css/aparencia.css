@@ -1,0 +1,7 @@
+/* Tela Aparência. */
+.ap { flex-direction: column; overflow: auto; gap: 8px; padding: 12px; }
+.ap details { flex: 0 0 auto; background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 10px 12px; }
+.ap #secoes { display: flex; flex-direction: column; gap: 8px; }
+.ap summary { font-weight: 600; cursor: pointer; }
+.ap-opcoes, .ap-salvar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ap-salvar input { flex: 1; min-width: 140px; width: auto; }

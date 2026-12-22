@@ -8,7 +8,8 @@
     { nome: 'Provedores', url: '/config.html' },
     { nome: 'Agentes', url: '/agentes.html' },
     { nome: 'Memória', url: '/memoria.html' },
-    { nome: 'Voz', url: '/voz.html' }
+    { nome: 'Voz', url: '/voz.html' },
+    { nome: 'Aparência', url: '/aparencia.html' }
   ];
   // Dentro da tela, os atalhos de voltar e de trocar de página sobram.
   var ESCONDER = '.voltar, a.botao[href="/agentes.html"], a.botao[href="/config.html"]' +
@@ -34,9 +35,6 @@
 
   function montar() {
     tela = criar('div', 'ajustes');
-    var estilo = getComputedStyle(document.body);
-    tela.style.backgroundColor = estilo.backgroundColor;
-    tela.style.color = estilo.color;
 
     var menu = criar('nav', 'ajustes-menu');
     var sair = criar('button', 'ajustes-fechar', '← Chat');
@@ -68,6 +66,10 @@
 
   function abrir() {
     if (!tela) { montar(); }
+    // as cores podem ter mudado na seção Aparência: relê a cada abertura
+    var estilo = getComputedStyle(document.body);
+    tela.style.backgroundColor = estilo.backgroundColor;
+    tela.style.color = estilo.color;
     tela.hidden = false;
     mostrar(0);
   }
@@ -84,4 +86,9 @@
   // sem o stopPropagation, o toque no trilho recolhido também abriria o painel
   botao.onclick = function (evento) { evento.stopPropagation(); abrir(); };
   lugar.appendChild(botao);
+
+  // aplica a aparência escolhida assim que o chat abre
+  var aparencia = document.createElement('script');
+  aparencia.src = '/js/aparencia.js';
+  document.body.appendChild(aparencia);
 })();
