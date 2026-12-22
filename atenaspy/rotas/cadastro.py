@@ -47,13 +47,19 @@ def apagar(consulta, corpo):
     return agentes.apagar(corpo.get("id"))
 
 
+def _com_projetos(registro):
+    """Resposta das rotas de vínculo: o agente e, no topo, a lista de projetos
+    (o painel esquerdo relê os projetos sem precisar de outro pedido)."""
+    return {"ok": True, "agente": registro, "projetos": registro.get("projetos") or []}
+
+
 def vincular(consulta, corpo):
-    return {"ok": True, "agente": agentes.vincular_projeto(corpo.get("id"), corpo.get("projeto"))}
+    return _com_projetos(agentes.vincular_projeto(corpo.get("id"), corpo.get("projeto")))
 
 
 def desvincular(consulta, corpo):
-    return {"ok": True, "agente": agentes.desvincular_projeto(
-        corpo.get("id"), corpo.get("projeto"), corpo.get("para"))}
+    return _com_projetos(agentes.desvincular_projeto(
+        corpo.get("id"), corpo.get("projeto"), corpo.get("para")))
 
 
 def avisos(consulta, corpo):

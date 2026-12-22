@@ -49,6 +49,20 @@ def _corpo_usuario(texto, anexos):
     return {"role": "user", "content": partes}
 
 
+def _com_lembretes(mensagem, texto, modulos):
+    """Cópia da mensagem com os lembretes das ferramentas (não vai para a sessão)."""
+    recados = [m.lembrete(texto) for m in modulos.values() if hasattr(m, "lembrete")]
+    recado = "\n".join(r for r in recados if r)
+    if not recado:
+        return mensagem
+    conteudo = mensagem["content"]
+    if isinstance(conteudo, list):
+        conteudo = conteudo + [{"type": "text", "text": recado}]
+    else:
+        conteudo = (conteudo + "\n\n" if conteudo else "") + recado
+    return dict(mensagem, content=conteudo)
+
+
 def _ganchos(regras, nome):
     """[(módulo, params)] das regras do agente que definem o gancho `nome`."""
     tipos = catalogo.catalogo_regras()
@@ -56,7 +70,7 @@ def _ganchos(regras, nome):
             if tipo in tipos and hasattr(tipos[tipo], nome)]
 
 
-def _sistema(registro):
+def _sistema(registro, modulos, ctx):
     """Prompt do turno: identidade do agente, frase de cada regra, projetos."""
     if not registro:
         return ""
@@ -71,6 +85,11 @@ def _sistema(registro):
     if registro["projetos"]:
         partes.append("Você só enxerga estes projetos do Workspace: "
                       + ", ".join(registro["projetos"]) + ".")
+    for modulo in modulos.values():
+        if hasattr(modulo, "contexto"):
+            texto = modulo.contexto(ctx)
+            if texto:
+                partes.append(texto)
     return "\n\n".join(partes)
 
 
@@ -171,7 +190,7 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="", modelo=
            "limite_resultado": min(limites) if limites else None}
 
     anterior = sessoes.ler(pasta_dados, ident_sessao)
-    sistema = _sistema(registro)
+    sistema = _sistema(registro, modulos, ctx)
     mensagens = [{"role": "system", "content": sistema}] if sistema else []
     mensagens += _para_api(anterior["mensagens"])
 
@@ -179,7 +198,8 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="", modelo=
     if anexos:
         nova["anexos"] = [anexos_agente.registro(a) for a in anexos]
     sessoes.anexar(pasta_dados, ident_sessao, nova)
-    mensagens.append(_corpo_usuario(nova["content"], anexos))
+    mensagens.append(_com_lembretes(_corpo_usuario(nova["content"], anexos),
+                                    nova["content"], modulos))
     if registro:
         sessoes.atualizar_meta(pasta_dados, ident_sessao, agente=registro["id"])
 
@@ -239,7 +259,7 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="", modelo=
             if adicional:
                 ao_evento({"tipo": "usuario", "texto": adicional})
                 item = {"role": "user", "content": adicional}
-                mensagens.append(item)
+                mensagens.append(_com_lembretes(item, adicional, modulos))
                 sessoes.anexar(pasta_dados, ident_sessao, item)
                 continue
             return mensagem.get("content") or ""
@@ -325,5 +345,5 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="", modelo=
         if recado is not None:
             ao_evento({"tipo": "usuario", "texto": recado})
             item = {"role": "user", "content": recado}
-            mensagens.append(item)
+            mensagens.append(_com_lembretes(item, recado, modulos))
             sessoes.anexar(pasta_dados, ident_sessao, item)

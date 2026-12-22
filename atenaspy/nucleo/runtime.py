@@ -105,6 +105,13 @@ def _filho(escrita, codigo, prazo):
         os.dup2(escrita, 2)
         if escrita > 2:
             os.close(escrita)
+        # O buffer do filho herdou os objetos sys.stdout/stderr do pai, que
+        # apontam para o destino ANTIGO (log, arquivo de teste): sem recriá-los
+        # o print do filho se perde e o pipe chega vazio. Reidrata os dois em
+        # cima dos descritores 1 e 2, já redirecionados para o pipe.
+        sys.stdout = os.fdopen(1, "w", buffering=1, encoding="utf-8", errors="replace")
+        sys.stderr = os.fdopen(2, "w", buffering=1, encoding="utf-8", errors="replace")
+        sys.stdin = open(os.devnull, encoding="utf-8")  # noqa: SIM115 - vida curta: o filho morre em os._exit
 
         try:
             resource.setrlimit(resource.RLIMIT_CPU, (prazo, prazo + 1))
