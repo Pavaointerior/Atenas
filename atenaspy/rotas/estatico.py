@@ -92,6 +92,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/anexo/ver": anexos.ver,
         "/api/memoria": memoria.listar,
         "/api/voz": voz.listar,
+        "/api/ditado/estado": ditado.estado,
         "/api/voz/live/estado": voz.live_estado,
     }
     ROTAS_POST: ClassVar[dict] = {
@@ -138,7 +139,9 @@ class Handler(BaseHTTPRequestHandler):
         "/api/job/mensagem": chat.enviar_mensagem,
         "/api/memoria/salvar": memoria.salvar,
         "/api/voz": voz.salvar,
-        "/api/ditado": ditado.transcrever,
+        "/api/ditado/iniciar": ditado.iniciar,
+        "/api/ditado/audio": ditado.audio,
+        "/api/ditado/parar": ditado.parar,
         "/api/voz/testar": voz.testar,
         "/api/voz/live/iniciar": voz.live_iniciar,
         "/api/voz/live/audio": voz.live_audio,
