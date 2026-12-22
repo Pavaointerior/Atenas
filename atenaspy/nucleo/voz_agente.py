@@ -48,6 +48,7 @@ class Ponte:
         self.inicio = time.time()
         self._trava = threading.Lock()
         self._papel, self._texto = "", ""
+        self._falas, self._numero = [], 0
 
     def ferramentas(self):
         return [{"type": "function", "name": m.NOME, "description": m.DESCRICAO,
@@ -103,7 +104,16 @@ class Ponte:
             if papel != self._papel:
                 self._gravar()
                 self._papel = papel
+            if not self._texto:
+                self._numero += 1
+                self._falas = self._falas[-39:] + [{"n": self._numero, "papel": papel, "texto": ""}]
             self._texto += texto
+            self._falas[-1]["texto"] = self._texto
+
+    def falas(self):
+        """Últimas falas da ligação, para a tela mostrar na hora."""
+        with self._trava:
+            return [dict(f) for f in self._falas]
 
     def fechar_fala(self):
         with self._trava:

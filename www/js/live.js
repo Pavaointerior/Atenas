@@ -83,6 +83,7 @@
       noiseSuppression: true, autoGainControl: true } });
     fila = []; cortes = 0;
     sessao = AtenasChat.sessao();
+    document.dispatchEvent(new Event("atenas:live-inicio"));
     await Atenas.enviar("/api/voz/live/iniciar", { sessao, agente: lembrado() });
     const fonte = contexto.createMediaStreamSource(fluxo);
     nó = contexto.createScriptProcessor ? contexto.createScriptProcessor(4096, 1, 1) : null;
@@ -106,6 +107,9 @@
         if (!ligado) { buscando = false; return; }
         if (dados.cortes !== cortes) { cortes = dados.cortes; calar(); }
         if (dados.audio) { tocar(deB64(dados.audio)); }
+        if (AtenasChat.sessao() === sessao) {
+          document.dispatchEvent(new CustomEvent("atenas:live-falas", { detail: dados.falas }));
+        }
         if (dados.ferramenta) {
           Atenas.status(document.getElementById("status"), "Voz usando " + dados.ferramenta, "ok");
         }

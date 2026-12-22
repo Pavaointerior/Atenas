@@ -114,7 +114,8 @@ def estado():
         return {"ativo": _G["sessao"] is not None,
                 "audio": base64.b64encode(audio).decode("ascii") if audio else "",
                 "erro": _G["erro"], "ferramenta": _G["ferramenta"],
-                "cortes": _G["cortes"]}
+                "cortes": _G["cortes"],
+                "falas": _G["ponte"].falas() if _G["ponte"] else []}
 
 
 def iniciar(pasta_dados, ident_sessao="", agente_id=""):
