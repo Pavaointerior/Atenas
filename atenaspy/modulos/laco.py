@@ -13,7 +13,7 @@ from atenaspy.modulos import agentes, catalogo
 from atenaspy.nucleo import anexos_agente, config, sessoes, stream
 
 # Campos que o provedor aceita numa mensagem. O arquivo da sessão guarda mais
-# que isso (o raciocínio do turno): esse extra não pode ir para a API.
+# que isso (raciocínio, duração, uso): esse extra não pode ir para a API.
 CAMPOS_DA_API = ("role", "content", "tool_calls", "tool_call_id", "name")
 MAX_PARALELAS = 8
 
@@ -249,6 +249,9 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="", modelo=
         if raciocinio:
             salvo["raciocinio"] = raciocinio
         salvo["duracao"] = round(max(0.0, time.time() - inicio), 1)
+        # Uso de cada chamada: é daqui que a faixa de uso soma a sessão.
+        salvo["uso"] = final.get("uso") or {}
+        salvo["janela"] = janela
         sessoes.anexar(pasta_dados, ident_sessao, salvo)
 
         chamadas = mensagem.get("tool_calls") or []

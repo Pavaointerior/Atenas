@@ -1,22 +1,19 @@
 "use strict";
 
-// Faixa de uso embaixo da caixa: turnos, etapas, tokens e contexto.
-// Os números são os que o provedor informou ao job — quando ele não informa,
-// aparece "–" em vez de zero inventado.
+// Faixa de uso embaixo da caixa. A fonte é a sessão gravada no servidor: cada
+// chamada ao modelo guarda o seu uso, então os números valem para a conversa
+// inteira e continuam certos ao reabrir. Tocar num item mostra o que ele é.
 const AtenasUso = (() => {
   const raiz = document.getElementById("uso");
-  const CHAVES = ["turnos", "etapas", "entrada", "saida", "cache", "contexto"];
-  const NOMES = {
-    turnos: "Turnos desta conversa",
-    etapas: "Etapas do agente nesta conversa",
-    entrada: "Tokens de entrada",
-    saida: "Tokens de saída",
-    cache: "Tokens lidos do cache",
-    contexto: "Contexto usado pelo modelo",
-  };
-  const VALORES = {};
-  for (const chave of CHAVES) {
-    VALORES[chave] = raiz ? raiz.querySelector('[data-uso="' + chave + '"] b') : null;
+  const CHAVES = ["turnos", "etapas", "entrada", "saida", "total", "cache", "acerto", "contexto"];
+  const frases = {};
+  let marca = "";
+  let pedido = 0;
+  let balao = null;
+  let relogio = 0;
+
+  function item(chave) {
+    return raiz ? raiz.querySelector('[data-uso="' + chave + '"]') : null;
   }
 
   function numero(valor) {
@@ -34,83 +31,142 @@ const AtenasUso = (() => {
     return String(valor);
   }
 
-  function pintar(chave, valor, dica) {
-    const alvo = VALORES[chave];
-    if (alvo) { alvo.textContent = valor; }
-    const item = raiz ? raiz.querySelector('[data-uso="' + chave + '"]') : null;
-    if (item) { item.title = dica || NOMES[chave]; }
+  function inteiro(valor) {
+    return valor.toLocaleString("pt-BR");
   }
 
-  function contagem(mensagens) {
-    let turnos = 0;
-    let etapas = 0;
-    for (const mensagem of mensagens || []) {
-      if (mensagem.role === "user") { turnos += 1; }
-      if (mensagem.role === "passo") { etapas += 1; }
-      if (mensagem.role === "assistant") {
-        etapas += (mensagem.tool_calls || []).length;
-      }
+  function plural(n, um, varios) {
+    return inteiro(n) + " " + (n === 1 ? um : varios);
+  }
+
+  function pintar(chave, valor, frase) {
+    const alvo = item(chave);
+    if (!alvo) { return; }
+    const texto = alvo.querySelector("b");
+    if (texto) { texto.textContent = valor; }
+    frases[chave] = frase;
+    alvo.setAttribute("aria-label", frase);
+  }
+
+  function somar(mensagens) {
+    const s = { turnos: 0, passosTurno: 0, passos: 0, entrada: 0, saida: 0,
+                cache: 0, medidas: 0, ultimo: 0, janela: 0 };
+    for (const m of mensagens || []) {
+      if (m.role === "user") { s.turnos += 1; s.passosTurno = 0; }
+      if (m.role !== "assistant") { continue; }
+      // um passo é uma resposta que pede ferramentas, com quantas chamadas for
+      if ((m.tool_calls || []).length) { s.passos += 1; s.passosTurno += 1; }
+      const u = m.uso || {};
+      const entrada = numero(u.prompt_tokens) || numero(u.input_tokens);
+      const saida = numero(u.completion_tokens) || numero(u.output_tokens);
+      if (!entrada && !saida) { continue; }
+      const detalhe = u.prompt_tokens_details || {};
+      const cache = numero(detalhe.cached_tokens) || numero(u.prompt_cache_hit_tokens)
+        || numero(u.cache_read_input_tokens);
+      s.medidas += 1;
+      s.entrada += entrada;
+      s.saida += saida;
+      s.cache += Math.min(cache, entrada);
+      s.ultimo = entrada;
+      s.janela = numero(m.janela);
     }
-    pintar("turnos", String(turnos),
-      turnos + (turnos === 1 ? " turno" : " turnos") + " nesta conversa");
-    pintar("etapas", String(etapas),
-      etapas + (etapas === 1 ? " etapa" : " etapas") + " do agente nesta conversa");
+    return s;
+  }
+
+  function anel(parte) {
+    const arco = raiz ? raiz.querySelector(".uso-arco") : null;
+    if (arco) { arco.style.strokeDasharray = (parte * 100) + " 100"; }
+  }
+
+  function mostrar(mensagens) {
+    const s = somar(mensagens);
+    pintar("turnos", String(s.turnos),
+      plural(s.turnos, "turno", "turnos") + " nesta sessão");
+    pintar("etapas", String(s.passosTurno),
+      plural(s.passosTurno, "passo", "passos") + " neste turno (" + inteiro(s.passos) + " na sessão)");
+
+    const tem = s.medidas > 0;
+    const sem = "ainda sem dados do provedor";
+    pintar("entrada", tem ? curto(s.entrada) : "–",
+      tem ? inteiro(s.entrada) + " tokens de entrada nesta sessão" : "Entrada: " + sem);
+    pintar("saida", tem ? curto(s.saida) : "–",
+      tem ? inteiro(s.saida) + " tokens de saída nesta sessão" : "Saída: " + sem);
+    pintar("total", tem ? curto(s.entrada + s.saida) : "–",
+      tem ? inteiro(s.entrada + s.saida) + " tokens no total nesta sessão" : "Total: " + sem);
+    pintar("cache", tem ? curto(s.cache) : "–",
+      tem ? inteiro(s.cache) + " tokens lidos do cache nesta sessão" : "Cache: " + sem);
+
+    const acerto = s.entrada ? Math.round(100 * s.cache / s.entrada) : 0;
+    pintar("acerto", tem ? acerto + "%" : "–",
+      tem ? acerto + "% de cache nesta sessão" : "Porcentagem de cache: " + sem);
+
+    const parte = s.janela && s.ultimo ? Math.min(1, s.ultimo / s.janela) : 0;
+    anel(parte);
+    pintar("contexto", parte ? Math.round(parte * 100) + "%" : "–",
+      parte ? "Contexto: " + inteiro(s.ultimo) + " de " + inteiro(s.janela) + " tokens"
+        : "Contexto: sem dados (confira o tamanho do contexto no provedor)");
+  }
+
+  function sessaoAtual() {
+    return typeof AtenasChat === "undefined" ? "" : AtenasChat.sessao();
+  }
+
+  // Só relê a sessão quando algo mudou.
+  function reler(nova) {
+    const sessao = sessaoAtual();
+    const chave = sessao + "|" + nova;
+    if (!sessao || chave === marca) { return; }
+    marca = chave;
+    const meu = ++pedido;
+    Atenas.pedir("/api/sessao?id=" + encodeURIComponent(sessao))
+      .then((dados) => { if (meu === pedido) { mostrar(dados.mensagens); } })
+      .catch(() => { marca = ""; });
+  }
+
+  let tamanho = 0;
+
+  function contagem(mensagens) {
+    tamanho = (mensagens || []).length;
+    reler(tamanho);
   }
 
   function job(dados) {
-    if (!dados) { return; }
-    const entrada = numero(dados.entrada);
-    const saida = numero(dados.saida);
-    const acerto = numero(dados.cache_hit);
-    const janela = numero(dados.janela);
-    const ultimo = numero(dados.ultimo_prompt);
-
-    if (dados.uso_ok) {
-      pintar("entrada", curto(entrada), entrada + " tokens de entrada neste turno");
-      pintar("saida", curto(saida), saida + " tokens de saída neste turno");
-    } else {
-      pintar("entrada", "–", "Tokens de entrada: o provedor não informou");
-      pintar("saida", "–", "Tokens de saída: o provedor não informou");
-    }
-
-    if (acerto > 0) {
-      pintar("cache", curto(acerto), acerto + " tokens lidos do cache");
-    } else {
-      pintar("cache", "–", "Cache: o provedor não informou");
-    }
-
-    if (janela > 0 && ultimo > 0) {
-      const parte = Math.min(1, ultimo / janela);
-      pintar("contexto", Math.round(parte * 100) + "%",
-        ultimo + " de " + janela + " tokens de contexto");
-    } else {
-      pintar("contexto", "–", "Contexto: ainda sem dados");
-    }
+    if (dados) { reler(tamanho + "|" + dados.id + "|" + dados.estado); }
   }
 
   function limpar() {
-    contagem([]);
-    for (const chave of ["entrada", "saida", "cache", "contexto"]) {
-      pintar(chave, "–");
+    marca = "";
+    pedido += 1;
+    tamanho = 0;
+    mostrar([]);
+  }
+
+  function explicar(alvo) {
+    if (!balao) {
+      balao = document.createElement("div");
+      balao.className = "uso-balao";
+      balao.setAttribute("role", "status");
+      document.body.appendChild(balao);
     }
+    clearTimeout(relogio);
+    balao.textContent = frases[alvo.dataset.uso] || "";
+    balao.hidden = false;
+    const r = alvo.getBoundingClientRect();
+    const meia = balao.offsetWidth / 2;
+    const x = Math.max(meia + 8, Math.min(window.innerWidth - meia - 8, r.left + r.width / 2));
+    balao.style.left = x + "px";
+    balao.style.top = (r.top - balao.offsetHeight - 6) + "px";
+    relogio = setTimeout(() => { balao.hidden = true; }, 3000);
   }
 
-  function chaveDe(sessao) {
-    return "atenas_job_" + sessao;
+  for (const chave of CHAVES) {
+    const alvo = item(chave);
+    if (alvo) { alvo.addEventListener("click", () => explicar(alvo)); }
   }
 
-  function guardar(sessao, jid) {
-    try { localStorage.setItem(chaveDe(sessao), String(jid)); } catch (erro) { /* sem storage */ }
-  }
-
-  function restaurar(sessao) {
-    let jid = "";
-    try { jid = localStorage.getItem(chaveDe(sessao)) || ""; } catch (erro) { jid = ""; }
-    if (!jid) { return; }
-    Atenas.pedir("/api/job?id=" + encodeURIComponent(jid))
-      .then((dados) => job(dados))
-      .catch(() => { /* job vencido: a faixa fica em "–" */ });
-  }
+  // o uso vem da sessão: não há mais o que guardar por tarefa
+  function guardar() {}
+  function restaurar() {}
 
   limpar();
   return { limpar, contagem, job, guardar, restaurar };

@@ -1,12 +1,13 @@
 /* ============================================================
    Atenas · faixa de uso
-   Seis números discretos embaixo da caixa: turnos, etapas, tokens
-   de entrada e de saída, cache e contexto.
+   Oito números discretos embaixo da caixa: turnos, passos, entrada,
+   saída, total, cache, % de cache e contexto.
    ============================================================ */
 
 .uso {
   display: flex;
   align-items: center;
+  justify-content: safe center;
   gap: var(--e3);
   padding: var(--e1) 2px 0;
   font-size: 11.5px;
@@ -15,9 +16,13 @@
 }
 .uso-i {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 3px;
+  padding: 4px 2px;
   white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .uso-i svg {
   width: 13px;
@@ -35,3 +40,21 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.uso-trilha { opacity: .3; }
+.uso-arco { stroke-dasharray: 0 100; stroke-linecap: butt; }
+
+.uso-balao {
+  position: fixed;
+  z-index: 900;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--painel);
+  color: var(--texto);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+  font-size: 12px;
+  pointer-events: none;
+}
+.uso-balao[hidden] { display: none; }
