@@ -56,7 +56,8 @@ class _Ditado:
                 final = (conteudo.get("inputTranscription") or {}).get("text")
                 with _LOCK:
                     if final:
-                        self.final = " ".join(p for p in (self.final, final.strip()) if p)
+                        # no modo smart o "final" já vem com a sessão inteira: substitui
+                        self.final = final.strip()
                         self.parcial = ""
                     if parcial:
                         self.parcial = parcial
