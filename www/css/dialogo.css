@@ -29,3 +29,5 @@
 .dialogo-campo { width: 100%; }
 .dialogo-acoes { display: flex; justify-content: flex-end; gap: var(--e2); }
 .dialogo-acoes button { min-width: 88px; }
+.dialogo-detalhes { margin: var(--e2) 0 0; padding: var(--e2); background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--r1); }
+.dialogo-args { margin: 0; font-size: 12px; font-family: var(--fonte-mono); overflow: auto; max-height: 160px; color: var(--fraco); }

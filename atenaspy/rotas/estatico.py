@@ -137,6 +137,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/chat": chat.iniciar_conversa,
         "/api/job/parar": chat.parar_job,
         "/api/job/mensagem": chat.enviar_mensagem,
+        "/api/job/aprovar": chat.aprovar_job,
         "/api/memoria/salvar": memoria.salvar,
         "/api/voz": voz.salvar,
         "/api/ditado/iniciar": ditado.iniciar,

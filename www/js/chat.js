@@ -357,6 +357,27 @@ const AtenasChat = (() => {
       }
       if (minha !== vez) { return { estado: "saiu", transcricao: [] }; }
 
+      // Ferramenta esperando aprovação: abre a janela e só volta a acompanhar
+      // depois que o usuário decidir. O turno fica pausado no servidor.
+      if (job.aprovacao && minha === vez) {
+        const pedido = job.aprovacao;
+        let aceita = null;
+        try {
+          aceita = await AtenasDialogo.aprovar(pedido.pergunta, pedido.nome, pedido.args);
+          // null = a janela foi fechada sem resposta (o turno foi parado):
+          // não há decisão a enviar, o servidor já está encerrando.
+          if (aceita !== null) {
+            await Atenas.enviar("/api/job/aprovar", { id: jid, aceita: aceita });
+            if (!aceita) { avisar("Você recusou a ferramenta " + pedido.nome + ".", "ok"); }
+          }
+        } catch (erro) {
+          avisar("Não foi possível responder à aprovação: " + erro.message, "erro");
+        }
+        if (minha !== vez) { return { estado: "saiu", transcricao: [] }; }
+        await pausa(300);
+        continue;
+      }
+
       const transcricao = job.transcricao || [];
       if (vistos < transcricao.length) {
         for (; vistos < transcricao.length; vistos += 1) {
@@ -517,6 +538,8 @@ const AtenasChat = (() => {
   async function parar() {
     if (!jobAtual) { return; }
     const jid = jobAtual;
+    // Se a janela de aprovação estiver aberta, ela sai junto com o turno.
+    AtenasDialogo.fechar();
     avisar("Parando…", "ok");
     try {
       const dados = await Atenas.enviar("/api/job/parar", { id: jid });

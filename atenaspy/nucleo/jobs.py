@@ -42,7 +42,7 @@ INTERVALO_GRAVACAO = 1.0
 _LOCK = threading.RLock()
 _LOCK_DISCO = threading.Lock()   # serializa a gravação, sem segurar o _LOCK
 _JOBS = {}       # id -> job
-_CONTROLE = {}   # id -> {"parar": Event, "fila": [textos]}
+_CONTROLE = {}   # id -> {"parar": Event, "fila": [textos], "aprovar": {evento, resultado}}
 _SEQUENCIA = [0]
 
 
@@ -103,6 +103,7 @@ def _reconciliar(job):
         job["estado"] = "parado"
         job["erro"] = job.get("erro") or "tarefa interrompida pelo reinicio do app"
         job["atualizado"] = time.time()
+        job["aprovacao"] = None   # ninguém mais espera esta aprovação
     return job
 
 
@@ -146,6 +147,8 @@ def _novo_job(jid, sessao, agente_id, modelo, base):
         "ultimo_prompt": 0, "janela": 0,
         # Estado da janela de reconexao (None = sem falha de conexao no turno).
         "reconexao": None,
+        # Aprovacao pendente de uma ferramenta (None = sem nada para aprovar).
+        "aprovacao": None,
         "criado": agora, "atualizado": agora, "salvo_em": 0.0,
     }
 
@@ -175,7 +178,7 @@ def iniciar(pasta_dados, sessao, texto, agente_id="", modelo="", anexos=()):
             jid = novo_id()
         job = _novo_job(jid, ident, agente_id, modelo, base)
         _JOBS[jid] = job
-        _CONTROLE[jid] = {"parar": threading.Event(), "fila": []}
+        _CONTROLE[jid] = {"parar": threading.Event(), "fila": [], "aprovar": None}
         _podar()
         copia = copy.deepcopy(job)
     _gravar(pasta_dados, copia)
@@ -207,6 +210,42 @@ def parar(pasta_dados, jid):
     return True
 
 
+def aprovacao_pendente(jid):
+    """Devolve {pergunta, nome, args} quando o job está esperando aprovação,
+    ou None quando não há aprovação pendente."""
+    ident = str(jid or "").strip()
+    with _LOCK:
+        job = _JOBS.get(ident)
+        if not job:
+            return None
+        ap = job.get("aprovacao")
+        return copy.deepcopy(ap) if ap else None
+
+
+def responder_aprovacao(pasta_dados, jid, aceita):
+    """Registra a decisão do usuário (True = aprova, False = recusa) e
+    desbloqueia o job que está esperando. Devolve False quando não há
+    aprovação pendente ou o job não existe."""
+    ident = str(jid or "").strip()
+    with _LOCK:
+        controle = _CONTROLE.get(ident)
+        job = _JOBS.get(ident)
+        if not controle or not job:
+            return False
+        ap = controle.get("aprovar")
+        if not ap:
+            return False
+        ap["resultado"] = aceita
+        # Some com o pedido na hora: a tela não pode reabrir a janela enquanto
+        # a thread do job ainda está acordando.
+        job["aprovacao"] = None
+        job["atualizado"] = time.time()
+        copia = copy.deepcopy(job)
+        ap["evento"].set()
+    _gravar(pasta_dados, copia)
+    return True
+
+
 def injetar(pasta_dados, jid, texto):
     """Põe uma mensagem na fila do agente; ele a lê no próximo ponto seguro.
 
@@ -230,7 +269,7 @@ def injetar(pasta_dados, jid, texto):
 
 def _rodar(pasta_dados, jid, sessao, texto, agente_id, modelo, anexos):
     with _LOCK:
-        controle = _CONTROLE.get(jid) or {"parar": threading.Event(), "fila": []}
+        controle = _CONTROLE.get(jid) or {"parar": threading.Event(), "fila": [], "aprovar": None}
     parada = controle["parar"]
 
     def ao_evento(evento):
@@ -241,12 +280,48 @@ def _rodar(pasta_dados, jid, sessao, texto, agente_id, modelo, anexos):
             fila = controle["fila"]
             return fila.pop(0) if fila else None
 
+    def aprovar(pergunta, nome, argumentos):
+        """Bloqueia a ferramenta até o usuário aprovar ou recusar via tela."""
+        evento = threading.Event()
+        with _LOCK:
+            controle["aprovar"] = {"evento": evento, "resultado": None}
+            job = _JOBS.get(jid)
+            if job is not None:
+                job["aprovacao"] = {"pergunta": pergunta, "nome": nome,
+                                    "args": argumentos, "id": jid}
+                job["atualizado"] = time.time()
+                copia = copy.deepcopy(job)
+            else:
+                copia = None
+        if copia is not None:
+            _gravar(pasta_dados, copia)
+
+        # Espera a decisão, mas acorda também quando o turno pede para parar.
+        while not evento.wait(0.5):
+            if parada.is_set():
+                break
+
+        with _LOCK:
+            ap = controle.get("aprovar") or {}
+            resultado = ap.get("resultado")
+            controle["aprovar"] = None
+            job = _JOBS.get(jid)
+            if job is not None:
+                job["aprovacao"] = None
+                job["atualizado"] = time.time()
+                copia = copy.deepcopy(job)
+            else:
+                copia = None
+        if copia is not None:
+            _gravar(pasta_dados, copia)
+        return bool(resultado)
+
     segundoplano.entrar()
     try:
         laco.responder(pasta_dados, sessao, texto, ao_evento, agente_id,
                        modelo=modelo, anexos=anexos,
                        parar=parada.is_set, fila=proxima,
-                       ao_evento_rede=ao_evento)
+                       ao_evento_rede=ao_evento, aprovar=aprovar)
         _fechar(pasta_dados, jid, "parado" if parada.is_set() else "concluido")
     except Exception as erro:
         logger.exception("job %s falhou: %s")
@@ -397,6 +472,7 @@ def _finalizar(pasta_dados, jid, estado, mensagem=""):
             return
         _fechar_texto(job)
         job["parcial_p"] = None
+        job["aprovacao"] = None
         job["estado"] = estado
         job["atualizado"] = time.time()
         if mensagem:

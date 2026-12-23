@@ -116,5 +116,43 @@ const AtenasDialogo = (() => {
     });
   }
 
-  return { pedir, confirmar };
+  /** Pede aprovação para o agente usar uma ferramenta. Devolve true/false. */
+  async function aprovar(pergunta, nome, argumentos) {
+    const { caixa, moldura } = montar("Aprovar ferramenta", pergunta);
+    const detalhes = document.createElement("div");
+    detalhes.className = "dialogo-detalhes";
+    const pre = document.createElement("pre");
+    pre.className = "dialogo-args";
+    let corpoArgs = argumentos;
+    if (typeof corpoArgs === "string") {
+      try { corpoArgs = JSON.parse(corpoArgs); } catch (erro) { corpoArgs = argumentos; }
+    }
+    if (typeof corpoArgs === "string") {
+      pre.textContent = nome + "(" + corpoArgs + ")";
+    } else {
+      pre.textContent = nome + "(" + JSON.stringify(corpoArgs || {}, null, 2) + ")";
+    }
+    detalhes.append(pre);
+    moldura.append(detalhes);
+
+    const acoes = document.createElement("div");
+    acoes.className = "dialogo-acoes";
+    const recusar = botao("Recusar");
+    const aprovarBtn = botao("Aprovar", "primario");
+    acoes.append(recusar, aprovarBtn);
+    moldura.append(acoes);
+
+    return abrir(caixa, () => {
+      recusar.addEventListener("click", () => encerrar(false));
+      aprovarBtn.addEventListener("click", () => encerrar(true));
+      recusar.focus();
+    });
+  }
+
+  /** Fecha a janela aberta como se o usuário tivesse cancelado. */
+  function fechar() {
+    encerrar(null);
+  }
+
+  return { pedir, confirmar, aprovar, fechar };
 })();

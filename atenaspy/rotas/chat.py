@@ -66,6 +66,15 @@ def enviar_mensagem(consulta, corpo):
                                corpo.get("mensagem"))}
 
 
+def aprovar_job(consulta, corpo):
+    jid = corpo.get("id")
+    aceita = bool(corpo.get("aceita"))
+    if not jid:
+        raise ValueError("id do job ausente")
+    ok = jobs.responder_aprovacao(caminhos.dados(), jid, aceita)
+    return {"ok": bool(ok)}
+
+
 # ---------- sessões ----------
 
 def listar_sessoes(consulta):

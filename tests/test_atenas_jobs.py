@@ -176,5 +176,74 @@ class TestRegressoes(BaseJobs):
             jobs.parar(caminhos.dados(), job["id"])
 
 
+class Aprovacao(unittest.TestCase):
+    """A janela de aprovação: o job pausa e só segue com a resposta do usuário."""
+
+    def setUp(self):
+        self.antiga = caminhos.RAIZ
+        self.tmp = tempfile.mkdtemp(prefix="atenas-aprov-")
+        caminhos.RAIZ = self.tmp
+        caminhos.garantir()
+        self.original = agente.responder
+        self.sessao = sessoes.criar(caminhos.dados(), "teste")
+
+    def tearDown(self):
+        agente.responder = self.original
+        caminhos.RAIZ = self.antiga
+
+    def _agente(self, resposta):
+        def rodar(pasta, ident, texto, ao_evento, agente_id="", parar=None,
+                  fila=None, aprovar=None, **extras):
+            aceito = aprovar("O agente quer usar gravar. Aprovar?", "gravar",
+                             {"caminho": "a.txt"})
+            ao_evento({"tipo": "delta", "texto": "aceito=%s" % aceito})
+            return "fim"
+        agente.responder = rodar
+
+    def test_aprovar_libera_a_ferramenta(self):
+        self._agente(True)
+        job = jobs.iniciar(caminhos.dados(), self.sessao["id"], "oi")
+        self.assertTrue(esperar(lambda: (jobs.ler(caminhos.dados(), job["id"]) or {})
+                                .get("aprovacao")), "a tela precisa ver o pedido")
+        pendente = jobs.aprovacao_pendente(job["id"])
+        self.assertEqual(pendente["nome"], "gravar")
+        self.assertTrue(jobs.responder_aprovacao(caminhos.dados(), job["id"], True))
+        self.assertTrue(esperar(lambda: (jobs.ler(caminhos.dados(), job["id"]) or {})
+                                .get("estado") == "concluido"))
+        final = jobs.ler(caminhos.dados(), job["id"])
+        self.assertIsNone(final.get("aprovacao"))
+        textos = [i.get("content") or "" for i in final["transcricao"]]
+        self.assertTrue(any("aceito=True" in t for t in textos))
+
+    def test_recusar_bloqueia_a_ferramenta(self):
+        self._agente(False)
+        job = jobs.iniciar(caminhos.dados(), self.sessao["id"], "oi")
+        self.assertTrue(esperar(lambda: (jobs.ler(caminhos.dados(), job["id"]) or {})
+                                .get("aprovacao")))
+        self.assertTrue(jobs.responder_aprovacao(caminhos.dados(), job["id"], False))
+        self.assertTrue(esperar(lambda: (jobs.ler(caminhos.dados(), job["id"]) or {})
+                                .get("estado") == "concluido"))
+        final = jobs.ler(caminhos.dados(), job["id"])
+        textos = [i.get("content") or "" for i in final["transcricao"]]
+        self.assertTrue(any("aceito=False" in t for t in textos))
+
+    def test_sem_pedido_responder_devolve_false(self):
+        self._agente(True)
+        self.assertFalse(jobs.responder_aprovacao(caminhos.dados(), "j_0000000000000000", True))
+
+    def test_parar_acorda_a_aprovacao(self):
+        def rodar(pasta, ident, texto, ao_evento, agente_id="", parar=None,
+                  fila=None, aprovar=None, **extras):
+            aprovar("Aprovar?", "gravar", {})
+            return "fim"
+        agente.responder = rodar
+        job = jobs.iniciar(caminhos.dados(), self.sessao["id"], "oi")
+        self.assertTrue(esperar(lambda: (jobs.ler(caminhos.dados(), job["id"]) or {})
+                                .get("aprovacao")))
+        jobs.parar(caminhos.dados(), job["id"])
+        self.assertTrue(esperar(lambda: (jobs.ler(caminhos.dados(), job["id"]) or {})
+                                .get("estado") == "parado", limite=5.0))
+
+
 if __name__ == "__main__":
     unittest.main()
