@@ -5,6 +5,7 @@ do Android, posta logo abaixo dela, na mesma tela. Essa WebView:
 
 - nasce na primeira vez que alguém abre um endereço (você ou o agente) e
   continua viva quando você fecha a tela: o X só a esconde;
+- é descartada pelo botão de página em branco (os logins continuam);
 - tem dois modos: "usuario" (seus toques passam) e "agente" (seus toques são
   consumidos; as ações do agente entram por JavaScript e não são afetadas);
 - guarda cookies, então logins continuam valendo.
@@ -21,7 +22,7 @@ from atenaspy.nucleo import barras
 logger = logging.getLogger(__name__)
 
 MODOS = ("usuario", "agente")
-ACOES = ("voltar", "avancar", "recarregar", "parar")
+ACOES = ("voltar", "avancar", "recarregar", "parar", "limpar")
 PRAZO_UI = 3.0
 
 _g = {"view": None, "modo": "usuario", "visivel": False, "ultimo": {}, "bloqueio": None}
@@ -146,6 +147,19 @@ def _garantir():
     return view
 
 
+def _descartar():
+    """Na thread de UI: destrói a WebView; a próxima abertura cria outra, vazia."""
+    view = _g["view"]
+    if view is None:
+        return
+    from jnius import cast
+
+    view.stopLoading()
+    cast("android.view.ViewGroup", view.getParent()).removeView(view)
+    view.destroy()
+    _g.update(view=None, visivel=False, ultimo={})
+
+
 def mostrar(x, y, largura, altura):
     """Põe a WebView nesse retângulo (pixels do aparelho) e a mostra."""
     def alvo(caixa):
@@ -200,6 +214,8 @@ def acao(nome):
                 view.reload()
             elif nome == "parar":
                 view.stopLoading()
+            elif nome == "limpar":
+                _descartar()
         caixa["ok"] = True
 
     _ui(alvo)

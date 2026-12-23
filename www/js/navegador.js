@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const el = {
   fechar: $("fechar"), voltar: $("voltar"), avancar: $("avancar"), recarregar: $("recarregar"),
+  limpar: $("limpar"),
   endereco: $("endereco"), modo: $("modo"), rotuloModo: $("rotuloModo"), faixa: $("faixa"),
   progresso: $("progresso"), palco: $("palco"), dica: $("dica"),
 };
@@ -49,9 +50,15 @@ function aplicarModo(modo) {
   atualizarFaixa();
 }
 
+// Só dá para limpar com um site aberto e com você no controle.
+function atualizarLimpar() {
+  el.limpar.disabled = !tela.url || tela.modo === "agente";
+}
+
 function aplicar(e) {
   if (e.url) { tela.url = e.url; }
   aplicarModo(e.modo);
+  atualizarLimpar();
   el.voltar.disabled = !e.pode_voltar;
   el.avancar.disabled = !e.pode_avancar;
   el.progresso.style.setProperty("--p", e.progresso + "%");
@@ -104,6 +111,7 @@ function abrirNoQuadro(url) {
   tela.quadro.src = url;
   tela.quadro.hidden = false;
   el.dica.hidden = true;
+  atualizarLimpar();
 }
 
 /* ---------------- ações ---------------- */
@@ -137,6 +145,23 @@ async function acao(nome) {
   catch (erro) { aviso(erro.message, true); }
 }
 
+// Volta à tela em branco: descarta a página e o histórico (logins continuam).
+async function limpar() {
+  let e = null;
+  if (tela.nativo) {
+    try { e = await Atenas.enviar("/api/nav/acao", { acao: "limpar" }); }
+    catch (erro) { aviso(erro.message, true); return; }
+  } else if (tela.quadro) {
+    tela.quadro.src = "about:blank";
+    tela.quadro.hidden = true;
+  }
+  tela.url = "";
+  tela.ultimaCaixa = "";
+  el.endereco.value = PREFIXO;
+  el.dica.hidden = false;
+  if (e) { aplicar(e); } else { atualizarLimpar(); }
+}
+
 async function alternarModo() {
   const novo = tela.modo === "usuario" ? "agente" : "usuario";
   try { aplicar(await Atenas.enviar("/api/nav/modo", { modo: novo })); }
@@ -155,6 +180,7 @@ el.fechar.addEventListener("click", fechar);
 el.voltar.addEventListener("click", () => acao("voltar"));
 el.avancar.addEventListener("click", () => acao("avancar"));
 el.recarregar.addEventListener("click", () => acao("recarregar"));
+el.limpar.addEventListener("click", limpar);
 el.modo.addEventListener("click", alternarModo);
 
 el.endereco.addEventListener("keydown", (ev) => {
