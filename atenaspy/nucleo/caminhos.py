@@ -152,7 +152,6 @@ def _migrar_workspace():
                 para = os.path.join(destino, nome)
                 if not os.path.exists(para):
                     shutil.move(os.path.join(pasta, nome), para)
-        os.makedirs(antigo, exist_ok=True)
     except OSError:
         pass  # o app precisa abrir mesmo se a mudança falhar
 
