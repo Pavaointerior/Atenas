@@ -45,6 +45,12 @@ class HandlerBoot(BaseHTTPRequestHandler):
         self.wfile.write(corpo)
 
     def do_GET(self):
+        if self.path == "/api/voz-pedido":
+            from atenaspy.nucleo import escuta
+
+            corpo = json.dumps({"pedido": escuta.tem_pedido()}).encode("utf-8")
+            self._responder(200, corpo, "application/json; charset=utf-8")
+            return
         if self.path in ("/", "/" + NOME_PAGINA):
             self._responder(200, self.pagina, "text/html; charset=utf-8")
             return

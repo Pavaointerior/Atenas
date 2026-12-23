@@ -157,6 +157,12 @@ def rodar_boot():
         logger.exception("permissoes")
         print(f"[atenas] permissoes: {erro}", flush=True)
     try:
+        from atenaspy.nucleo import escuta
+
+        escuta.restaurar()
+    except Exception:  # borda do sistema: sem a escuta o app abre mesmo assim  # noqa: BLE001
+        logger.exception("escuta")
+    try:
         threading.Event().wait()
     except KeyboardInterrupt:
         print("\nAtenas encerrado.", flush=True)

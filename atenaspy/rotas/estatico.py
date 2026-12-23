@@ -31,6 +31,7 @@ from atenaspy.rotas import (
     cadastro,
     chat,
     editortexto,
+    escuta,
     memoria,
     navegador,
     previa,
@@ -94,6 +95,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/voz": voz.listar,
         "/api/ditado/estado": ditado.estado,
         "/api/voz/live/estado": voz.live_estado,
+        "/api/escuta": escuta.ver,
     }
     ROTAS_POST: ClassVar[dict] = {
         "/api/arquivo": arquivos.gravar,
@@ -148,6 +150,8 @@ class Handler(BaseHTTPRequestHandler):
         "/api/voz/live/iniciar": voz.live_iniciar,
         "/api/voz/live/audio": voz.live_audio,
         "/api/voz/live/parar": voz.live_parar,
+        "/api/escuta": escuta.mudar,
+        "/api/escuta/pedido": escuta.pedido,
     }
 
     def log_message(self, formato, *args):

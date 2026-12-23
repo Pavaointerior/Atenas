@@ -61,9 +61,19 @@ jobs:
           git clone -b master --single-branch https://github.com/kivy/python-for-android.git "$RUNNER_TEMP/p4a"
           python tools/corrige_webview.py "$RUNNER_TEMP/p4a"
           python tools/corrige_servico.py "$RUNNER_TEMP/p4a"
+          python tools/corrige_escuta.py "$RUNNER_TEMP/p4a"
           sed -i "/^\[app\]/a p4a.source_dir = $RUNNER_TEMP/p4a" buildozer.spec
           # a distribuição guardada no cache já tem o Java antigo dentro
           rm -rf .buildozer/android/platform/build-*/dists
+
+      # Modelo de voz em português (31 MB, Apache 2.0): vai para os assets do
+      # APK sem entrar no repositório.
+      - name: Modelo de voz (Vosk)
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/vosk.zip" https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+          unzip -q "$RUNNER_TEMP/vosk.zip" -d "$RUNNER_TEMP"
+          test -d "$RUNNER_TEMP/vosk-model-small-pt-0.3"
+          sed -i "s|^android.add_assets = .*|&, $RUNNER_TEMP/vosk-model-small-pt-0.3:vosk-pt|" buildozer.spec
 
       # Chave de assinatura fixa: com ela o APK novo instala por cima do antigo e o
       # app mantém os dados. A chave vive só no segredo DEBUG_KEYSTORE_B64 do GitHub

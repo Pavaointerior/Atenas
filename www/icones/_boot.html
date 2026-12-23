@@ -65,6 +65,10 @@ botao.addEventListener("click", async () => {
     estado.textContent = "não consegui subir: " + erro.message;
   }
 });
+
+// Aberto pela voz: sobe o servidor sem esperar o toque.
+fetch("/api/voz-pedido").then((r) => r.json())
+  .then((d) => { if (d.pedido) { botao.click(); } }).catch(() => {});
 </script>
 </body>
 </html>
