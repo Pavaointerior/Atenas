@@ -59,11 +59,16 @@ const AtenasMensagens = (() => {
     vivoLimpar();
     const caixa = document.createElement("div");
     caixa.className = "msg user";
-    const corpo = document.createElement("div");
-    corpo.className = "texto";
-    corpo.textContent = textoOriginal || "";
-    caixa.appendChild(corpo);
-    if (window.AtenasAnexos) { AtenasAnexos.desenharNaFala(caixa, anexos); }
+    // Os anexos ficam fora do balão (que é só o .texto), em cima dele.
+    // `const` de outro script não vira propriedade de window: testar o nome.
+    if (typeof AtenasAnexos !== "undefined") { AtenasAnexos.desenharNaFala(caixa, anexos); }
+    // Foto sem legenda não ganha um balão vazio.
+    if (textoOriginal || !caixa.children.length) {
+      const corpo = document.createElement("div");
+      corpo.className = "texto";
+      corpo.textContent = textoOriginal || "";
+      caixa.appendChild(corpo);
+    }
     if (lista) { lista.appendChild(caixa); }
     return caixa;
   }

@@ -21,3 +21,8 @@
   animation: anexo-gira 0.8s linear infinite;
 }
 @keyframes anexo-gira { to { transform: rotate(360deg); } }
+
+/* Na conversa: miniatura fora do balão, em cima dele, do lado direito. */
+.msg.user { gap: 6px; }
+.msg.user .anexo-fala { justify-content: flex-end; max-width: 92%; margin-top: 0; }
+.msg.user .anexo-fala img { border-radius: 14px; }
