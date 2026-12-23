@@ -152,6 +152,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/voz/live/parar": voz.live_parar,
         "/api/escuta": escuta.mudar,
         "/api/escuta/pedido": escuta.pedido,
+        "/api/voz/live/saudar": escuta.saudar,
     }
 
     def log_message(self, formato, *args):

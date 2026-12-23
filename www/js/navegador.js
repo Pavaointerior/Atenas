@@ -81,8 +81,10 @@ async function posicionar(forcar) {
   if (!tela.nativo || !tela.url) { return; }
   const r = el.palco.getBoundingClientRect();
   const d = window.devicePixelRatio || 1;
+  // aberto por cima do chat: soma a posição do quadro na tela
+  const q = window.frameElement ? window.frameElement.getBoundingClientRect() : { left: 0, top: 0 };
   const caixa = {
-    x: Math.round(r.left * d), y: Math.round(r.top * d),
+    x: Math.round((r.left + q.left) * d), y: Math.round((r.top + q.top) * d),
     largura: Math.round(r.width * d), altura: Math.round(r.height * d),
   };
   const chave = JSON.stringify(caixa);
@@ -171,6 +173,7 @@ async function alternarModo() {
 // O X só esconde: o navegador segue vivo e o agente continua nele.
 async function fechar() {
   await esconder();
+  if (window.parent !== window) { window.parent.postMessage("atenas:fechar-nav", location.origin); return; }
   if (history.length > 1) { history.back(); } else { location.href = "/"; }
 }
 

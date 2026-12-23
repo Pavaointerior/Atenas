@@ -90,6 +90,8 @@
     if (nó) {
       nó.onaudioprocess = (evento) => {
         if (!ligado) { return; }
+        document.dispatchEvent(new CustomEvent("atenas:live-mic",
+          { detail: evento.inputBuffer.getChannelData(0) }));
         const dados = pcm16(evento.inputBuffer.getChannelData(0), contexto.sampleRate);
         if (dados.length < 2) { return; }
         fila.push(dados);
@@ -107,6 +109,8 @@
         if (!ligado) { buscando = false; return; }
         if (dados.cortes !== cortes) { cortes = dados.cortes; calar(); }
         if (dados.audio) { tocar(deB64(dados.audio)); }
+        document.dispatchEvent(new CustomEvent("atenas:live-estado",
+          { detail: { dados, falando: !!contexto && proximo > contexto.currentTime } }));
         if (AtenasChat.sessao() === sessao) {
           document.dispatchEvent(new CustomEvent("atenas:live-falas", { detail: dados.falas }));
         }
@@ -121,6 +125,7 @@
 
   async function encerrar() {
     ligado = false;
+    document.dispatchEvent(new Event("atenas:live-fim"));
     clearInterval(timer);
     buscando = false; fila = []; calar();
     if (nó) { try { nó.disconnect(); } catch (e) {} nó = null; }

@@ -1,6 +1,6 @@
 """Rotas da escuta por voz: estado, liga/desliga e o pedido de abrir o Live."""
 
-from atenaspy.nucleo import escuta
+from atenaspy.nucleo import escuta, saudacao
 
 
 def ver(consulta):
@@ -16,3 +16,7 @@ def pedido(consulta, corpo):
     if (corpo or {}).get("atender"):
         return {"pedido": escuta.atender()}
     return {"pedido": escuta.tem_pedido() and not escuta.bloqueado()}
+
+
+def saudar(consulta, corpo):
+    return saudacao.saudar()

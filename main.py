@@ -160,6 +160,10 @@ def rodar_boot():
         from atenaspy.nucleo import escuta
 
         escuta.restaurar()
+        pedido = escuta.tem_pedido()
+        logger.info("boot: pedido de voz = %s", pedido)
+        if pedido:  # aberto pela voz: sobe sem esperar o botão
+            subir_servidor_principal()
     except Exception:  # borda do sistema: sem a escuta o app abre mesmo assim  # noqa: BLE001
         logger.exception("escuta")
     try:

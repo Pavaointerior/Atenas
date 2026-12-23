@@ -3,6 +3,7 @@
 // Voz: botão liga/desliga nas Configurações e, quando a escuta chama, abre o
 // chat e liga o Live.
 (function () {
+  if (window.top !== window) { return; }  // navegador aberto por cima do chat
   const pagina = location.pathname;
 
   if (pagina === "/config.html") {
@@ -46,7 +47,7 @@
       if (dados.pedido) {
         if (noChat) {
           const live = document.getElementById("live");
-          if (live && !live.classList.contains("on")) { live.click(); }
+          if (live && !live.classList.contains("on")) { window.AtenasPorVoz = true; live.click(); }
         } else {
           location.href = "/chat.html";
         }

@@ -132,6 +132,11 @@ def iniciar(pasta_dados, ident_sessao="", agente_id=""):
     return {"ok": True, "ferramentas": len(ponte.modulos)}
 
 
+def sessao_aberta():
+    with _LOCK:
+        return _G["sessao"]
+
+
 def enviar_audio_b64(texto):
     try:
         pcm = base64.b64decode(texto or "")
