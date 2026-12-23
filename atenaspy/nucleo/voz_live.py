@@ -14,7 +14,7 @@ import logging
 import threading
 import time
 
-from atenaspy.nucleo import voz, voz_agente
+from atenaspy.nucleo import voz, voz_agente, voz_por_agente
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,8 @@ _limpar()
 
 
 def _abrir(ponte):
-    sessao = voz.abrir(ponte.pasta, ponte.instrucoes(), ferramentas=ponte.ferramentas())
+    sessao = voz.abrir(ponte.pasta, ponte.instrucoes(), ferramentas=ponte.ferramentas(),
+                       ajustes=voz_por_agente.ajustes(ponte))
     sessao.ws.prazo(PRAZO_CONVERSA)
     return sessao
 

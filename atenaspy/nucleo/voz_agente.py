@@ -10,7 +10,7 @@ import threading
 import time
 
 from atenaspy.modulos import agentes, catalogo, laco
-from atenaspy.nucleo import sessoes, voz_config
+from atenaspy.nucleo import sessoes, voz_config, voz_por_agente
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,7 @@ class Ponte:
 
     def instrucoes(self):
         partes = [laco._sistema(self.registro, self.modulos, self.ctx) or BASE, AVISO]
-        jeito = voz_config.ler(self.pasta).get("jeito")
+        jeito = voz_por_agente.jeito(self) or voz_config.ler(self.pasta).get("jeito")
         if jeito:
             partes.append("Jeito de falar pedido pelo usuário: " + jeito)
         conversa = self._conversa()

@@ -154,6 +154,15 @@ def bloqueado():
     return bool(guarda.isKeyguardLocked())
 
 
+def agente_pedido():
+    """Id do agente chamado pelo nome; vazio quando foi "Atenas"."""
+    try:
+        with open(_caminho(PEDIDO), encoding="utf-8") as arquivo:
+            return arquivo.read().strip()
+    except (OSError, TypeError):
+        return ""
+
+
 def atender():
     """Consome o pedido, só com o aparelho desbloqueado."""
     if not tem_pedido() or bloqueado():

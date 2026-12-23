@@ -343,6 +343,7 @@ function desenhar() {
       "Casa do agente: workspace/agentes/" + editando + "/ (agente.json, identidade.md e notas.md)"));
   }
   form.appendChild(secaoAcoes());
+  if (window.AtenasVozAgente) { AtenasVozAgente.montar(form, avisos, editando); }
   form.hidden = false;
   q("agVazio").hidden = true;
   renderLista();
@@ -379,6 +380,7 @@ async function salvar() {
       id: editando, nome: atual.nome, identidade: atual.identidade,
       projetos: atual.projetos, ferramentas: atual.ferramentas, regras: atual.regras,
     });
+    if (window.AtenasVozAgente) { await AtenasVozAgente.salvar(dados.agente.id); }
     await carregarLista();
     await abrir(dados.agente.id);
     aviso(q("aStatus"), "salvo");

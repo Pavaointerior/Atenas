@@ -41,6 +41,7 @@ from atenaspy.rotas import (
     terminal,
     ditado,
     voz,
+    voz_agente_cfg,
 )
 
 NOME_COOKIE = "atenas_token"
@@ -96,6 +97,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/ditado/estado": ditado.estado,
         "/api/voz/live/estado": voz.live_estado,
         "/api/escuta": escuta.ver,
+        "/api/voz-agente": voz_agente_cfg.ver,
     }
     ROTAS_POST: ClassVar[dict] = {
         "/api/arquivo": arquivos.gravar,
@@ -151,6 +153,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/voz/live/audio": voz.live_audio,
         "/api/voz/live/parar": voz.live_parar,
         "/api/escuta": escuta.mudar,
+        "/api/voz-agente": voz_agente_cfg.salvar,
         "/api/escuta/pedido": escuta.pedido,
         "/api/voz/live/saudar": escuta.saudar,
     }

@@ -159,6 +159,9 @@ def rodar_boot():
     try:
         from atenaspy.nucleo import escuta
 
+        from atenaspy.nucleo import escuta_nomes
+
+        escuta_nomes.atualizar()
         escuta.restaurar()
         pedido = escuta.tem_pedido()
         logger.info("boot: pedido de voz = %s", pedido)

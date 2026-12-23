@@ -41,12 +41,16 @@
   let ocupado = false;
   setInterval(async () => {
     if (ocupado || document.visibilityState !== "visible" || document.readyState !== "complete") { return; }
+    // no chat, só atende depois que a conversa inicial carregou
+    if (noChat && !(typeof AtenasChat !== "undefined" && AtenasChat.sessao())) { return; }
     ocupado = true;
     try {
       const dados = await Atenas.enviar("/api/escuta/pedido", { atender: noChat });
       if (dados.pedido) {
         if (noChat) {
           const live = document.getElementById("live");
+          // chamado pelo nome: conversa nova daquele agente
+          if (dados.agente && live && !live.classList.contains("on")) { await AtenasChat.nova(dados.agente, ""); }
           if (live && !live.classList.contains("on")) { window.AtenasPorVoz = true; live.click(); }
         } else {
           location.href = "/chat.html";

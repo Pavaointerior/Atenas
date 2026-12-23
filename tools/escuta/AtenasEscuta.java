@@ -17,11 +17,16 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.vosk.Model;
@@ -53,6 +58,9 @@ public class AtenasEscuta extends Service implements RecognitionListener {
     private boolean morto = false;
     private int livres = 0;
     private long folgaAte = 0L;
+    private long nomesLidos = 0L;
+    // nome falado -> id do agente ("" = o ultimo usado)
+    private final Map<String, String> nomes = new LinkedHashMap<String, String>();
 
     public static void iniciar(Context contexto) {
         Intent pedido = new Intent(contexto, AtenasEscuta.class);
@@ -194,7 +202,13 @@ public class AtenasEscuta extends Service implements RecognitionListener {
             return;
         }
         try {
-            reconhecedor = new Recognizer(modelo, TAXA, "[\"atenas\", \"[unk]\"]");
+            lerNomes();
+            JSONArray gramatica = new JSONArray();
+            for (String nome : nomes.keySet()) {
+                gramatica.put(nome);
+            }
+            gramatica.put("[unk]");
+            reconhecedor = new Recognizer(modelo, TAXA, gramatica.toString());
             reconhecedor.setWords(true);
             voz = new SpeechService(reconhecedor, TAXA);
             voz.startListening(this);
@@ -203,6 +217,37 @@ public class AtenasEscuta extends Service implements RecognitionListener {
             voz = null;
             Log.e(TAG, "microfone: " + erro);
             estado("erro: microfone");
+        }
+    }
+
+    private File arquivoDeNomes() {
+        return new File(getFilesDir(), "atenas_voz_nomes");
+    }
+
+    // Gravado pelo Python (escuta_nomes.py) quando os agentes mudam.
+    private void lerNomes() {
+        nomes.clear();
+        nomes.put("atenas", "");
+        File arquivo = arquivoDeNomes();
+        nomesLidos = arquivo.lastModified();
+        if (nomesLidos == 0L) {
+            return;
+        }
+        try (InputStream entrada = new FileInputStream(arquivo)) {
+            ByteArrayOutputStream tudo = new ByteArrayOutputStream();
+            byte[] bloco = new byte[4096];
+            int lidos;
+            while ((lidos = entrada.read(bloco)) > 0) {
+                tudo.write(bloco, 0, lidos);
+            }
+            JSONObject mapa = new JSONObject(tudo.toString("UTF-8"));
+            Iterator<String> chaves = mapa.keys();
+            while (chaves.hasNext()) {
+                String nome = chaves.next();
+                nomes.put(nome, mapa.getString(nome));
+            }
+        } catch (Exception erro) {
+            Log.w(TAG, "nomes: " + erro);
         }
     }
 
@@ -224,7 +269,10 @@ public class AtenasEscuta extends Service implements RecognitionListener {
         public void run() {
             AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             int gravando = audio.getActiveRecordingConfigurations().size();
-            if (voz != null) {
+            if (voz != null && arquivoDeNomes().lastModified() != nomesLidos) {
+                soltar();
+                ouvir();
+            } else if (voz != null) {
                 if (gravando > 1) {
                     soltar();
                     estado("pausada");
@@ -240,25 +288,33 @@ public class AtenasEscuta extends Service implements RecognitionListener {
         }
     };
 
-    private boolean chamou(String resultado) {
+    // Id do agente chamado ("" para Atenas), ou null se nao foi chamada.
+    private String chamou(String resultado) {
         try {
             JSONArray palavras = new JSONObject(resultado).optJSONArray("result");
+            StringBuilder ditas = new StringBuilder(" ");
             for (int i = 0; palavras != null && i < palavras.length(); i++) {
                 JSONObject palavra = palavras.getJSONObject(i);
-                if ("atenas".equals(palavra.optString("word"))
-                        && palavra.optDouble("conf", 0) >= CONFIANCA) {
-                    return true;
+                ditas.append(palavra.optDouble("conf", 0) >= CONFIANCA
+                        ? palavra.optString("word") : "?").append(' ');
+            }
+            String achado = null;
+            for (String nome : nomes.keySet()) {
+                if (ditas.indexOf(" " + nome + " ") >= 0
+                        && (achado == null || nome.length() > achado.length())) {
+                    achado = nome;
                 }
             }
+            return achado == null ? null : nomes.get(achado);
         } catch (Exception erro) {
             Log.w(TAG, "resultado: " + erro);
         }
-        return false;
+        return null;
     }
 
     @SuppressWarnings("deprecation")
-    private void abrirApp() {
-        gravar("atenas_voz_pedido", "1");
+    private void abrirApp(String agente) {
+        gravar("atenas_voz_pedido", agente);
         PowerManager energia = (PowerManager) getSystemService(Context.POWER_SERVICE);
         energia.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK
                 | PowerManager.ACQUIRE_CAUSES_WAKEUP, "Atenas:acordar").acquire(5000L);
@@ -270,7 +326,11 @@ public class AtenasEscuta extends Service implements RecognitionListener {
 
     @Override
     public void onResult(String resultado) {
-        if (voz == null || !chamou(resultado)) {
+        if (voz == null) {
+            return;
+        }
+        String agente = chamou(resultado);
+        if (agente == null) {
             return;
         }
         soltar();
@@ -278,7 +338,7 @@ public class AtenasEscuta extends Service implements RecognitionListener {
         livres = 0;
         estado("pausada");
         try {
-            abrirApp();
+            abrirApp(agente);
         } catch (Exception erro) {
             Log.e(TAG, "abrir: " + erro);
             estado("erro: nao consegui abrir o app");

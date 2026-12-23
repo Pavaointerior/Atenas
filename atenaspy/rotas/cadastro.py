@@ -5,6 +5,7 @@ nunca é copiado para dados: a tela desenha o que existe agora.
 """
 
 from atenaspy.modulos import agentes, catalogo
+from atenaspy.nucleo import escuta_nomes, voz_por_agente
 
 
 def _campo(campo):
@@ -40,11 +41,16 @@ def obter(consulta):
 
 
 def salvar(consulta, corpo):
-    return {"ok": True, "agente": agentes.salvar(corpo)}
+    registro = agentes.salvar(corpo)
+    escuta_nomes.atualizar()
+    return {"ok": True, "agente": registro}
 
 
 def apagar(consulta, corpo):
-    return agentes.apagar(corpo.get("id"))
+    resposta = agentes.apagar(corpo.get("id"))
+    voz_por_agente.apagar(resposta["apagado"])
+    escuta_nomes.atualizar()
+    return resposta
 
 
 def _com_projetos(registro):
