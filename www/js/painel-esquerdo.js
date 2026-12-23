@@ -163,7 +163,6 @@ const AtenasPainelEsquerdo = (() => {
       if (caminho.agente && !dados.agentes.some((item) => item.id === caminho.agente)) {
         caminho = { nivel: 1, agente: "", projeto: "" };
       }
-      if (caminho.nivel === 3 && !caminho.projeto) { caminho.nivel = 2; }
       pintar();
     } catch (erro) {
       status(erro.message, true);
@@ -285,6 +284,29 @@ const AtenasPainelEsquerdo = (() => {
     return caixa;
   }
 
+  // O que o painel-sessoes.js precisa do painel.
+  function contexto() {
+    const agente = agenteAtual();
+    return { executando, status, carregar, pintar, projetos: projetosDoAgente(agente) };
+  }
+
+  // Conversas do agente que não estão em projeto (ex.: chamadas pela voz).
+  function cartaoSemProjeto() {
+    const soltas = sessoesDe(caminho.agente, "").length;
+    if (!soltas) { return null; }
+    const caixa = cartao("pe-projeto");
+    caixa.dataset.nav = "pr:";
+    const alvo = alvoDoCartao();
+    alvo.dataset.nav = "pr:";
+    const texto = el("span", "pe-txt");
+    texto.append(el("span", "pe-nome", "Sem projeto"), el("span", "pe-sub", soltas + " sessões"));
+    alvo.append(el("span", "pe-avatar", "…"), texto);
+    const chev = el("span", "pe-chev");
+    chev.append(AtenasIcone.criar("seta"));
+    caixa.append(alvo, chev);
+    return caixa;
+  }
+
   function cartaoSessao(sessao) {
     const caixa = cartao("pe-sessao" + (sessao.id === ativa ? " ativa" : ""));
     caixa.dataset.sessao = sessao.id;
@@ -303,6 +325,7 @@ const AtenasPainelEsquerdo = (() => {
     acoes.append(botaoMini("lapis", "Renomear sessão", "renomear-sessao"),
                  botaoMini("lixeira", "Apagar sessão", "apagar-sessao"));
     caixa.append(alvo, acoes);
+    AtenasPainelSessoes.enfeitar(caixa, acoes, sessao, contexto());
     return caixa;
   }
 
@@ -324,19 +347,22 @@ const AtenasPainelEsquerdo = (() => {
     const nomes = projetosDoAgente(agente);
     if (!nomes.length) {
       corpo.append(el("div", "pe-vazio", "Nenhum projeto vinculado"));
-      return;
+    } else {
+      corpo.append(el("div", "pe-rotulo", "Projetos de " + agente.nome));
+      nomes.forEach((nome, indice) => corpo.append(cartaoProjeto(nome, indice)));
     }
-    corpo.append(el("div", "pe-rotulo", "Projetos de " + agente.nome));
-    nomes.forEach((nome, indice) => corpo.append(cartaoProjeto(nome, indice)));
+    const soltas = cartaoSemProjeto();
+    if (soltas) { corpo.append(soltas); }
   }
 
   function desenharSessoes() {
     const minhas = sessoesDe(caminho.agente, caminho.projeto);
     if (!minhas.length) {
-      corpo.append(el("div", "pe-vazio", "Nenhuma sessão neste projeto"));
+      corpo.append(el("div", "pe-vazio", "Nenhuma sessão aqui"));
       return;
     }
-    corpo.append(el("div", "pe-rotulo", caminho.projeto + " · " + minhas.length + " sessões"));
+    corpo.append(el("div", "pe-rotulo", (caminho.projeto || "Sem projeto") + " · " + minhas.length + " sessões"));
+    AtenasPainelSessoes.barra(corpo, caminho, contexto());
     for (const sessao of minhas) { corpo.append(cartaoSessao(sessao)); }
   }
 
@@ -357,7 +383,7 @@ const AtenasPainelEsquerdo = (() => {
     botaoNovaSessao.hidden = caminho.nivel !== 3;
 
     if (caminho.nivel === 2) { trilha.textContent = agente.nome; }
-    else if (caminho.nivel === 3) { trilha.textContent = agente.nome + " › " + caminho.projeto; }
+    else if (caminho.nivel === 3) { trilha.textContent = agente.nome + " › " + (caminho.projeto || "Sem projeto"); }
     else { trilha.textContent = ""; }
   }
 
@@ -527,6 +553,7 @@ const AtenasPainelEsquerdo = (() => {
 
   function aoClicar(evento) {
     if (ignorarClique) { ignorarClique = false; return; }
+    if (AtenasPainelSessoes.tocar(evento, contexto())) { return; }
     const acao = evento.target.closest("[data-acao]");
     if (acao) { executarAcao(acao.dataset.acao, acao.closest(".pe-cartao")); return; }
     const sessao = evento.target.closest("[data-sessao]");

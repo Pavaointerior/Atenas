@@ -591,6 +591,10 @@ const AtenasChat = (() => {
       nova(detalhe.agente, detalhe.projeto);
     });
 
+    document.addEventListener("atenas:sessao-movida", (evento) => {
+      if (evento.detail && evento.detail.id === sessao) { abrirSessao(sessao); }
+    });
+
     document.addEventListener("atenas:sessao-apagada", (evento) => {
       const id = evento.detail && evento.detail.id;
       if (id && id === sessao) {
