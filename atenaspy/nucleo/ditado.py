@@ -11,7 +11,7 @@ import logging
 import threading
 import time
 
-from atenaspy.nucleo import voz_config, ws
+from atenaspy.nucleo import voz_chaves, voz_config, ws
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +69,10 @@ class _Ditado:
 
 
 def iniciar(pasta_dados):
+    return voz_chaves.tentar(pasta_dados, lambda: _iniciar(pasta_dados))
+
+
+def _iniciar(pasta_dados):
     global _atual
     chave = voz_config.chave(pasta_dados)
     if not chave:

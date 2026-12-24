@@ -8,7 +8,7 @@ import os
 import socket
 import time
 
-from atenaspy.nucleo import voz, voz_config, ws
+from atenaspy.nucleo import voz, voz_chaves, voz_config, ws
 
 # o gemini-live-duplex-1 não aceita texto: a amostra usa sempre este
 MODELO = "gemini-live-1"
@@ -58,7 +58,8 @@ def amostra(pasta_dados, nome, idioma=""):
             audio = arquivo.read()
     except OSError:
         try:
-            audio = _gerar(pasta_dados, {"voz": nome, "idioma": idioma, "modelo": MODELO})
+            ajustes = {"voz": nome, "idioma": idioma, "modelo": MODELO}
+            audio = voz_chaves.tentar(pasta_dados, lambda: _gerar(pasta_dados, ajustes))
         except (OSError, ws.ErroWs) as erro:
             raise ValueError("amostra: %s" % erro)
         os.makedirs(os.path.dirname(caminho), exist_ok=True)

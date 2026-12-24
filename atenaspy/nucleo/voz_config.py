@@ -88,7 +88,10 @@ def catalogo():
 
 
 def publico(pasta_dados):
-    return {"voz": ler(pasta_dados), "tipos": catalogo()}
+    from atenaspy.nucleo import voz_chaves
+
+    return {"voz": {**ler(pasta_dados), "chaves": voz_chaves.publico(pasta_dados)},
+            "tipos": catalogo()}
 
 
 def salvar(pasta_dados, corpo):
@@ -113,7 +116,7 @@ def salvar(pasta_dados, corpo):
     _gravar_json(_caminho(pasta_dados), dados)
     nova = str(corpo.get("chave") or "").strip()
     if nova:
-        segredos = _segredos(pasta_dados)
-        segredos[CHAVE_SEGREDO] = nova
-        _gravar_json(os.path.join(pasta_dados, "segredos.json"), segredos)
+        from atenaspy.nucleo import voz_chaves
+
+        voz_chaves.guardar(pasta_dados, nova)
     return publico(pasta_dados)

@@ -14,7 +14,7 @@ import logging
 import threading
 import time
 
-from atenaspy.nucleo import voz, voz_agente, voz_por_agente
+from atenaspy.nucleo import voz, voz_agente, voz_chaves, voz_por_agente
 
 logger = logging.getLogger(__name__)
 
@@ -60,14 +60,18 @@ def _chamar(sessao, ponte, evento):
 def _ler(sessao, parar):
     """Lê o socket até fechar ou até alguém pedir para parar."""
     ponte = _G["ponte"]
-    erro = ""
+    erro, trocas = "", 0
     while not parar.is_set():
         try:
             evento = sessao.receber()
             if evento is None:
-                erro = sessao.ws.motivo_fechamento or "a ligação fechou"
-                break
+                evento = {"tipo": "erro",
+                          "texto": sessao.ws.motivo_fechamento or "a ligação fechou"}
             tipo = evento.get("tipo")
+            if tipo == "erro" and voz_chaves.vale_trocar(
+                    ponte.pasta, evento.get("texto"), sessao.chave, trocas):
+                trocas += 1
+                tipo = "reconectar"  # cota: reabre com a próxima chave
             if tipo == "reconectar":
                 # o provedor vai derrubar: abre outra levando a conversa junto
                 ponte.fechar_fala()
@@ -84,6 +88,7 @@ def _ler(sessao, parar):
             erro = str(falha)
             break
         if tipo == "audio":
+            trocas = 0
             with _LOCK:
                 _G["audio"].extend(evento.get("dados") or b"")
         elif tipo == "transcricao":

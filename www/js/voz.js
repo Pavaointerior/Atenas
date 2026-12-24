@@ -77,6 +77,7 @@ async function salvar() {
     });
     guardado = dados.voz || {};
     q("vChave").value = "";
+    document.dispatchEvent(new CustomEvent("atenas:voz-salva", { detail: guardado }));
     aviso("Salvo.", false);
   } catch (erro) {
     aviso(erro.message, true);

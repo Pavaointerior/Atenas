@@ -1,6 +1,6 @@
 """Rota do modo voz: catálogo de tipos e o cartão de configuração."""
 
-from atenaspy.nucleo import caminhos, voz, voz_amostra, voz_config, voz_live
+from atenaspy.nucleo import caminhos, voz, voz_amostra, voz_chaves, voz_config, voz_live
 
 
 def listar(consulta):
@@ -10,6 +10,11 @@ def listar(consulta):
 
 def salvar(consulta, corpo):
     return voz_config.salvar(caminhos.dados(), corpo)
+
+
+def apagar_chave(consulta, corpo):
+    voz_chaves.apagar(caminhos.dados(), int(corpo.get("numero", -1)))
+    return voz_config.publico(caminhos.dados())
 
 
 def testar(consulta, corpo):

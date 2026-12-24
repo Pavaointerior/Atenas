@@ -149,6 +149,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/ditado/audio": ditado.audio,
         "/api/ditado/parar": ditado.parar,
         "/api/voz/testar": voz.testar,
+        "/api/voz/chave/apagar": voz.apagar_chave,
         "/api/voz/amostra": voz.amostra,
         "/api/voz/live/iniciar": voz.live_iniciar,
         "/api/voz/live/audio": voz.live_audio,

@@ -23,7 +23,7 @@ import json
 import time
 
 from atenaspy.modulos import voz as modulos_voz
-from atenaspy.nucleo import voz_config, ws
+from atenaspy.nucleo import voz_chaves, voz_config, ws
 
 PRAZO = 20.0
 # Eventos que confirmam a sessão aberta.
@@ -101,6 +101,12 @@ def _cabecalhos(modulo, chave):
 
 
 def abrir(pasta_dados, instrucoes="", prazo=PRAZO, ferramentas=None, ajustes=None):
+    """Abre a sessão, passando para a próxima chave se a cota acabou."""
+    return voz_chaves.tentar(
+        pasta_dados, lambda: _abrir(pasta_dados, instrucoes, prazo, ferramentas, ajustes))
+
+
+def _abrir(pasta_dados, instrucoes, prazo, ferramentas, ajustes):
     """Abre a sessão de voz e devolve a Sessao (já com interaction.create enviado)."""
     cfg = voz_config.ler(pasta_dados)
     cfg.update(ajustes or {})
@@ -119,6 +125,7 @@ def abrir(pasta_dados, instrucoes="", prazo=PRAZO, ferramentas=None, ajustes=Non
     corpo["event_type"] = "interaction.create"
     socket_ws = ws.Socket(modulo.ENDERECO, _cabecalhos(modulo, chave), prazo=prazo)
     sessao = Sessao(socket_ws, modulo, cfg)
+    sessao.chave = chave
     socket_ws.enviar_json(corpo)
     return sessao
 

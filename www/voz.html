@@ -46,9 +46,10 @@
 
             <label class="cfg-lin">Chave da API
               <input id="vChave" type="password" autocomplete="new-password"
-                     title="A chave nunca volta para a tela. Deixe vazio para manter a guardada.">
-              <span class="cfg-dica">Vazio mantém a guardada.</span>
+                     title="A chave nunca volta para a tela. Cada chave salva entra na lista.">
+              <span class="cfg-dica">Cada chave salva entra na lista. Quando a cota de uma acaba, entra a próxima.</span>
             </label>
+            <div id="vChaves"></div>
 
             <div class="cfg-acoes">
               <button id="vSalvar" class="primario">Salvar</button>
@@ -73,6 +74,7 @@
   <script src="/js/api.js"></script>
   <script src="/js/escuta.js" defer></script>
   <script src="/js/voz-extra.js"></script>
+  <script src="/js/voz-chaves.js"></script>
   <script src="/js/voz.js"></script>
 </body>
 </html>
