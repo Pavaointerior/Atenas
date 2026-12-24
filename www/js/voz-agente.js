@@ -65,14 +65,21 @@ window.AtenasVozAgente = (() => {
     jeito.value = dados.jeito;
     rotuloJeito.appendChild(jeito);
 
-    caixa.append(rotuloVoz, ouvir, aviso, rotuloJeito,
-      no("span", "cfg-dica", "Diga o nome do agente para abrir uma conversa nova com ele."));
-    campos = { voz, jeito };
+    const rotuloChamar = no("label");
+    const chamar = no("input");
+    chamar.type = "checkbox";
+    chamar.checked = dados.chamar;
+    rotuloChamar.append(chamar, " Chamar por voz");
+
+    caixa.append(rotuloChamar, rotuloVoz, ouvir, aviso, rotuloJeito,
+      no("span", "cfg-dica", "Marcado: diga o nome do agente para abrir uma conversa nova com ele."));
+    campos = { voz, jeito, chamar };
   }
 
   async function salvar(id) {
     if (!campos) { return; }
-    await Atenas.enviar("/api/voz-agente", { id, voz: campos.voz.value, jeito: campos.jeito.value });
+    await Atenas.enviar("/api/voz-agente", { id, voz: campos.voz.value, jeito: campos.jeito.value,
+      chamar: campos.chamar.checked });
   }
 
   return { montar, salvar };

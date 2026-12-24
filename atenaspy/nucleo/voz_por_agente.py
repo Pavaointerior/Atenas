@@ -41,10 +41,11 @@ def vozes(pasta=None):
 
 def ler(ident, pasta=None):
     item = _todos(pasta).get(ident) or {}
-    return {"voz": item.get("voz") or "", "jeito": item.get("jeito") or ""}
+    return {"voz": item.get("voz") or "", "jeito": item.get("jeito") or "",
+            "chamar": item.get("chamar") is not False}
 
 
-def salvar(ident, voz, jeito, pasta=None):
+def salvar(ident, voz, jeito, chamar=True, pasta=None):
     voz, jeito = str(voz or ""), str(jeito or "").strip()[:LIMITE_JEITO]
     if not ident:
         raise ValueError("agente ausente")
@@ -52,8 +53,10 @@ def salvar(ident, voz, jeito, pasta=None):
         raise ValueError("voz desconhecida: " + voz)
     todos = _todos(pasta)
     todos.pop(ident, None)
-    if voz or jeito:
+    if voz or jeito or chamar is False:
         todos[ident] = {"voz": voz, "jeito": jeito}
+        if chamar is False:
+            todos[ident]["chamar"] = False
     _gravar(pasta, todos)
     return ler(ident, pasta)
 

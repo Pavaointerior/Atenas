@@ -9,7 +9,7 @@ import logging
 import os
 
 from atenaspy.modulos import agentes
-from atenaspy.nucleo import escuta
+from atenaspy.nucleo import escuta, voz_por_agente
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,8 @@ def atualizar():
         if not caminho:
             return
         with open(caminho + ".tmp", "w", encoding="utf-8") as arquivo:
-            json.dump(mapa(agentes.listar()), arquivo, ensure_ascii=False)
+            chamaveis = [r for r in agentes.listar() if voz_por_agente.ler(r["id"])["chamar"]]
+            json.dump(mapa(chamaveis), arquivo, ensure_ascii=False)
         os.replace(caminho + ".tmp", caminho)
     except Exception:  # a escuta nunca impede salvar um agente  # noqa: BLE001
         logger.exception("escuta: nao atualizei os nomes")
