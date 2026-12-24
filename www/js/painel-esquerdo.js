@@ -58,8 +58,9 @@ const AtenasPainelEsquerdo = (() => {
     return String(texto || "?").trim().charAt(0).toUpperCase() || "?";
   }
 
-  function dataCurta(ms) {
-    const quando = new Date(Number(ms) || 0);
+  function dataCurta(segundos) {
+    // O servidor grava em segundos; o Date do navegador espera milissegundos.
+    const quando = new Date((Number(segundos) || 0) * 1000);
     const hoje = new Date();
     const dia = (data) => data.getFullYear() * 10000 + data.getMonth() * 100 + data.getDate();
     if (dia(quando) === dia(hoje)) { return "hoje"; }

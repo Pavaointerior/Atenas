@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 
 from atenaspy import provedores
-from atenaspy.nucleo import conexao, tls
+from atenaspy.nucleo import conexao, registro_envio, tls
 
 PRAZO = 180
 def _erro_http(erro):
@@ -92,6 +92,7 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
     # Desligado no chip: o que vier de raciocínio não aparece na tela.
     mostrar = _nivel(alvo) != "desligado"
     extras = {}
+    registro_envio.registrar(provedor.get("id") or host, corpo)
     pedido = urllib.request.Request(
         provedor["url"].rstrip("/") + "/chat/completions",
         data=json.dumps(corpo).encode("utf-8"),

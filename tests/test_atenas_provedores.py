@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from atenaspy import provedores
-from atenaspy.nucleo import config, stream
+from atenaspy.nucleo import config, registro_envio, stream
 
 FERRAMENTAS = [{"type": "function", "function": {"name": "ler", "parameters": {}}}]
 
@@ -141,6 +141,18 @@ class PassoSeguinte(unittest.TestCase):
         volta = corpo("https://api.exemplo.com/v1", "m", mensagens=[antiga])["messages"][0]
         self.assertEqual(set(volta), {"role", "content", "tool_calls"})
         self.assertNotIn("extra_content", volta["tool_calls"][0])
+
+
+class LinhaDoLog(unittest.TestCase):
+    def test_conta_o_que_esta_na_requisicao_sem_o_texto(self):
+        antiga = {"role": "assistant", "content": "", "extras": {"reasoning_content": "segredo"}}
+        for enviar, esperado in ((True, "1 mensagens (7 caracteres)"), (False, "0 mensagens")):
+            dados = corpo(DEEPSEEK, "deepseek-v4-pro", "alto", [antiga],
+                          devolver_raciocinio=enviar)
+            texto = registro_envio.linha("d", dados)
+            self.assertIn(esperado, texto)
+            self.assertIn("esforço: high", texto)
+            self.assertNotIn("segredo", texto)
 
 
 class EsforcoPorModelo(unittest.TestCase):
