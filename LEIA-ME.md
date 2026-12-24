@@ -55,11 +55,18 @@ O laço não conhece nenhuma ferramenta nem regra pelo nome. Ele lê as pastas:
   `mover`, `apagar`, `criar_pasta`, `executar`, `checar_sintaxe`, `anotar`,
   `ler_notas`, `ver_imagem`, `web_baixar`, `nav_abrir`/`nav_ver`/`nav_clicar`/
   `nav_digitar`/`nav_rolar`/`nav_voltar`/`nav_print`.
-- `atenaspy/modulos/regras/` — 12 tipos de regra, com ganchos declarados:
-  `aprovacao`, `chamadas`, `paralelo`, `passos`, `raciocinio`, `repeticao`,
+- `atenaspy/modulos/regras/` — 9 tipos de regra, com ganchos declarados:
+  `aprovacao`, `chamadas`, `paralelo`, `passos`, `repeticao`,
   `resposta`, `resultado`, `tempo`, `tokens`. Sem regra, sem limite.
 
 Arquivo novo na pasta entra sozinho; arquivo incompleto é recusado.
+
+## Provedores
+
+`atenaspy/provedores/` tem um arquivo por provedor (Google, DeepSeek,
+OpenRouter, Token Router, Token Harbor e o genérico). O formato é reconhecido
+pelo endereço e pode ser trocado no cartão; o esforço é escolhido por modelo,
+na seta ao lado dele no chip do chat.
 
 ## Rotas
 
@@ -79,7 +86,7 @@ POST /api/restaurar · /api/fs/apagar · /api/fs/gravar · /api/fs/enviar
 POST /api/ed/gravar · /api/ed/apagar · /api/previa · /api/previa/guardar
 POST /api/exec · /api/python · /api/reiniciar · /api/limpar-pyc
 POST /api/nav/abrir · /api/nav/acao · /api/nav/modo · /api/nav/mostrar · /api/nav/esconder
-POST /api/provedores · /api/provedores/descobrir · /api/provedores/testar · /api/provedores/usar
+POST /api/provedores · /api/provedores/descobrir · /api/provedores/testar · /api/provedores/usar · /api/provedores/esforco
 POST /api/agentes/salvar · /api/agentes/apagar · /api/agentes/avisos
 POST /api/agentes/vincular · /api/agentes/desvincular
 POST /api/projetos/criar · /api/projetos/renomear · /api/projetos/apagar
@@ -116,7 +123,7 @@ atenaspy/
     agentes.py        CRUD de agentes (nome único, identidade, regras, projetos)
     laco.py           turno do agente: stream, ferramentas e ganchos das regras
     ferramentas/      27 ferramentas
-    regras/           12 tipos de regra
+    regras/           9 tipos de regra
   nucleo/
     caminhos.py       raiz/www/dados/workspace/backups + resolução segura
     seguranca.py      token (comparação em tempo constante)

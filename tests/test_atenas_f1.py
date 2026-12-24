@@ -163,12 +163,12 @@ class TestProvedores(BaseComRaiz):
     def test_temperatura_e_stream(self):
         dados = config.salvar_provedor(caminhos.dados(), {
             "nome": "x", "url": "https://x/v1", "modelos": "m",
-            "temperatura": "1,25", "stream": "0", "formato_pensamento": "openrouter",
+            "temperatura": "1,25", "stream": "0", "formato": "openrouter",
         })
         provedor = dados["provedores"][0]
         self.assertEqual(provedor["temperatura"], 1.25)
         self.assertIs(provedor["stream"], False)
-        self.assertEqual(provedor["formato_pensamento"], "openrouter")
+        self.assertEqual(provedor["formato"], "openrouter")
 
     def test_remover_limpa_segredo(self):
         pasta = caminhos.dados()

@@ -193,6 +193,7 @@ const AtenasChat = (() => {
         dica: String(item.rotulo || "").split(" · ")[1] || "",
         ativo: item.valor === modelo,
         ao: () => trocarModelo(item.valor),
+        lado: (seta) => AtenasEsforco.abrir(seta, item.valor, avisar),
       });
     }
     AtenasMenus.abrir(chipModelo, itens);

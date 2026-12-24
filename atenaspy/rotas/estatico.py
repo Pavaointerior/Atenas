@@ -127,6 +127,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/provedores/descobrir": provedores.descobrir,
         "/api/provedores/testar": provedores.testar,
         "/api/provedores/usar": provedores.usar,
+        "/api/provedores/esforco": provedores.esforco,
         "/api/agentes/salvar": cadastro.salvar,
         "/api/agentes/apagar": cadastro.apagar,
         "/api/agentes/avisos": cadastro.avisos,

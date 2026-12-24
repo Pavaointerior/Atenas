@@ -4,7 +4,7 @@ Mesmo esquema do UruChat. `dados/config.json` guarda os cartões de provedor
 (sem chave); `dados/segredos.json` (600) guarda a chave de cada um.
 
 Um provedor tem: id, nome, tipo (openai|anthropic), url, modelos, max_tokens,
-contexto, pensamento, formato_pensamento, temperatura e stream. O `stream`
+contexto, formato, esforcos ({modelo: nivel}), temperatura e stream. O `stream`
 é tri-estado: None herda, True e False forçam.
 """
 
@@ -13,15 +13,16 @@ import json
 import os
 import re
 
+from atenaspy import provedores
+
 CFG_PADRAO = {"modelo": "", "provedores": []}
 
 PROVEDOR_PADRAO = {
     "id": "", "nome": "", "tipo": "openai", "url": "", "modelos": [],
-    "max_tokens": 8192, "contexto": 128000, "pensamento": True,
-    "formato_pensamento": "nenhum", "temperatura": None, "stream": None,
+    "max_tokens": 8192, "contexto": 128000,
+    "formato": "auto", "esforcos": {}, "temperatura": None, "stream": None,
 }
 TIPOS = ("openai", "anthropic")
-FORMATOS_PENSAMENTO = ("nenhum", "deepseek", "openrouter")
 
 
 # ---------- arquivos ----------
@@ -51,9 +52,9 @@ def id_de(nome):
     return re.sub(r"[^a-z0-9]+", "-", str(nome or "").lower()).strip("-")[:30] or "provedor"
 
 
-def formato_pensamento(valor):
+def formato_valido(valor):
     texto = str(valor or "").strip().lower()
-    return texto if texto in FORMATOS_PENSAMENTO else "nenhum"
+    return texto if texto in provedores.FORMATOS else "auto"
 
 
 def temperatura_valida(valor):
@@ -106,8 +107,8 @@ def _migrar(provedor):
     dados["id"] = str(dados.get("id") or id_de(dados.get("nome")))
     dados["temperatura"] = temperatura_valida(dados.get("temperatura"))
     dados["stream"] = tri_estado(dados.get("stream"))
-    dados["formato_pensamento"] = formato_pensamento(dados.get("formato_pensamento"))
-    dados["pensamento"] = bool(dados.get("pensamento", True))
+    dados["formato"] = formato_valido(dados.get("formato"))
+    dados["esforcos"] = dict(dados.get("esforcos") or {})
     dados.pop("base_url", None)
     return dados
 
@@ -170,6 +171,7 @@ def publico(pasta_dados, cfg=None, segredos=None):
     for provedor in cfg["provedores"]:
         item = {k: v for k, v in provedor.items()}
         segredo = segredos.get(provedor["id"], "")
+        item["formato_usado"] = provedores.de(provedor).NOME
         item["tem_chave"] = bool(segredo)
         item["chave"] = mascarar(segredo)
         itens.append(item)
@@ -212,6 +214,25 @@ def resolver_modelo(pasta_dados, alvo=None):
         raise ValueError("provedor sem chave cadastrada: " + ident)
     return {"provedor": provedor, "modelo": nome_modelo, "chave": segredo,
             "canonico": ident.strip() + "/" + nome_modelo}
+
+
+# ---------- esforço por modelo ----------
+
+def definir_esforco(pasta_dados, canonico, nivel):
+    """Guarda o esforço do modelo no cartão ("" volta ao padrão da API)."""
+    ident, _, modelo = str(canonico or "").partition("/")
+    cfg = ler(pasta_dados)
+    provedor = next((p for p in cfg["provedores"] if p["id"] == ident), None)
+    if provedor is None or modelo not in provedor["modelos"]:
+        raise ValueError("modelo nao cadastrado: " + str(canonico))
+    nivel = str(nivel or "")
+    if nivel and nivel not in provedores.de(provedor).niveis(modelo):
+        raise ValueError("este modelo nao aceita o esforco: " + nivel)
+    provedor["esforcos"].pop(modelo, None)
+    if nivel:
+        provedor["esforcos"][modelo] = nivel
+    gravar(pasta_dados, cfg)
+    return nivel
 
 
 # ---------- salvar / remover provedor ----------
@@ -283,8 +304,8 @@ def salvar_provedor(pasta_dados, corpo):
     atual.update({
         "nome": nome, "tipo": tipo, "url": url, "modelos": modelos,
         "max_tokens": max_tokens, "contexto": contexto,
-        "pensamento": bool(corpo.get("pensamento", True)),
-        "formato_pensamento": formato_pensamento(corpo.get("formato_pensamento")),
+        "formato": formato_valido(corpo.get("formato")),
+        "esforcos": {m: n for m, n in (atual.get("esforcos") or {}).items() if m in modelos},
         "temperatura": temperatura_valida(corpo.get("temperatura")),
         "stream": tri_estado(corpo.get("stream")),
     })

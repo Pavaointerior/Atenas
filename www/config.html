@@ -50,16 +50,17 @@
               <label class="cfg-lin">Janela de contexto
                 <input id="pContexto" type="number" min="1000" title="Serve só para o medidor de uso.">
               </label>
-              <label class="cfg-lin" id="linPensamento">Raciocínio
-                <select id="pPensamento"><option value="1">Ligado</option><option value="0">Desligado</option></select>
-              </label>
-              <label class="cfg-lin" id="linFormato" hidden>Formato do raciocínio
+              <label class="cfg-lin" id="linFormato" hidden>Formato do provedor
                 <select id="pFormato">
-                  <option value="nenhum">Não enviar (só esconde na tela)</option>
-                  <option value="deepseek">DeepSeek (thinking)</option>
-                  <option value="openrouter">OpenRouter (reasoning)</option>
+                  <option value="auto">Automático (pelo endereço)</option>
+                  <option value="google">Google (Gemini)</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="tokenrouter">Token Router</option>
+                  <option value="tokenharbor">Token Harbor</option>
+                  <option value="nenhum">Genérico (não envia raciocínio)</option>
                 </select>
-                <span class="cfg-dica">O Ligado/Desligado só chega ao provedor com DeepSeek ou OpenRouter aqui. Em "Não enviar", desligar apenas esconde o raciocínio na tela.</span>
+                <span class="cfg-dica" id="pDetectado">O esforço é escolhido no chip do modelo, no chat.</span>
               </label>
               <label class="cfg-lin" id="linTemperatura" hidden>Temperatura
                 <input id="pTemperatura" type="number" min="0" max="2" step="0.1" placeholder="Padrão da API">

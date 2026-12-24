@@ -12,8 +12,6 @@ Ganchos opcionais. O laço só os chama; nunca conhece a regra pelo nome:
         Devolve None, {"bloquear": texto} ou {"aprovar": texto}.
     resultado(params, texto) -> texto
         depois de cada ferramenta (só resultado de texto, nunca imagem).
-    pensamento(params) -> {"ligado": bool, "esforco": "baixo" | None}
-        intenção sobre o raciocínio; o provedor traduz para o formato dele.
     paralelo(params) -> bool
         liga a execução conjunta das ferramentas seguras.
     limite(params) -> int

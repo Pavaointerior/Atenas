@@ -14,7 +14,8 @@ from atenaspy.nucleo import anexos_agente, config, sessoes, stream
 
 # Campos que o provedor aceita numa mensagem. O arquivo da sessão guarda mais
 # que isso (raciocínio, duração, uso): esse extra não pode ir para a API.
-CAMPOS_DA_API = ("role", "content", "tool_calls", "tool_call_id", "name")
+CAMPOS_DA_API = ("role", "content", "tool_calls", "tool_call_id", "name",
+                 "extras")  # extras: o arquivo do provedor filtra antes de enviar
 MAX_PARALELAS = 8
 
 
@@ -181,8 +182,6 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="", modelo=
     alvo = config.resolver_modelo(pasta_dados, str(modelo or "").strip() or None)
     janela = int(alvo["provedor"].get("contexto") or 0)
     paralelo = any(m.paralelo(p) for m, p in _ganchos(regras, "paralelo"))
-    intencoes = [m.pensamento(p) for m, p in _ganchos(regras, "pensamento")]
-    extra = {"pensamento": intencoes[0]} if intencoes else {}
     limites = [m.limite(p) for m, p in _ganchos(regras, "limite")]
     ctx = {"agente": registro["id"] if registro else "",
            "casa": registro["casa"] if registro else "",
@@ -228,7 +227,7 @@ def responder(pasta_dados, ident_sessao, texto, ao_evento, agente_id="", modelo=
         ao_evento({"tipo": "rodada"})
         for evento in conversar(alvo, para_chamar, esquemas,
                                 escolha="none" if sem_ferramentas else "auto",
-                                ao_evento=ao_evento_rede, cancelado=parar, **extra):
+                                ao_evento=ao_evento_rede, cancelado=parar):
             if parar and parar():
                 return ""
             if evento["tipo"] in ("delta", "raciocinio"):

@@ -44,10 +44,6 @@ function renderProvedores() {
 
 function ajustarTipo() {
   const anthropic = q("pTipo").value === "anthropic";
-  q("linPensamento").querySelector("label") || null;
-  q("linPensamento").firstChild.textContent = anthropic ? "Mostrar raciocínio (Claude)" : "Raciocínio";
-  q("pPensamento").options[0].text = anthropic ? "Mostrar" : "Ligado";
-  q("pPensamento").options[1].text = anthropic ? "Esconder" : "Desligado";
   q("linFormato").hidden = anthropic;
   q("linTemperatura").hidden = anthropic;
   q("pUrl").placeholder = anthropic
@@ -66,8 +62,10 @@ function editarProvedor(ident) {
   q("pModelos").value = provedor ? modeloDe(provedor).join("\n") : "";
   q("pMaxTokens").value = provedor ? provedor.max_tokens : 8192;
   q("pContexto").value = provedor ? provedor.contexto : 128000;
-  q("pPensamento").value = provedor && provedor.pensamento === false ? "0" : "1";
-  q("pFormato").value = provedor && provedor.formato_pensamento ? provedor.formato_pensamento : "nenhum";
+  q("pFormato").value = (provedor && provedor.formato) || "auto";
+  const usado = provedor && q("pFormato").querySelector('option[value="' + provedor.formato_usado + '"]');
+  q("pDetectado").textContent = (usado ? "Em uso: " + usado.textContent + ". " : "")
+    + "O esforço é escolhido no chip do modelo, no chat.";
   q("pTemperatura").value =
     provedor && provedor.temperatura !== null && provedor.temperatura !== undefined
       ? provedor.temperatura : "";
@@ -106,8 +104,7 @@ async function salvarProvedor() {
     modelos: q("pModelos").value,
     max_tokens: q("pMaxTokens").value,
     contexto: q("pContexto").value,
-    pensamento: q("pPensamento").value === "1",
-    formato_pensamento: q("pFormato").value,
+    formato: q("pFormato").value,
     temperatura: q("pTemperatura").value,
     stream: q("pStream").value === "" ? null : q("pStream").value === "1",
   };

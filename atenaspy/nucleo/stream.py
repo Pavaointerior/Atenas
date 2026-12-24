@@ -14,13 +14,10 @@ import json
 import urllib.error
 import urllib.request
 
+from atenaspy import provedores
 from atenaspy.nucleo import conexao, tls
 
 PRAZO = 180
-# Esforço de raciocínio da regra Raciocínio -> nome que o OpenRouter entende.
-ESFORCO = {"baixo": "low"}
-
-
 def _erro_http(erro):
     detalhe = ""
     try:
@@ -34,19 +31,17 @@ def _erro_http(erro):
     return f"HTTP {erro.code}: {detalhe}"
 
 
-def _quer_pensamento(provedor, pensamento=None):
-    """Raciocínio ligado? A intenção do agente (regra Raciocínio) vale sobre o botão do provedor."""
-    if pensamento and "ligado" in pensamento:
-        return bool(pensamento["ligado"])
-    return provedor.get("pensamento") is not False
+def _nivel(alvo):
+    """Esforço escolhido no chip para este modelo ("" = padrão da API)."""
+    return (alvo["provedor"].get("esforcos") or {}).get(alvo["modelo"], "")
 
 
-def _corpo(alvo, mensagens, ferramentas, escolha="auto", pensamento=None):
-    """Corpo da requisição, com os campos do cartão do provedor."""
+def _corpo(alvo, mensagens, ferramentas, escolha="auto"):
+    """Corpo da requisição; o que é próprio do provedor vem do arquivo dele."""
     provedor = alvo["provedor"]
+    modulo = provedores.de(provedor)
     corpo = {
         "model": alvo["modelo"],
-        "messages": mensagens,
         "stream": provedor.get("stream") is not False,
         "max_tokens": provedor.get("max_tokens") or 8192,
     }
@@ -55,20 +50,13 @@ def _corpo(alvo, mensagens, ferramentas, escolha="auto", pensamento=None):
     temperatura = provedor.get("temperatura")
     if temperatura is not None:
         corpo["temperature"] = temperatura
-    # O botão Raciocínio das Configurações vale para a requisição, nos dois
-    # sentidos. Na DeepSeek, omitir `thinking` não desliga um modelo que pensa
-    # por padrão, então o desligado vai explícito. Sem formato no cartão,
-    # nada é enviado: ali o botão só esconde o raciocínio na tela.
-    quer_pensamento = _quer_pensamento(provedor, pensamento)
-    formato = provedor.get("formato_pensamento")
-    if formato == "deepseek":
-        corpo["thinking"] = {"type": "enabled" if quer_pensamento else "disabled"}
-    elif formato == "openrouter":
-        esforco = ESFORCO.get((pensamento or {}).get("esforco")) if quer_pensamento else None
-        corpo["reasoning"] = {"effort": esforco} if esforco else {"enabled": quer_pensamento}
     if ferramentas:
         corpo["tools"] = ferramentas
         corpo["tool_choice"] = escolha
+    nivel = _nivel(alvo)
+    if nivel and nivel in modulo.niveis(alvo["modelo"]):
+        modulo.aplicar(corpo, alvo["modelo"], nivel)
+    corpo["messages"] = modulo.preparar(mensagens, corpo)
     return corpo
 
 
@@ -76,7 +64,7 @@ def _raciocinio(bloco):
     """Raciocínio que alguns provedores mandam junto do texto.
 
     A DeepSeek usa `reasoning_content`; o OpenRouter usa `reasoning`.
-    Isto não entra no histórico: é mostrado na tela e descartado.
+    Aqui é só o texto da tela; o que volta ao provedor fica em `extras`.
     """
     if not isinstance(bloco, dict):
         return ""
@@ -85,11 +73,8 @@ def _raciocinio(bloco):
 
 
 def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
-              ao_evento=None, cancelado=None, pensamento=None):
+              ao_evento=None, cancelado=None):
     """Gerador de eventos. `alvo` vem de config.resolver_modelo().
-
-    `pensamento` ({"ligado", "esforco"}) vem da regra Raciocínio do agente e vale
-    sobre o botão do provedor, só neste agente.
 
     Falha de conexao nao encerra o turno: emite eventos de reconexao para a
     tela (ver conexao.abrir) e so levanta ErroDeConexao depois das tentativas.
@@ -98,10 +83,11 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
     host = conexao.host_de(provedor.get("url", ""))
     if provedor.get("tipo") == "anthropic":
         raise ValueError("conversa com a Anthropic ainda nao implementada neste app")
-    corpo = _corpo(alvo, mensagens, ferramentas, escolha, pensamento)
-    # Mesmo que o provedor mande raciocínio sem ter sido pedido, com o botão
-    # desligado ele não vira evento: nada aparece na tela.
-    quer_pensamento = _quer_pensamento(provedor, pensamento)
+    corpo = _corpo(alvo, mensagens, ferramentas, escolha)
+    modulo = provedores.de(provedor)
+    # Desligado no chip: o que vier de raciocínio não aparece na tela.
+    mostrar = _nivel(alvo) != "desligado"
+    extras = {}
     pedido = urllib.request.Request(
         provedor["url"].rstrip("/") + "/chat/completions",
         data=json.dumps(corpo).encode("utf-8"),
@@ -131,7 +117,8 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
             escolha = (bruto.get("choices") or [{}])[0] or {}
             mensagem = escolha.get("message") or {}
             conteudo = mensagem.get("content") or ""
-            pensamento = _raciocinio(mensagem) if quer_pensamento else ""
+            modulo.guardar(extras, mensagem)
+            pensamento = _raciocinio(mensagem) if mostrar else ""
             if pensamento:
                 yield {"tipo": "raciocinio", "texto": pensamento}
             if conteudo:
@@ -160,7 +147,8 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
                 escolha = escolhas[0] or {}
                 delta = escolha.get("delta") or {}
                 motivo = escolha.get("finish_reason") or motivo
-                pensamento = _raciocinio(delta) if quer_pensamento else ""
+                modulo.guardar(extras, delta)
+                pensamento = _raciocinio(delta) if mostrar else ""
                 if pensamento:
                     yield {"tipo": "raciocinio", "texto": pensamento}
                 pedaco = delta.get("content") or ""
@@ -174,6 +162,8 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
                                  "function": {"name": "", "arguments": ""}})
                     if chamada.get("id"):
                         alvo_chamada["id"] = chamada["id"]
+                    if chamada.get("extra_content"):
+                        alvo_chamada["extra_content"] = chamada["extra_content"]
                     funcao = chamada.get("function") or {}
                     if funcao.get("name"):
                         alvo_chamada["function"]["name"] += funcao["name"]
@@ -181,6 +171,8 @@ def conversar(alvo, mensagens, ferramentas=None, prazo=PRAZO, escolha="auto",
                         alvo_chamada["function"]["arguments"] += funcao["arguments"]
 
     mensagem = {"role": "assistant", "content": conteudo}
+    if extras:
+        mensagem["extras"] = dict(extras, de=modulo.NOME, modelo=alvo["modelo"])
     if chamadas:
         mensagem["tool_calls"] = [chamadas[i] for i in sorted(chamadas)]
     yield {"tipo": "fim", "mensagem": mensagem, "uso": uso, "motivo": motivo}

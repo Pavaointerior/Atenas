@@ -366,6 +366,17 @@ details[open] > summary .seta { transform: rotate(90deg); }
   font-weight: 400;
   color: var(--fraco);
 }
+.menu-bloco.com-lado { display: flex; align-items: stretch; }
+.menu-seta {
+  flex: 0 0 34px;
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--fraco);
+  font-size: 18px;
+}
+.menu-seta:hover { background: var(--acento-suave); color: var(--acento); }
+.menu-lado { z-index: 41; min-width: 130px; }
 .menu-sub {
   display: flex;
   flex-wrap: wrap;

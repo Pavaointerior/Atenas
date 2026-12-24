@@ -10,6 +10,7 @@ const AtenasMenus = (() => {
 
   function fechar() {
     if (!caixa) { return; }
+    if (typeof AtenasEsforco !== "undefined") { AtenasEsforco.fechar(); }
     caixa.remove();
     caixa = null;
     ancoraAtual = null;
@@ -51,6 +52,16 @@ const AtenasMenus = (() => {
     const bloco = document.createElement("div");
     bloco.className = "menu-bloco";
     bloco.appendChild(botaoPrincipal(Object.assign({}, dados, { sub: null })));
+    if (dados.lado) {
+      bloco.classList.add("com-lado");
+      const seta = document.createElement("button");
+      seta.type = "button";
+      seta.className = "menu-seta";
+      seta.title = "Esforço de raciocínio";
+      seta.textContent = "›";
+      seta.addEventListener("click", () => dados.lado(seta));
+      bloco.appendChild(seta);
+    }
     if (!dados.sub || !dados.sub.length) { return bloco; }
     const linha = document.createElement("div");
     linha.className = "menu-sub";
@@ -100,6 +111,7 @@ const AtenasMenus = (() => {
   document.addEventListener("pointerdown", (evento) => {
     if (!caixa) { return; }
     if (caixa.contains(evento.target)) { return; }
+    if (typeof AtenasEsforco !== "undefined" && AtenasEsforco.contem(evento.target)) { return; }
     if (ancoraAtual && ancoraAtual.contains(evento.target)) { return; }
     fechar();
   });
