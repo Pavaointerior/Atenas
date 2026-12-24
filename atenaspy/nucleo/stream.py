@@ -57,6 +57,10 @@ def _corpo(alvo, mensagens, ferramentas, escolha="auto"):
     if nivel and nivel in modulo.niveis(alvo["modelo"]):
         modulo.aplicar(corpo, alvo["modelo"], nivel)
     corpo["messages"] = modulo.preparar(mensagens, corpo)
+    # Só se o cartão pedir: o texto do raciocínio gasta tokens a cada passo.
+    if not provedor.get("devolver_raciocinio"):
+        for mensagem in corpo["messages"]:
+            mensagem.pop("reasoning_content", None)
     return corpo
 
 

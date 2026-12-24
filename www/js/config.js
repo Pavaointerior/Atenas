@@ -66,6 +66,7 @@ function editarProvedor(ident) {
   const usado = provedor && q("pFormato").querySelector('option[value="' + provedor.formato_usado + '"]');
   q("pDetectado").textContent = (usado ? "Em uso: " + usado.textContent + ". " : "")
     + "O esforço é escolhido no chip do modelo, no chat.";
+  q("pDevolver").value = provedor && provedor.devolver_raciocinio ? "1" : "0";
   q("pTemperatura").value =
     provedor && provedor.temperatura !== null && provedor.temperatura !== undefined
       ? provedor.temperatura : "";
@@ -105,6 +106,7 @@ async function salvarProvedor() {
     max_tokens: q("pMaxTokens").value,
     contexto: q("pContexto").value,
     formato: q("pFormato").value,
+    devolver_raciocinio: q("pDevolver").value === "1",
     temperatura: q("pTemperatura").value,
     stream: q("pStream").value === "" ? null : q("pStream").value === "1",
   };

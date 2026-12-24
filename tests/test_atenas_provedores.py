@@ -100,10 +100,10 @@ class Envio(unittest.TestCase):
 class PassoSeguinte(unittest.TestCase):
     """Resposta com ferramenta -> histórico -> nova requisição."""
 
-    def passo(self, url, modelo, deltas, nivel=""):
+    def passo(self, url, modelo, deltas, nivel="", **cartao):
         usuario = {"role": "user", "content": "leia"}
         mensagem = responder(alvo(url, modelo, nivel), [usuario], deltas)
-        return corpo(url, modelo, nivel, [usuario, mensagem, RESULTADO])["messages"][1]
+        return corpo(url, modelo, nivel, [usuario, mensagem, RESULTADO], **cartao)["messages"][1]
 
     def test_google_devolve_a_assinatura(self):
         assinatura = {"google": {"thought_signature": "abc"}}
@@ -120,8 +120,13 @@ class PassoSeguinte(unittest.TestCase):
     def test_deepseek_devolve_reasoning_content(self):
         volta = self.passo(DEEPSEEK, "deepseek-v4-pro",
                            [{"reasoning_content": "pen"}, {"reasoning_content": "sei"},
-                            {"tool_calls": [chamada()]}])
+                            {"tool_calls": [chamada()]}], devolver_raciocinio=True)
         self.assertEqual(volta["reasoning_content"], "pensei")
+
+    def test_sem_a_opcao_o_raciocinio_nao_volta(self):
+        volta = self.passo(DEEPSEEK, "deepseek-v4-pro",
+                           [{"reasoning_content": "x"}, {"tool_calls": [chamada()]}])
+        self.assertNotIn("reasoning_content", volta)
 
     def test_openrouter_devolve_reasoning_details(self):
         detalhe = {"type": "reasoning.text", "text": "x"}

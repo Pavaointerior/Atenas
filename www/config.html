@@ -62,6 +62,13 @@
                 </select>
                 <span class="cfg-dica" id="pDetectado">O esforço é escolhido no chip do modelo, no chat.</span>
               </label>
+              <label class="cfg-lin">Devolver raciocínio (DeepSeek e Kimi)
+                <select id="pDevolver">
+                  <option value="0">Não enviar (gasta menos)</option>
+                  <option value="1">Enviar</option>
+                </select>
+                <span class="cfg-dica">Ligue se o provedor der erro 400 pedindo reasoning_content.</span>
+              </label>
               <label class="cfg-lin" id="linTemperatura" hidden>Temperatura
                 <input id="pTemperatura" type="number" min="0" max="2" step="0.1" placeholder="Padrão da API">
               </label>

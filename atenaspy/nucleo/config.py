@@ -20,7 +20,7 @@ CFG_PADRAO = {"modelo": "", "provedores": []}
 PROVEDOR_PADRAO = {
     "id": "", "nome": "", "tipo": "openai", "url": "", "modelos": [],
     "max_tokens": 8192, "contexto": 128000,
-    "formato": "auto", "esforcos": {}, "temperatura": None, "stream": None,
+    "formato": "auto", "esforcos": {}, "devolver_raciocinio": False, "temperatura": None, "stream": None,
 }
 TIPOS = ("openai", "anthropic")
 
@@ -108,6 +108,7 @@ def _migrar(provedor):
     dados["temperatura"] = temperatura_valida(dados.get("temperatura"))
     dados["stream"] = tri_estado(dados.get("stream"))
     dados["formato"] = formato_valido(dados.get("formato"))
+    dados["devolver_raciocinio"] = bool(dados.get("devolver_raciocinio"))
     dados["esforcos"] = dict(dados.get("esforcos") or {})
     dados.pop("base_url", None)
     return dados
@@ -305,6 +306,7 @@ def salvar_provedor(pasta_dados, corpo):
         "nome": nome, "tipo": tipo, "url": url, "modelos": modelos,
         "max_tokens": max_tokens, "contexto": contexto,
         "formato": formato_valido(corpo.get("formato")),
+        "devolver_raciocinio": bool(corpo.get("devolver_raciocinio")),
         "esforcos": {m: n for m, n in (atual.get("esforcos") or {}).items() if m in modelos},
         "temperatura": temperatura_valida(corpo.get("temperatura")),
         "stream": tri_estado(corpo.get("stream")),
