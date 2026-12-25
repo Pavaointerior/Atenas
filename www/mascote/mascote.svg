@@ -4,7 +4,7 @@
      height="280"
      role="img"
      aria-labelledby="titulo-shimeji">
-  <title id="titulo-shimeji">Shimeji filósofo com óculos escuro redondo e cachimbo</title>
+  <title id="titulo-shimeji">Shimeji filósofo com óculos escuro redondo, cachimbo e boina italiana de couro</title>
 
   <defs>
     <style>
@@ -39,6 +39,7 @@
       #braco-direito  { transform-origin: 158px 189px; }
       #cachimbo-grupo { transform-origin: 130px 148px; }
       #fumaca-grupo   { transform-origin: 195px 136px; }
+      #boina-italiana { transform-origin: 120px 66px; }
     </style>
 
     <!-- Recortes para os reflexos foscos dentro das lentes redondas -->
@@ -238,6 +239,44 @@
           <!-- Rebites discretos -->
           <circle cx="81" cy="106" r="1.1" fill="#B59B6D"/>
           <circle cx="159" cy="106" r="1.1" fill="#B59B6D"/>
+        </g>
+
+        <!-- Camada opcional: boina italiana de couro (boné de 8 gomos, botão no topo, aba curta) -->
+        <g id="boina-italiana">
+          <!-- aba curta, dura, centralizada e voltada para a frente -->
+          <path d="M 80 69 C 70 76, 71 84, 80 87 C 98 91, 142 91, 160 87
+                   C 169 84, 170 76, 160 69 Z"
+                fill="#7A4526" class="contorno"/>
+          <path d="M 82 85 C 100 88.5, 140 88.5, 158 85"
+                stroke="#B47B4B" stroke-width="1.2" stroke-linecap="round" opacity="0.85" fill="none"/>
+          <path d="M 120 71 L 120 89"
+                stroke="#5E3619" stroke-width="1" stroke-linecap="round" opacity="0.4" fill="none"/>
+          <!-- copa volumosa em couro -->
+          <path d="M 56 66 C 47 40, 74 15, 120 15 C 166 15, 193 40, 184 66
+                   C 182 74, 164 79, 120 79 C 76 79, 58 74, 56 66 Z"
+                fill="#9A5B33" class="contorno"/>
+          <!-- gomos do couro, com costura dupla -->
+          <g fill="none" stroke-linecap="round">
+            <path d="M 120 16 C 119 40, 119 62, 120 78" stroke="#6E3E22" stroke-width="1.15" opacity="0.75"/>
+            <path d="M 117 17 C 116 40, 116 62, 117 77" stroke="#C48D5C" stroke-width="0.8" stroke-dasharray="2.2 1.6" opacity="0.85"/>
+            <path d="M 123 17 C 122 40, 122 62, 123 77" stroke="#C48D5C" stroke-width="0.8" stroke-dasharray="2.2 1.6" opacity="0.85"/>
+            <path d="M 97 19 C 90 38, 88 60, 91 77" stroke="#6E3E22" stroke-width="1.1" opacity="0.65"/>
+            <path d="M 143 19 C 150 38, 152 60, 149 77" stroke="#6E3E22" stroke-width="1.1" opacity="0.65"/>
+            <path d="M 76 27 C 66 42, 62 58, 64 74" stroke="#6E3E22" stroke-width="1" opacity="0.5"/>
+            <path d="M 164 27 C 174 42, 178 58, 176 74" stroke="#6E3E22" stroke-width="1" opacity="0.5"/>
+          </g>
+          <!-- couro: luz no volume e vinco da copa -->
+          <path d="M 86 34 C 98 20, 138 14, 166 28 C 138 24, 104 28, 92 40 Z"
+                fill="#BE7C4A" opacity="0.55"/>
+          <path d="M 66 58 C 80 66, 96 70, 120 71 C 144 70, 162 66, 176 58"
+                stroke="#74421F" stroke-width="1.1" stroke-linecap="round" opacity="0.45" fill="none"/>
+          <!-- botão no topo -->
+          <ellipse cx="120" cy="15" rx="7.5" ry="3.6" fill="#7A4526" class="contorno-fino"/>
+          <path d="M 115 14 C 117 12.4, 122 12.4, 125 14"
+                stroke="#C48D5C" stroke-width="0.95" stroke-linecap="round" opacity="0.8" fill="none"/>
+          <!-- sombra do boné sobre a testa -->
+          <path d="M 66 72 C 84 80, 156 80, 174 72 C 168 80, 150 84, 120 84 C 90 84, 72 80, 66 72 Z"
+                fill="#2C2826" opacity="0.16"/>
         </g>
 
       </g>
