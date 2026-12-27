@@ -5,7 +5,7 @@
 const CHAVE_MASCOTES = "atenas-mascotes";
 const LISTA_MASCOTES = [
   { id: "socrates", nome: "Sócrates", desc: "O filósofo de óculos, cachimbo e boina. Fala por parábolas." },
-  { id: "escolhido", nome: "O Escolhido", desc: "Stickman preto no quadro branco: fogo, laser, gelo, voo e teleporte." }
+  { id: "escolhido", nome: "Faísco", desc: "Stickman preto no quadro branco: fogo, laser, gelo, voo e teleporte." }
 ];
 
 function lerMascotes() {
