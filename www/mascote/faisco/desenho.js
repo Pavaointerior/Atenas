@@ -1,5 +1,5 @@
 "use strict";
-// Aparência do Faísco (original): cabeça de faísca, olhos vivos, membros escuros
+// Aparência do Faísco (original): cabeça de gato, olhos vivos, membros escuros
 // com contorno claro. Tudo num canvas por cima da tela.
 FX.Desenho = (() => {
   const C = FX.CFG;
@@ -29,14 +29,12 @@ FX.Desenho = (() => {
   function bola(x, y, r, cor) {
     g.fillStyle = cor; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
-  function estrela(x, y, r, giro) {
+  // cabeça de gato, desenhada em volta do ponto (0, 0)
+  function gato(R) {
     g.beginPath();
-    for (let i = 0; i <= 4; i++) {
-      const a = giro + i * Math.PI / 2 - Math.PI / 2, m = a - Math.PI / 4;
-      const px = x + Math.cos(a) * r * 1.7, py = y + Math.sin(a) * r * 1.7;
-      if (!i) g.moveTo(px, py);
-      else g.quadraticCurveTo(x + Math.cos(m) * r * .5, y + Math.sin(m) * r * .5, px, py);
-    }
+    g.moveTo(-R, -R * .3); g.lineTo(-R * .95, -R * 1.55); g.lineTo(-R * .25, -R * .95);
+    g.lineTo(R * .25, -R * .95); g.lineTo(R * .95, -R * 1.55); g.lineTo(R, -R * .3);
+    g.arc(0, 0, R * 1.04, -.29, Math.PI + .29);
     g.closePath();
   }
   function boneco(P, o) {
@@ -47,13 +45,13 @@ FX.Desenho = (() => {
     for (const m of FRENTE) linha(P, m, 3.6, "#241c52");
     for (const i of [4, 6]) bola(P[i].x, P[i].y, 2.4, "#ffb21a");
 
-    // cabeça: a ponta de cima acompanha a inclinação do pescoço
+    // cabeça: as orelhas acompanham a inclinação do pescoço
     const h = P[2], c = P[1];
-    const giro = Math.atan2(h.x - c.x, c.y - h.y);
-    estrela(h.x, h.y, C.cabeca, giro);
-    g.lineWidth = 2.6; g.strokeStyle = "#f3f0ff"; g.stroke();
-    g.fillStyle = o.cor || "#ffb21a"; g.fill();
-    bola(h.x, h.y + .5, C.cabeca * .66, "#ffd75e");
+    g.save(); g.translate(h.x, h.y); g.rotate(Math.atan2(h.x - c.x, c.y - h.y));
+    gato(C.cabeca);
+    g.lineJoin = "round"; g.lineWidth = 2.8; g.strokeStyle = "#f3f0ff"; g.stroke();
+    g.fillStyle = "#ffb21a"; g.fill();
+    g.restore();
 
     // olhos
     const ex = h.x + o.face * 1.8, ey = h.y - .5;

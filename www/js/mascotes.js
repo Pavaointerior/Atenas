@@ -5,7 +5,7 @@
 const CHAVE_MASCOTES = "atenas-mascotes";
 const LISTA_MASCOTES = [
   { id: "socrates", nome: "Sócrates", desc: "O filósofo de óculos, cachimbo e boina. Fala por parábolas." },
-  { id: "faisco", nome: "O Faísco", desc: "Boneco de cabeça de faísca: corre, escala, voa e solta poderes sozinho." }
+  { id: "faisco", nome: "O Faísco", desc: "Boneco com cabeça de gato: corre, escala, voa e solta poderes sozinho." }
 ];
 
 function lerMascotes() {
