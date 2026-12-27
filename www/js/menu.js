@@ -5,6 +5,8 @@
 // níveis do pai na mesma caixa, sem abrir um segundo menu.
 const AtenasMenus = (() => {
   const MARGEM = 8;
+  const LARGURA_MIN = 210;
+  const LARGURA_MAX = 320;
   let caixa = null;
   let ancoraAtual = null;
 
@@ -18,6 +20,14 @@ const AtenasMenus = (() => {
 
   function posicionar() {
     const alvo = ancoraAtual.getBoundingClientRect();
+    // Menu aberto por chip nasce com a mesma largura do chip; o texto quebra
+    // em linhas em vez de alargar a janela ou criar rolagem horizontal.
+    // Piso de LARGURA_MIN só para chip muito curto ("Modelo") não virar fiapo.
+    if (caixa.classList.contains("menu-chip")) {
+      const teto = Math.min(LARGURA_MAX, Math.round(window.innerWidth * 0.92));
+      const largura = Math.max(Math.round(alvo.width), Math.min(LARGURA_MIN, teto));
+      caixa.style.width = Math.min(largura, teto) + "px";
+    }
     const menu = caixa.getBoundingClientRect();
     const esquerda = Math.max(MARGEM, Math.min(
       alvo.left, window.innerWidth - menu.width - MARGEM));
@@ -29,16 +39,26 @@ const AtenasMenus = (() => {
     caixa.style.top = Math.max(MARGEM, topo) + "px";
   }
 
+  // Texto com pontos de quebra depois dos separadores, para o nome longo
+  // cair em linhas inteiras em vez de partir no meio de uma palavra.
+  function textoQuebravel(alvo, texto) {
+    const pedacos = String(texto || "").match(/[^-:/\u00b7_.\s]+[-:/\u00b7_.\s]*|\s+/g) || [String(texto || "")];
+    pedacos.forEach((pedaco, i) => {
+      alvo.appendChild(document.createTextNode(pedaco));
+      if (i < pedacos.length - 1) { alvo.appendChild(document.createElement("wbr")); }
+    });
+  }
+
   function botaoPrincipal(dados) {
     const botao = document.createElement("button");
     botao.type = "button";
     botao.className = "menu-item" + (dados.ativo ? " ativo" : "");
     const rotulo = document.createElement("span");
-    rotulo.textContent = dados.nome || "";
+    textoQuebravel(rotulo, dados.nome || "");
     botao.appendChild(rotulo);
-    if (dados.dica) {
+    if (dados.dica && dados.dica !== dados.nome) {
       const dica = document.createElement("small");
-      dica.textContent = dados.dica;
+      textoQuebravel(dica, dados.dica);
       botao.appendChild(dica);
     }
     botao.addEventListener("click", () => {
@@ -85,7 +105,7 @@ const AtenasMenus = (() => {
     if (caixa && ancoraAtual === ancora) { fechar(); return; }
     fechar();
     caixa = document.createElement("div");
-    caixa.className = "menu";
+    caixa.className = "menu" + (ancora.classList.contains("chip") ? " menu-chip" : "");
     caixa.setAttribute("role", "menu");
     for (const dados of itens || []) {
       if (dados.grupo) {

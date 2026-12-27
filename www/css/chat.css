@@ -337,6 +337,38 @@ details[open] > summary .seta { transform: rotate(90deg); }
   border-radius: var(--r2);
   box-shadow: var(--sombra-alta);
 }
+.menu-chip {
+  min-width: 0;
+  max-width: min(320px, 92vw);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+/* No menu do chip o nome fica em cima e a dica embaixo: duas colunas em
+   janela estreita viram fiapos. Quebra preferindo os separadores (- : / .). */
+.menu-chip .menu-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.25;
+}
+.menu-chip .menu-item > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+.menu-chip .menu-item small {
+  margin-left: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  white-space: normal;
+  text-align: left;
+  opacity: .85;
+}
+.menu-chip .menu-grupo { overflow-wrap: anywhere; }
+.menu-chip .menu-bloco.com-lado .menu-item { flex: 1 1 auto; min-width: 0; }
+.menu-chip .menu-bloco.com-lado .menu-seta { align-self: center; }
 .menu-grupo {
   padding: var(--e1) var(--e2);
   font-size: 11px;

@@ -23,7 +23,7 @@ function conferir(nome, condicao, detalhe) {
 const html = ler("chat.html");
 const MODULOS = ["chat.js", "mensagens.js", "menu.js", "markdown.js", "tempo.js",
   "uso.js", "campo.js", "anexos.js", "reconectar.js"];
-const FOLHAS = ["chat.css", "markdown.css", "uso.css"];
+const FOLHAS = ["chat.css", "markdown.css", "uso.css", "tema.css"];
 
 // ---------- 1. ids que o JS procura ----------
 const ids = new Set();
@@ -55,8 +55,13 @@ const faltando = MODULOS.map((nome) => "js/" + nome)
   .filter((caminho) => !carregados.includes(caminho));
 conferir("todos os módulos estão no HTML na ordem certa", faltando.length === 0,
   faltando.join(", "));
-conferir("chat.js é o último módulo carregado",
-  carregados[carregados.length - 1] === "js/chat.js");
+// chat.js depende dos outros módulos: tem de vir depois deles. (Antes daqui
+// se exigia que fosse o último <script> da página, o que deixou de valer
+// quando entraram os scripts do live, do painel direito e do mascote.)
+const posicao = (nome) => carregados.indexOf("js/" + nome);
+conferir("chat.js vem depois dos módulos de que depende",
+  MODULOS.every((nome) => nome === "chat.js" || posicao(nome) < posicao("chat.js")),
+  MODULOS.filter((nome) => nome !== "chat.js" && posicao(nome) > posicao("chat.js")).join(", "));
 conferir("o HTML não tem script inline", !/<script(?![^>]*\bsrc=)[^>]*>/.test(html));
 for (const folha of FOLHAS) {
   conferir("folha carregada: " + folha, referencias.includes("css/" + folha));

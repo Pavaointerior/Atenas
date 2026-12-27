@@ -84,8 +84,20 @@ header {
   border-bottom: 1px solid var(--borda);
 }
 header h1 { font-size: 18px; line-height: 1.2; }
-header .voltar { color: var(--acento); text-decoration: none; font-size: 14px; font-weight: 500; }
-header .voltar:hover { text-decoration: underline; }
+/* Casa do canto esquerdo: só o ícone, sem palavra. O alvo é 32px para o
+   dedo acertar; o desenho em si fica em 20px. */
+header .voltar {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: 32px; height: 32px;
+  color: var(--acento); text-decoration: none;
+  border-radius: var(--r1);
+}
+header .voltar:hover { background: var(--acento-suave); }
+header .voltar svg {
+  width: 20px; height: 20px; display: block;
+  fill: none; stroke: currentColor; stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 header .direita { margin-left: auto; display: flex; align-items: center; gap: var(--e2); }
 
 /* ---------- controles ---------- */
@@ -493,6 +505,65 @@ pre {
   border-top: 1px solid var(--borda);
   color: var(--fraco);
   font-size: 12.5px;
+}
+
+/* ---------- tela de ajustes ---------- */
+/* Menu de seções à esquerda, página da seção em iframe à direita. Abre tanto
+   pela engrenagem do chat quanto pelo cartão "Configurações" do início. */
+.ajustes {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+.ajustes[hidden] { display: none; }
+.ajustes-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 180px;
+  flex: none;
+  padding: 12px;
+  border-right: 1px solid var(--borda-forte);
+}
+.ajustes-menu button { text-align: left; }
+/* O botão de sair é a casinha, como no cabeçalho das outras telas. */
+.ajustes-fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acento);
+  cursor: pointer;
+}
+.ajustes-fechar:hover { background: var(--acento-suave); }
+.ajustes-fechar svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ajustes-item.ativo { font-weight: 700; border-color: currentColor; }
+.ajustes-quadro { flex: 1; min-width: 0; border: 0; }
+
+@media (orientation: portrait) {
+  .ajustes { flex-direction: column; }
+  .ajustes-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--borda-forte);
+  }
 }
 
 /* ---------- estados ---------- */
