@@ -11,6 +11,7 @@ const AtenasAjustes = (() => {
     { nome: "Memória", url: "/memoria.html" },
     { nome: "Voz", url: "/voz.html" },
     { nome: "Aparência", url: "/aparencia.html" },
+    { nome: "Mascotes", url: "/mascotes.html" },
   ];
   // Dentro da tela, os atalhos de voltar e de trocar de página sobram: lá eles
   // são seções do menu. A regra entra depois das folhas da página, com o mesmo

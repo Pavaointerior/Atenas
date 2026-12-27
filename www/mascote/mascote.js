@@ -267,6 +267,8 @@ const Mascote = (() => {
 // /mascote/mascote.html dentro de .coluna e sobe o motor.
 (function () {
   function arrancar() {
+    try { var c = JSON.parse(localStorage.getItem('atenas-mascotes') || '{}');
+      if (c.socrates === false || c.socrates === 0) { return; } } catch (e) {}
     if (document.querySelector('.mascote')) { Mascote.montar({ seletor: '#mascote' }); return; }
     const area = document.querySelector('.tela-chat .coluna') || document.body;
     if (getComputedStyle(area).position === 'static') { area.style.position = 'relative'; }
