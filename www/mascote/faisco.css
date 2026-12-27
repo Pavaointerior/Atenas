@@ -1,0 +1,21 @@
+/* O Faísco — segundo mascote do Atenas.
+   Usa o motor de layout de /mascote/mascote.css e só muda o que é dele. */
+.mascote-faisco {
+  --mc-tam: 64px;
+  z-index: 8001;
+}
+.mascote-faisco .mascote-svg {
+  width: 100%; height: auto; display: block;
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,.6));
+}
+.mascote-faisco[data-lado="esquerda"] .mascote-svg { transform: scaleX(-1); }
+.mascote-faisco[data-cara="dor"] .mascote-svg  { filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)) saturate(1.35) brightness(.95); }
+.mascote-faisco[data-cara="tonto"] .mascote-svg { filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)) grayscale(.55) contrast(1.15); }
+.mascote-faisco[data-cara="sono"] .mascote-svg  { filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)) brightness(.72) saturate(.6); }
+.mascote-faisco[data-cara="susto"] .mascote-svg { filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)) brightness(1.12) contrast(1.12); }
+.mascote-faisco[data-poder="fogo"]  .mascote-svg { filter: drop-shadow(0 0 10px rgba(255,138,30,.85)); }
+.mascote-faisco[data-poder="laser"] .mascote-svg { filter: drop-shadow(0 0 12px rgba(255,60,60,.9)); }
+.mascote-faisco[data-poder="gelo"]  .mascote-svg { filter: drop-shadow(0 0 10px rgba(90,200,240,.85)); }
+.mascote-faisco[data-poder="aura"]  .mascote-svg { filter: drop-shadow(0 0 12px rgba(255,215,106,.85)); }
+.mascote-faisco .mascote-pend { animation-duration: 5.2s; }
+.mascote-faisco .mascote-esc.bateu { animation: mc-squash .24s ease-out; }

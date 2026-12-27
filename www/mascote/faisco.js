@@ -1,10 +1,10 @@
 "use strict";
 
-// O Escolhido — segundo mascote do Atenas.
+// O Faísco — segundo mascote do Atenas.
 // Stickman preto com contorno branco. Sem fala e sem autonomia: só faz o que
 // o usuário manda (arrastar, arremessar, tocar) e reage a pancada.
-// Física e animação dos membros aqui; o desenho em /mascote/escolhido.svg.
-const Escolhido = (() => {
+// Física e animação dos membros aqui; o desenho em /mascote/faisco.svg.
+const Faísco = (() => {
   const CFG = {
     // física
     gravidade: 1500, restituicao: 0.72, atritoAr: 0.42, atritoChao: 2.6,
@@ -375,13 +375,13 @@ const Escolhido = (() => {
   // ---------- montar / desmontar ----------
   function pegarNos() {
     svg = el.querySelector('svg');
-    gGeral = q('#tco-geral'); gCabeca = q('#tco-cabeca');
-    gBracoE = q('#tco-braco-e'); gBracoD = q('#tco-braco-d');
-    gPernaE = q('#tco-perna-e'); gPernaD = q('#tco-perna-d');
-    gJoelhoE = q('#tco-joelho-e'); gJoelhoD = q('#tco-joelho-d');
-    gChamaE = q('#tco-chama-e'); gChamaD = q('#tco-chama-d');
-    gLaser = q('#tco-laser'); gGelo = q('#tco-gelo');
-    gAura = q('#tco-aura'); gAnel = q('#tco-anel');
+    gGeral = q('#faisco-geral'); gCabeca = q('#faisco-cabeca');
+    gBracoE = q('#faisco-braco-e'); gBracoD = q('#faisco-braco-d');
+    gPernaE = q('#faisco-perna-e'); gPernaD = q('#faisco-perna-d');
+    gJoelhoE = q('#faisco-joelho-e'); gJoelhoD = q('#faisco-joelho-d');
+    gChamaE = q('#faisco-chama-e'); gChamaD = q('#faisco-chama-d');
+    gLaser = q('#faisco-laser'); gGelo = q('#faisco-gelo');
+    gAura = q('#faisco-aura'); gAnel = q('#faisco-anel');
     ligarPonteiro();
   }
   function ligarPonteiro() {
@@ -395,19 +395,19 @@ const Escolhido = (() => {
   function ligarSVG() {
     const pend = el.querySelector('.mascote-pend');
     if (!pend || pend.querySelector('svg')) { pegarNos(); return Promise.resolve(); }
-    return fetch('/mascote/escolhido.svg', { credentials: 'same-origin' })
+    return fetch('/mascote/faisco.svg', { credentials: 'same-origin' })
       .then((r) => r.text())
       .then((t) => {
         pend.innerHTML = t;
         const sv = pend.querySelector('svg');
-        if (sv) { sv.classList.add('mascote-svg'); sv.setAttribute('aria-label', 'O Escolhido'); }
+        if (sv) { sv.classList.add('mascote-svg'); sv.setAttribute('aria-label', 'O Faísco'); }
         pegarNos(); medir();
       })
       .catch(() => {});
   }
 
   function montar(seletor) {
-    el = document.querySelector(seletor || '#mascote-escolhido');
+    el = document.querySelector(seletor || '#mascote-faisco');
     if (!el) return null;
     giro = el.querySelector('.mascote-giro');
     esc = el.querySelector('.mascote-esc');
@@ -419,7 +419,7 @@ const Escolhido = (() => {
     alvoColisao = document.querySelector('#mascote');
     raf = requestAnimationFrame(passo);
     ativo = true;
-    return Escolhido;
+    return Faísco;
   }
   function desmontar() {
     ativo = false; cancelAnimationFrame(raf); raf = 0;
@@ -433,11 +433,11 @@ const Escolhido = (() => {
     get ativo() { return ativo; },
     voar, teleportar, andar,
     empurrar(nvx, nvy) {
-      if (!ativo) return Escolhido;
+      if (!ativo) return Faísco;
       vx = nvx || 600; vy = nvy || -760;
       vAng = lim(vx * 1.6, -CFG.giroMax, CFG.giroMax);
       quieto = 0; estado_('fisica');
-      return Escolhido;
+      return Faísco;
     },
     poder,
     config: CFG
@@ -448,25 +448,25 @@ const Escolhido = (() => {
 (function () {
   function ligado() {
     try { const c = JSON.parse(localStorage.getItem('atenas-mascotes') || '{}');
-      return c.escolhido !== false && c.escolhido !== 0; } catch (e) { return true; }
+      return c.faisco !== false && c.faisco !== 0; } catch (e) { return true; }
   }
   function arrancar() {
     if (!ligado()) return;
-    if (document.querySelector('#mascote-escolhido')) { Escolhido.montar('#mascote-escolhido'); return; }
+    if (document.querySelector('#mascote-faisco')) { Faísco.montar('#mascote-faisco'); return; }
     const area = document.querySelector('.tela-chat .coluna') || document.body;
-    fetch('/mascote/escolhido.html', { credentials: 'same-origin' })
+    fetch('/mascote/faisco.html', { credentials: 'same-origin' })
       .then((r) => r.text())
-      .then((t) => { area.insertAdjacentHTML('beforeend', t); Escolhido.montar('#mascote-escolhido'); })
+      .then((t) => { area.insertAdjacentHTML('beforeend', t); Faísco.montar('#mascote-faisco'); })
       .catch(() => {});
   }
   addEventListener('atenas:mascotes', function () {
     let c = {};
     try { c = JSON.parse(localStorage.getItem('atenas-mascotes') || '{}'); } catch (e) {}
-    if (c.escolhido === false || c.escolhido === 0) {
-      Escolhido.desmontar();
-      const velho = document.querySelector('#mascote-escolhido');
+    if (c.faisco === false || c.faisco === 0) {
+      Faísco.desmontar();
+      const velho = document.querySelector('#mascote-faisco');
       if (velho) velho.remove();
-    } else if (!document.querySelector('#mascote-escolhido')) {
+    } else if (!document.querySelector('#mascote-faisco')) {
       arrancar();
     }
   });
